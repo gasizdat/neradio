@@ -31,7 +31,7 @@ Choices that go beyond the brief and the defaults, for review:
   - track history.
   Each waits on the proposal that specifies it.
 - **What Now playing shows of Q32's default.** Q32 asks for the stream's format and the groups that contain the station. Both are left out here. Groups wait on #6. The stream's actual format and bitrate would need a new engine query, and the bitrate in the station list stands in for now. So Q32 stays open.
-- **The background stays black.** Q34 (backgrounds) stays open, and the app keeps the black background it has now, so an OLED screen stays dark behind it.
+- **One background, the concept demo's default.** The screens use the demo's default backdrop, "dial", with no choice of background yet. Q34 (backgrounds) stays open.
 
 This change settles no open question. Q32 and Q34 stay open, as above, and `UserStory.md` doesn't change.
 

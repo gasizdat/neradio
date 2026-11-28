@@ -2,7 +2,7 @@
 
 ## Context
 
-`Neradio.UI` is a Razor class library holding one placeholder component, `Main`, which `Neradio.App` hosts in a `BlazorWebView` on a black page (#48). `Neradio.UI.Tests` runs bUnit against it. The player is a singleton `Player` in `Neradio.Core`: it exposes `State`, `Station`, `Title` and `SleepTimeLeft`, and raises `StateChanged` and `TitleChanged` on any thread, outside its lock, so the state may have moved on by the time a handler runs. The station list reader (`StationListReader.TryRead`) reads neradio's own list format. The concept demo's look is in `doc/concept/concept.css`. Its structure is in `concept.js`: `shell()`, `player()`, `browseView()` and `nowView()` are the parts this change carries over.
+`Neradio.UI` is a Razor class library holding one placeholder component, `Main`, which `Neradio.App` hosts in a `BlazorWebView`. `Neradio.UI.Tests` runs bUnit against it. The player is a singleton `Player` in `Neradio.Core`: it exposes `State`, `Station`, `Title` and `SleepTimeLeft`, and raises `StateChanged` and `TitleChanged` on any thread, outside its lock, so the state may have moved on by the time a handler runs. The station list reader (`StationListReader.TryRead`) reads neradio's own list format. The concept demo's look is in `doc/concept/concept.css`. Its structure is in `concept.js`: `shell()`, `player()`, `browseView()` and `nowView()` are the parts this change carries over.
 
 For the motivation, see proposal.md. For the behavior, see the three specs in this change, and `openspec/specs/playback` and `openspec/specs/sleep-timer` for what the player does.
 
