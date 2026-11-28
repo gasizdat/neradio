@@ -47,9 +47,8 @@
 
 ## 6. Verification
 
-- [ ] 6.1 Run the CI entry point from #9: first the tests added here, then the full suite. Verify that the build and the tests pass on both Windows and Android, and that the PR lists every hand-checked scenario with its result.
-- [ ] 6.2 Before archiving, review the code against design.md and bring the two in line. The code on `main` after 4.2 has been reviewed, and design.md follows it. Still open:
-  - Anything the remaining hand checks change.
+- [x] 6.1 Run the CI entry point from #9: first the tests added here, then the full suite. Verify that the build and the tests pass on both Windows and Android, and that the PR lists every hand-checked scenario with its result.
+- [x] 6.2 Before archiving, review the code against design.md and bring the two in line. The code on `main` after the last hand checks has been reviewed, and design.md follows it.
 
 ## Workflow follow-up
 
