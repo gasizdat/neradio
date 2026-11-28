@@ -1297,6 +1297,18 @@ public sealed class PlayerTests
     }
 
     [Fact]
+    public void TimerRunningOutWhileStoppedRaisesStateChanged()
+    {
+        _player.SetSleepTimer(TimeSpan.FromMinutes(1));
+        _stateChanges.Clear();
+
+        Advance(60);
+
+        Assert.Equal([PlayerState.Stopped], _stateChanges);
+        Assert.Null(_player.SleepTimeLeft);
+    }
+
+    [Fact]
     public void StopThatCancelsTheTimerRaisesStateChanged()
     {
         _player.SetSleepTimer(TimeSpan.FromMinutes(30));

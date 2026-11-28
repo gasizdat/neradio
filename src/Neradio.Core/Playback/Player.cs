@@ -162,7 +162,6 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     private void SleepTimerRanOut(int number)
     {
         CancellationTokenSource? run;
-        bool changed;
         lock (_gate)
         {
             // A timer set again, or cancelled, since this one fired.
@@ -170,12 +169,11 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
                 return;
             EndSleepTimer();
             run = End();
-            changed = State != PlayerState.Stopped;
             State = PlayerState.Stopped;
         }
         run?.Cancel();
-        if (changed)
-            StateChanged?.Invoke();
+        // Even when the station was stopped already: the timer itself ended, and the screens show it.
+        StateChanged?.Invoke();
     }
 
     // From the primary stream, with the waits started over, at full volume.
