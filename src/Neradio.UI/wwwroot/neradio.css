@@ -336,6 +336,8 @@ p { margin: 0; }
   padding: 10px;
   padding-left: var(--gutter-l);
   padding-right: var(--gutter-r);
+  /* With no tab bar below it, the mini-player is the last thing above the system's navigation bar. */
+  padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
 }
 .now-mini { display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; }
 .now-mini-text { display: flex; flex-direction: column; min-width: 0; }
