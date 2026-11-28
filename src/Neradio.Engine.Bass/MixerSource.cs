@@ -53,6 +53,8 @@ internal abstract class MixerSource : IAudioStream
         Raise(() => Playing?.Invoke());
     }
 
+    public void Leave() => Dispose();
+
     public void Dispose()
     {
         lock (Gate)

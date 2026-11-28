@@ -25,6 +25,7 @@ sealed class FakeAudioStream(string contentType) : IAudioStream
     public string ContentType => contentType;
     public byte[] Written => _written.ToArray();
     public bool IsStopped { get; private set; }
+    public bool IsLeaving { get; private set; }
     // While it's set, writes wait for Drain, as they do on a full buffer.
     public bool IsFull { get; set; }
     public long Decoded { get; set; }
@@ -56,6 +57,8 @@ sealed class FakeAudioStream(string contentType) : IAudioStream
         }
         _written.Write(data.Span);
     }
+
+    public void Leave() => IsLeaving = true;
 
     public void Dispose() => IsStopped = true;
 }

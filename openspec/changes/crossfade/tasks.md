@@ -4,8 +4,8 @@ Group 1 is the core, unit-tested on the fake engine, with one test per scenario 
 
 ## 1. Player and seam
 
-- [ ] 1.1 Add `Leave()` to `IAudioStream`, with the contract in design.md, and to the fake engine's stream, which records it. Update the comments on `IAudioEngine.Open` and on `IAudioStream`'s `Dispose` to match. `BassEngine`'s sources implement `Leave()` as `Dispose()` until 2.2, so a switch silences the old station at once as now, rather than waiting behind its whole buffer. Verify that the solution builds for every target.
-- [ ] 1.2 In `Player`:
+- [x] 1.1 Add `Leave()` to `IAudioStream`, with the contract in design.md, and to the fake engine's stream, which records it. Update the comments on `IAudioEngine.Open` and on `IAudioStream`'s `Dispose` to match. `BassEngine`'s sources implement `Leave()` as `Dispose()` until 2.2, so a switch silences the old station at once as now, rather than waiting behind its whole buffer. Verify that the solution builds for every target.
+- [x] 1.2 In `Player`:
   - at a Play while a connection is audible, leave its audio and keep it as the leaving connection, instead of disposing it;
   - dispose the leaving connection in `End()` and at the next Play;
   - keep `AttemptAsync` from disposing it.
