@@ -100,6 +100,8 @@ The features below were missing from the original brief.
     - stations given as .pls and .m3u playlist URLs;
     - plain-http streams. Many stations are http-only, and Android blocks plain http by default, so the app must allow it explicitly.
 
+13. When the user switches stations, the old one must fade into the new one, with no pause between them *(Q42)*. A setting turns it off.
+
 ---
 
 # Decisions
@@ -202,6 +204,7 @@ Where a question has a proposed default, it's given after it. An answered questi
 - **Q33.** Is the equalizer global or per station, and does it have presets? *Default: global, with presets.*
 - **Q34.** What can a background (Feature 3) be: built-in presets, the user's own images, or both? Is there one for the whole app, or one per screen or station? *Default: both kinds, one for the whole app.*
 - **Q35.** Does the visualization have one style or several? *Default: a few styles. It runs only while visible, to save battery.*
+- **Q42. Resolved (#58):** the crossfade is on by default and lasts 2 seconds. Only a switch between stations fades; a plain Play and a Stop don't. The old station's download stops at the switch, so it plays on only from its buffer, and fades only once the new station is ready.
 
 ## Design
 
