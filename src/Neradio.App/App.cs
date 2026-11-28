@@ -5,45 +5,93 @@ namespace Neradio.App;
 
 public sealed class App : Application
 {
-    private readonly ContentPage _page = new() { BackgroundColor = Colors.Black };
+#if ANDROID
+    // A renderer that crashes as it loads the screens would otherwise be made again for ever.
+    // Android ending one in the background doesn't count.
+    private const int MaxCrashRebuilds = 3;
+
+    private int _crashRebuilds;
+#endif
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        _page.Content = NewWebView();
-        return new Window(_page) { Title = "Neradio" };
+        var page = new ContentPage { BackgroundColor = Colors.Black };
+        var window = new Window(page) { Title = "Neradio" };
+        page.Content = NewWebView(window);
+        return window;
     }
 
 #if DEBUG && ANDROID
     // Ends the WebView's renderer as Android does, for the hand check: loading chrome://kill does it.
-    internal void KillRendererIn(TimeSpan delay) =>
-        _page.Dispatcher.DispatchDelayed(delay, () =>
+    internal void KillRendererIn(TimeSpan delay)
+    {
+        var page = Windows[0].Page!;
+        page.Dispatcher.DispatchDelayed(delay, () =>
         {
-            var webView = (Android.Webkit.WebView)_page.Content.Handler!.PlatformView!;
+            var webView = (Android.Webkit.WebView)((ContentPage)page).Content.Handler!.PlatformView!;
             webView.LoadUrl("chrome://kill");
         });
+    }
 #endif
 
-    private BlazorWebView NewWebView()
+    private BlazorWebView NewWebView(Window window)
     {
         var root = new RootComponent { Selector = "#app", ComponentType = typeof(Main) };
         // Black, also before the page loads, so an OLED screen stays off behind it.
         var webView = new BlazorWebView { HostPage = "wwwroot/index.html", BackgroundColor = Colors.Black };
         webView.RootComponents.Add(root);
 #if ANDROID
-        webView.HandlerChanged += (_, _) => KeepAppWhenRendererGoes(webView);
+        webView.HandlerChanged += (_, _) => KeepAppWhenRendererGoes(window, webView);
 #endif
         return webView;
     }
 
 #if ANDROID
-    // A new BlazorWebView starts a new renderer, and its screens read the player as it is now.
-    private void KeepAppWhenRendererGoes(BlazorWebView webView)
+    private void KeepAppWhenRendererGoes(Window window, BlazorWebView webView)
     {
         if (webView.Handler?.PlatformView is not Android.Webkit.WebView platform)
             return;
         var maui = platform.WebViewClient;
-        var client = new RendererGoneClient(maui, () => _page.Dispatcher.Dispatch(() => _page.Content = NewWebView()));
+        void Gone(bool didCrash) => window.Dispatcher.Dispatch(() => RebuildWhenShown(window, didCrash));
+        var client = new RendererGoneClient(maui, Gone);
         platform.SetWebViewClient(client);
+    }
+
+    // Android's advice: a renderer ended in the background is made again once the app shows, or the
+    // new one is the first thing ended again.
+    private void RebuildWhenShown(Window window, bool didCrash)
+    {
+        if (didCrash && ++_crashRebuilds > MaxCrashRebuilds)
+            return;
+        if (IsShown())
+        {
+            Rebuild(window);
+            return;
+        }
+        void OnActivated(object? sender, EventArgs e)
+        {
+            window.Activated -= OnActivated;
+            Rebuild(window);
+        }
+        window.Activated += OnActivated;
+    }
+
+    // A new BlazorWebView starts a new renderer, and its screens read the player as it is now. MAUI
+    // doesn't disconnect a view taken off a page, so the old screens would stay subscribed to the
+    // player, and the old WebView in memory.
+    private void Rebuild(Window window)
+    {
+        var page = (ContentPage)window.Page!;
+        page.Content.Handler?.DisconnectHandler();
+        page.Content = NewWebView(window);
+    }
+
+    private static bool IsShown()
+    {
+        if (Platform.CurrentActivity is not AndroidX.Lifecycle.ILifecycleOwner activity)
+            return false;
+        var state = activity.Lifecycle.CurrentState;
+        return state.IsAtLeast(AndroidX.Lifecycle.Lifecycle.State.Resumed!);
     }
 #endif
 }

@@ -26,6 +26,8 @@ public class MainActivity : MauiAppCompatActivity
         if (intent?.HasExtra("killrenderer") == true)
         {
             var seconds = intent.GetIntExtra("killrenderer", 0);
+            // Or the renderer would be ended again each time Android recreates the activity from it.
+            intent.RemoveExtra("killrenderer");
             var delay = TimeSpan.FromSeconds(seconds);
             ((App)Microsoft.Maui.Controls.Application.Current!).KillRendererIn(delay);
         }

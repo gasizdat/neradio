@@ -6,7 +6,7 @@ namespace Neradio.App;
 // Without an OnRenderProcessGone that returns true, Android kills the app's process along with the
 // WebView's renderer, and the station with it. MAUI's own client is internal, so this one passes it
 // every call it handles.
-internal sealed class RendererGoneClient(WebViewClient maui, Action gone) : WebViewClient
+internal sealed class RendererGoneClient(WebViewClient maui, Action<bool> gone) : WebViewClient
 {
     public override bool ShouldOverrideUrlLoading(AWebView? view, IWebResourceRequest? request) =>
         maui.ShouldOverrideUrlLoading(view, request);
@@ -21,7 +21,9 @@ internal sealed class RendererGoneClient(WebViewClient maui, Action gone) : WebV
 
     public override bool OnRenderProcessGone(AWebView? view, RenderProcessGoneDetail? detail)
     {
-        gone();
+        // False when Android ended it, as it does to free memory.
+        var didCrash = detail?.DidCrash() ?? false;
+        gone(didCrash);
         return true;
     }
 }
