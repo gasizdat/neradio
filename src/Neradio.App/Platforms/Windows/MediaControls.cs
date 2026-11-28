@@ -63,8 +63,8 @@ internal sealed class MediaControls
             _controls.PlaybackStatus = Status(_player.State);
             var display = _controls.DisplayUpdater;
             display.Type = MediaPlaybackType.Music;
-            display.MusicProperties.Title = _player.Title ?? station.ShownName;
-            display.MusicProperties.Artist = station.ShownName;
+            display.MusicProperties.Title = _player.Title ?? station.DisplayName;
+            display.MusicProperties.Artist = station.DisplayName;
             var shown = (station, station.UserLogo);
             if (shown != _shown)
             {
@@ -89,7 +89,7 @@ internal sealed class MediaControls
             stream.Seek(0);
             return RandomAccessStreamReference.CreateFromStream(stream);
         }
-        return station.ShownLogo is { } logo ? RandomAccessStreamReference.CreateFromUri(logo) : null;
+        return station.DisplayLogo is { } logo ? RandomAccessStreamReference.CreateFromUri(logo) : null;
     }
 
     // A station that connects shows as playing, so the key stops it.

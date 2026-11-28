@@ -158,7 +158,7 @@ internal sealed class MediaControls
                 _service = null;
                 Leave(service);
             }
-            var notified = (station, station.ShownName, _player.Title, active, _logo);
+            var notified = (station, station.DisplayName, _player.Title, active, _logo);
             if (!_starting && notified != _notified)
             {
                 _notified = notified;
@@ -204,8 +204,8 @@ internal sealed class MediaControls
     {
         var station = _player.Station!;
         var builder = new MediaMetadata.Builder()
-            .PutString(MediaMetadata.MetadataKeyTitle, _player.Title ?? station.ShownName)!
-            .PutString(MediaMetadata.MetadataKeyArtist, station.ShownName)!;
+            .PutString(MediaMetadata.MetadataKeyTitle, _player.Title ?? station.DisplayName)!
+            .PutString(MediaMetadata.MetadataKeyArtist, station.DisplayName)!;
         if (_logo is not null)
             builder.PutBitmap(MediaMetadata.MetadataKeyArt, _logo);
         return builder.Build()!;
@@ -243,7 +243,7 @@ internal sealed class MediaControls
             .SetShowActionsInCompactView(0);
         var builder = new Notification.Builder(_context, Channel)
             .SetSmallIcon(Android.Resource.Drawable.IcMediaPlay)!
-            .SetContentTitle(station.ShownName)!
+            .SetContentTitle(station.DisplayName)!
             .SetContentText(_player.Title)!
             .SetContentIntent(content)!
             .SetOngoing(active)!
@@ -300,7 +300,7 @@ internal sealed class MediaControls
     {
         if (station.Picture is { } picture)
             return _library.ReadPicture(picture);
-        if (station.ShownLogo is { } url)
+        if (station.DisplayLogo is { } url)
             return await _http.GetByteArrayAsync(url).ConfigureAwait(false);
         return null;
     }

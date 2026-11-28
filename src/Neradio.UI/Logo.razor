@@ -8,7 +8,7 @@
     var source = Source();
 }
 <span class="logo" style="--h: @StationLook.Hue(Station)" aria-hidden="true">
-    @StationLook.Initials(Station.ShownName)
+    @StationLook.Initials(Station.DisplayName)
     @if (source is not null)
     {
         <img @key="source" src="@source" alt="" onerror="this.hidden = true" onload="if (this.naturalWidth < 48 || this.naturalHeight < 48) this.hidden = true" />
@@ -24,7 +24,7 @@
     public Station Station { get; set; } = null!;
 
     private string? Source() =>
-        Station.Picture is { } picture ? Pictures.GetOrAdd(picture, DataUrl) : Station.ShownLogo?.ToString();
+        Station.Picture is { } picture ? Pictures.GetOrAdd(picture, DataUrl) : Station.DisplayLogo?.ToString();
 
     // Null for a picture whose file is gone, which leaves the tile showing.
     private string? DataUrl(string picture)

@@ -44,7 +44,7 @@ public sealed class UserLibraryTests
         Assert.Equal([c2, a2], restarted.Groups.ElementAt(1).Stations);
         Assert.Equal([a2], restarted.Groups.ElementAt(2).Stations);
         Assert.Equal(night.Picture, restarted.Groups.ElementAt(1).Picture);
-        Assert.Equal("Morning ambient", a2.ShownName);
+        Assert.Equal("Morning ambient", a2.DisplayName);
         Assert.Equal(b.Picture, b2.Picture);
         Assert.Equal(Station.InitialsTile, c2.UserLogo);
         Assert.Equal(new Guid(IdC), c2.Id);
@@ -253,7 +253,7 @@ public sealed class UserLibraryTests
         var (a2, _, _) = await StationsAsync(restarted);
         Assert.Equal(["Favorites"], restarted.Groups.Select(group => group.Name));
         Assert.Equal([a2], restarted.Groups.Single().Stations);
-        Assert.Equal("Morning ambient", a2.ShownName);
+        Assert.Equal("Morning ambient", a2.DisplayName);
     }
 
     [Fact]
@@ -499,7 +499,7 @@ public sealed class UserLibraryTests
 
         library.Rename(a, " Morning ambient ");
 
-        Assert.Equal("Morning ambient", a.ShownName);
+        Assert.Equal("Morning ambient", a.DisplayName);
         Assert.Equal("SomaFM Groove Salad Classic", a.Name);
     }
 
@@ -513,7 +513,7 @@ public sealed class UserLibraryTests
 
         var restarted = await StartAsync();
         var (a2, _, _) = await StationsAsync(restarted);
-        Assert.Equal("Morning ambient", a2.ShownName);
+        Assert.Equal("Morning ambient", a2.DisplayName);
         Assert.Empty(restarted.GroupsOf(a2));
     }
 
@@ -527,7 +527,7 @@ public sealed class UserLibraryTests
         library.Rename(a, "  ");
 
         Assert.Null(a.UserName);
-        Assert.Equal("SomaFM Groove Salad Classic", a.ShownName);
+        Assert.Equal("SomaFM Groove Salad Classic", a.DisplayName);
     }
 
     [Fact]
@@ -539,7 +539,7 @@ public sealed class UserLibraryTests
         library.SetPicture(a, PictureBytes, "png");
 
         Assert.Equal(PictureBytes, library.ReadPicture(a.Picture!));
-        Assert.Null(a.ShownLogo);
+        Assert.Null(a.DisplayLogo);
     }
 
     [Fact]
@@ -563,7 +563,7 @@ public sealed class UserLibraryTests
 
         library.ShowInitials(a);
 
-        Assert.Null(a.ShownLogo);
+        Assert.Null(a.DisplayLogo);
         Assert.Null(a.Picture);
     }
 
@@ -577,7 +577,7 @@ public sealed class UserLibraryTests
 
         library.ResetName(a);
 
-        Assert.Equal("SomaFM Groove Salad Classic", a.ShownName);
+        Assert.Equal("SomaFM Groove Salad Classic", a.DisplayName);
         Assert.NotNull(a.Picture);
     }
 
@@ -590,7 +590,7 @@ public sealed class UserLibraryTests
 
         library.ResetLogo(a);
 
-        Assert.Equal(new Uri("https://a.example/logo.png"), a.ShownLogo);
+        Assert.Equal(new Uri("https://a.example/logo.png"), a.DisplayLogo);
     }
 
     [Fact]
@@ -635,7 +635,7 @@ public sealed class UserLibraryTests
         var (a2, b2, _) = await StationsAsync(restarted);
         Assert.Equal(["Favorites", "Night drive"], restarted.Groups.Select(group => group.Name));
         Assert.Equal([b2, a2], restarted.Groups.ElementAt(1).Stations);
-        Assert.Equal("Morning ambient", a2.ShownName);
+        Assert.Equal("Morning ambient", a2.DisplayName);
     }
 
     [Fact]
@@ -682,9 +682,9 @@ public sealed class UserLibraryTests
 
         var stations = await updated.GetStationsAsync();
         var station = stations.Single();
-        Assert.Equal("Glitch", station.ShownName);
+        Assert.Equal("Glitch", station.DisplayName);
         updated.ResetName(station);
-        Assert.Equal("SomaFM n5MD (32k)", station.ShownName);
+        Assert.Equal("SomaFM n5MD (32k)", station.DisplayName);
     }
 
     [Fact]
@@ -698,7 +698,7 @@ public sealed class UserLibraryTests
         var library = await StartAsync();
 
         var (_, _, c) = await StationsAsync(library);
-        Assert.Equal("Owl", c.ShownName);
+        Assert.Equal("Owl", c.DisplayName);
         Assert.Equal(new Guid(IdC), c.Id);
     }
 
@@ -715,7 +715,7 @@ public sealed class UserLibraryTests
         var library = await StartAsync();
 
         var (_, _, c) = await StationsAsync(library);
-        Assert.Equal("First", c.ShownName);
+        Assert.Equal("First", c.DisplayName);
         Assert.Equal([c], library.Groups.Single().Stations);
     }
 

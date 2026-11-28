@@ -21,10 +21,10 @@ public sealed class Station
     public string? UserName { get; internal set; }
     public string? UserLogo { get; internal set; }
 
-    public string ShownName => UserName ?? Name;
+    public string DisplayName => UserName ?? Name;
 
     // The list's logo, unless the user chose one of their own.
-    public Uri? ShownLogo => UserLogo is null ? Logo : null;
+    public Uri? DisplayLogo => UserLogo is null ? Logo : null;
 
     // The file name of the user's picture, which shows in place of any logo.
     public string? Picture => UserLogo is InitialsTile ? null : UserLogo;

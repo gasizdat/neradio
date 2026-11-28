@@ -19,12 +19,12 @@ Groups 1 to 3 are the core, unit-tested in `Neradio.Core.Tests` on an in-memory 
 
 ## 3. Station overrides
 
-- [x] 3.1 Add `UserName`, `UserLogo` and the shown name and logo to `Station`. Add rename, set the logo (a picture or the initials tile), reset the name and reset the logo to the library, with pictures handled as in 2.3. Verify with a test for each `station-overrides` scenario, apart from those of "show everywhere", which 4.1 and 5.2 cover, and with "Restart" and "App closed right after a change" from `user-library`.
+- [x] 3.1 Add `UserName`, `UserLogo` and the display name and logo to `Station`. Add rename, set the logo (a picture or the initials tile), reset the name and reset the logo to the library, with pictures handled as in 2.3. Verify with a test for each `station-overrides` scenario, apart from those of "show everywhere", which 4.1 and 5.2 cover, and with "Restart" and "App closed right after a change" from `user-library`.
 - [x] 3.2 Pin the identity cases: an override survives a list rename and a gained ID, and two stored entries merged by a list keep the first one's override. Verify with those three tests.
 
 ## 4. Screens
 
-- [x] 4.1 Switch Browse's rows, its search (`BrowseFilter`), Now playing, the player bar, the play button's label and `Logo.razor` to the shown name and logo. Show a picture as a cached `data:` URL, and re-render on `Changed`. Verify with bUnit tests:
+- [x] 4.1 Switch Browse's rows, its search (`BrowseFilter`), Now playing, the player bar, the play button's label and `Logo.razor` to the display name and logo. Show a picture as a cached `data:` URL, and re-render on `Changed`. Verify with bUnit tests:
   - "Renamed station in Browse";
   - "Renamed station playing" and "Renamed while playing", for Now playing and the player bar;
   - browse's "Search by the user's name" and "Renamed station's list name";

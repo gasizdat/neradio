@@ -23,7 +23,7 @@ public sealed class BrowseFilter
     // A renamed station matches by the user's name and by its list's.
     private static bool Matches(Station station, string query) =>
         query.Length == 0
-        || Contains(station.ShownName, query)
+        || Contains(station.DisplayName, query)
         || Contains(station.Name, query)
         || station.Genres.Any(genre => Contains(genre, query))
         || (station.Country is { } country && Contains(country, query));

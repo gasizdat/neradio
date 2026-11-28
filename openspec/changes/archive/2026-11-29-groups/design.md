@@ -68,8 +68,8 @@ The user library and Browse therefore see the same `Station` objects.
 ### `Station` carries the override beside the list's values
 
 `Station` gets `UserName` and `UserLogo` (internal set, as `Id` is), and two read-only properties:
-- `ShownName`: `UserName ?? Name`.
-- The shown logo: the list's URL, nothing for the initials tile, or the user's picture.
+- `DisplayName`: `UserName ?? Name`.
+- `DisplayLogo`, the list's URL unless the user chose a logo, and `Picture`, the user's picture.
 
 The eight consumers switch from `Name` and `Logo` to them. `Name` and `Logo` stay the list's values, for the "Original name" on Now playing and the station page, and for the stored copy.
 
