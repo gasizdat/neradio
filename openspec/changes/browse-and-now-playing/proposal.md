@@ -48,7 +48,7 @@ None. The playback and sleep-timer specs already say what the app shows and lets
 ## Impact
 
 - `Neradio.UI`: its first real components, the shell, Browse, Now playing and the player, and the concept demo's CSS. It gains a reference to `Neradio.Core` for `Player` and `Station`.
-- `Neradio.Core`: an interface through which the app's host provides the starter list's bytes, and a service that reads the stations once and holds them.
+- `Neradio.Core`: an interface through which the app's host provides the starter list's bytes, and a service that reads the stations once and holds them. `Player` raises `StateChanged` when the sleep timer is set or cancelled, so every screen shows it at once.
 - `Neradio.App`: the bundled starter list, and the implementation of that interface. `DebugPlayback` stays, since the open hand checks (#49, #50) launch with `--url`.
 - `Neradio.UI.Tests`: bUnit tests for each screen's scenarios, with a fake audio engine behind a real `Player`.
 - No new package dependency.

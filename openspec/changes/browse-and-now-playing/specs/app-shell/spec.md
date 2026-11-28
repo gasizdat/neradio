@@ -48,7 +48,7 @@ The phone layout SHALL have a top bar with the screen's title, and a mini-player
 - **THEN** Browse is shown, with its search and filter as the user left them
 
 ### Requirement: Player bar
-The player bar, and the mini-player in the phone layout, SHALL show the selected station's logo and name, and one line of status, and a button that plays the station when it's stopped and stops it otherwise. Before any station is selected, it SHALL say that nothing is playing and that a station can be picked in Browse.
+The player bar, and the mini-player in the phone layout, SHALL show the selected station's logo and name, and one line of status, and a button that plays the station when it's stopped, also when it stopped because its format isn't supported, and stops it otherwise. Before any station is selected, it SHALL say that nothing is playing and that a station can be picked in Browse.
 
 #### Scenario: Nothing selected
 - **WHEN** the app starts and no station has been played

@@ -36,7 +36,7 @@ The shell renders the side bar, the top bar and the player area in one tree, and
 The player area's content differs between the layouts: the desktop bar has a readout of the station's genres and bitrate, and the mini-player doesn't. The extra part is hidden in the phone layout by the same media query.
 
 ### Routing and the Back button
-The shell is the router's layout. Browse is at `/` and Now playing at `/now`. Back in Now playing's top bar goes back in the WebView's history, through `NavigationManager` and a one-line `history.back()` call. Hardware Back on Android does the same, as the `BlazorWebView` handles it. The search text and the chosen genre live in a small singleton in `Neradio.UI`, not in the Browse component. The component is disposed when the user leaves it, and "Back from Now playing" wants the filter as the user left it.
+The shell is the router's layout. Browse is at `/` and Now playing at `/now`. Back in Now playing's top bar goes back in the WebView's history, through `NavigationManager` and a one-line `history.back()` call. Hardware Back on Android is expected to do the same, as the `BlazorWebView` goes back in its history. Task 5.3 checks that, and that Back from Browse leaves the app with the station still playing. The search text and the chosen genre live in a small singleton in `Neradio.UI`, not in the Browse component. The component is disposed when the user leaves it, and "Back from Now playing" wants the filter as the user left it.
 
 The phone tab bar isn't rendered while Browse is the only tab screen. The side bar lists Browse and Now playing, as the concept demo does.
 
@@ -61,14 +61,16 @@ The tile's color is a hue computed in C# from the station's ID in lower case, or
 ### The sleep timer's button and sheet
 One `SleepTimer` component is used by the player bar and by Now playing. While a timer runs, the button shows `SleepTimeLeft` as `mm:ss`, from a one-second `PeriodicTimer` that runs only while the component is on screen and a timer runs. Pressing the button opens a sheet with the concept demo's choices, 15 to 90 minutes, which call `SetSleepTimer`, and a Cancel button while one runs, which calls `CancelSleepTimer`.
 
-The sleep timer runs out on the player's side. On screen the countdown is refreshed by `StateChanged` when the station stops, and the button reads `SleepTimeLeft` as null from then on.
+In the desktop layout the player bar and Now playing are on screen together, so a timer set from one has to show on the other at once. Today `SetSleepTimer` and `CancelSleepTimer` raise no event. They will raise `StateChanged`, outside the lock as the player's other changes do, and each `SleepTimer` component starts or stops its tick from that. When the timer runs out, the player already raises `StateChanged` as the station stops, and the button reads `SleepTimeLeft` as null from then on.
+
+*Alternative:* every `SleepTimer` component ticks once a second whenever it's on screen. That needs no Core change, but it renders twice a second in the desktop layout while no timer runs, and a timer set from a debug launch shows up to a second late.
 
 ### The renderer on Android
 When Android ends a WebView's renderer, the app process is killed too, unless the `WebViewClient`'s `OnRenderProcessGone` returns true. That would stop the station. On Android, the app subclasses the `BlazorWebView`'s client and handles it: it returns true, and replaces the page's `BlazorWebView` with a new one. The new one starts a new Blazor renderer, whose components read the player as it is.
 
 Task 5.1 first checks whether MAUI 10's `BlazorWebView` already handles `OnRenderProcessGone`. If it does, this code isn't written, and the hand check runs anyway.
 
-To check by hand, a debug build loads `chrome://kill` in the WebView on an adb command, which ends its renderer as Android would. `DebugPlayback` gets that command next to `--url`.
+For the hand check, the first candidate trigger is a debug command, next to `DebugPlayback`'s `--url`, that loads `chrome://kill` in the WebView. Its renderer should end as it does when Android ends it. See Risks.
 
 ### Tests
 `Neradio.UI.Tests` references `Neradio.Core` and links Core.Tests' `FakeEngine` and `FakeHttp`, so its tests drive a real `Player` against a fake stream, with `FakeTimeProvider` for the sleep timer and the countdown. Each scenario gets a test named after it in the screen's test class, such as `ShellTests`, `BrowseTests`, `NowPlayingTests` and `SleepTimerTests`. The layout is CSS, so bUnit sees both layouts' markup. Those tests check that the markup has the parts and classes the media query switches. The switch itself is checked by hand.
@@ -76,7 +78,7 @@ To check by hand, a debug build loads `chrome://kill` in the WebView on an adb c
 ## Risks / Trade-offs
 
 - [Both layouts are in the markup at once, so twice the elements are rendered] → The duplicated parts are the navigation and the player bar's readout, a few dozen elements. The station list isn't duplicated.
-- [`chrome://kill` may not be loadable in Android System WebView builds that block `chrome://` URLs] → Then the hand check ends the renderer with `adb shell am kill`, or by filling the phone's memory with other apps, as Android does in use. The check says which it used.
+- [Ending the renderer on purpose is unverified. `chrome://kill` may be blocked in Android System WebView. The renderer is a sandboxed process of the WebView provider, not of neradio, so killing neradio's own processes from adb doesn't reach it] → Task 5.1 confirms a trigger first, one that ends the renderer and not the app, before 5.2 relies on it. If none works, the owner decides how the check runs.
 - [A logo server that is slow but answers keeps the `<img>` loading, and the tile shows meanwhile] → That's the intended look: the tile until a usable logo arrives.
 - [Recreating the `BlazorWebView` resets the route to Browse] → After a renderer kill the user comes back to Browse, with the station still in the player bar. That's acceptable for stage 1. The spec asks only for the player's state.
 

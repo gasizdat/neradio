@@ -33,7 +33,7 @@ Now playing SHALL show the same status as the player bar's status line. When the
 - **THEN** Now playing says that the station's format isn't supported
 
 ### Requirement: Play and stop on Now playing
-Now playing SHALL have a large button that plays the selected station when it's stopped, and stops it otherwise.
+Now playing SHALL have a large button that plays the selected station when it's stopped, also when it stopped because its format isn't supported, and stops it otherwise.
 
 #### Scenario: Stop and play again
 - **WHEN** the selected station plays and the user presses the button twice
@@ -52,6 +52,10 @@ While the sleep timer runs, the sleep timer button on Now playing and on the pla
 #### Scenario: Time left
 - **WHEN** the user set the sleep timer to 30 minutes 10 minutes ago
 - **THEN** the button shows `20:00`
+
+#### Scenario: Set on one screen, shown on the other
+- **WHEN** the app uses the desktop layout and the user sets the sleep timer from Now playing
+- **THEN** the player bar's sleep timer button shows the time left at once
 
 #### Scenario: Mini-player on the phone
 - **WHEN** the sleep timer runs and the app uses the phone layout

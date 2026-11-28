@@ -23,16 +23,16 @@ Groups 1 to 4 each land with bUnit or unit tests for the scenarios they cover, n
 ## 4. Now playing and the sleep timer
 
 - [ ] 4.1 Add Now playing at `/now`: the large logo, name, status, title, the details from the station list, the hint when stopped, and the large play/stop button. Verify that tests pin every scenario of "Selected station's details", "Now playing's status" and "Play and stop on Now playing".
-- [ ] 4.2 Add the sleep timer button and its sheet to the player bar, the mini-player and Now playing. Verify, on the fake `TimeProvider`, that tests pin every scenario of "Setting the sleep timer from the screens", "Time left on the sleep timer" and "Cancelling the sleep timer from the screens", and that the countdown timer stops when no timer runs.
+- [ ] 4.2 Make `Player.SetSleepTimer` and `CancelSleepTimer` raise `StateChanged`, outside the lock, as design.md says. Verify with `PlayerTests` tests that each raises it once, and that cancelling when no timer runs doesn't.
+- [ ] 4.3 Add the sleep timer button and its sheet to the player bar, the mini-player and Now playing. Verify, on the fake `TimeProvider`, that tests pin every scenario of "Setting the sleep timer from the screens", "Time left on the sleep timer" and "Cancelling the sleep timer from the screens", and that the countdown's tick stops when no timer runs.
 
 ## 5. Renderer recovery and the hand checks
 
-- [ ] 5.1 Check whether MAUI 10's `BlazorWebView` on Android handles `OnRenderProcessGone`. If it doesn't, handle it as design.md says. Add the debug command that loads `chrome://kill` to `DebugPlayback`. Verify that both apps build.
+- [ ] 5.1 Check whether MAUI 10's `BlazorWebView` on Android handles `OnRenderProcessGone`. If it doesn't, handle it as design.md says. Add the debug command that loads `chrome://kill` to `DebugPlayback`, and update its comment: the screens exist now, and it stays for `--url` hand checks and this command. Verify that both apps build, and on the phone that the command ends the renderer and not the app. If it doesn't, stop and ask the owner how to end the renderer.
 - [ ] 5.2 Check on the phone "Renderer killed while playing" and "State changed while the renderer was gone", and also the playback while the renderer is gone. Record how the renderer was ended.
-- [ ] 5.3 Check on the phone and on Windows: "Phone" and "Wide window", "Narrow window on Windows", a station from each format in the starter list played from Browse, a logo that fails to load, and that the media notification and the media keys show and change the same state as the screens. Verify by listing each check and its result in the PR.
+- [ ] 5.3 Check on the phone and on Windows: "Phone" and "Wide window", "Narrow window on Windows", a station from each format in the starter list played from Browse, a logo that fails to load, Android's Back from Now playing to Browse and from Browse out of the app with the station still playing, and that the media notification and the media keys show and change the same state as the screens. Verify by listing each check and its result in the PR.
 - [ ] 5.4 Run `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf` and the `dotnet format whitespace` check, then `openspec validate browse-and-now-playing`. Verify that all pass.
 
 ## Workflow follow-up
 
-- Tick #28's row for the screens once the PR that finishes these tasks lands, and archive this change in it.
-- Update `DebugPlayback`'s comment, since the screens now exist and it stays only for `--url` hand checks and the renderer command.
+- Archive this change in the PR that finishes these tasks, and tick #28's row for the screens once it lands.
