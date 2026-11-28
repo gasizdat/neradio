@@ -15,6 +15,8 @@ internal sealed class MediaControls
     // Holds the controls: they go when it's collected.
     private readonly MediaPlayer _host;
     private readonly SystemMediaTransportControls _controls;
+    // Windows fetches the logo each time it's set, so it's set only when the station changes.
+    private Neradio.Core.Stations.Station? _shown;
 
     public MediaControls(Player player)
     {
@@ -26,8 +28,8 @@ internal sealed class MediaControls
         _controls.IsPauseEnabled = true;
         _controls.IsStopEnabled = true;
         _controls.ButtonPressed += Pressed;
+        // Also on every change to the shown title.
         player.StateChanged += Update;
-        player.TitleChanged += _ => Update();
     }
 
     // The play/pause key sends Pause while the controls show Playing, and Play otherwise.
@@ -56,7 +58,11 @@ internal sealed class MediaControls
             display.Type = MediaPlaybackType.Music;
             display.MusicProperties.Title = _player.Title ?? station.Name;
             display.MusicProperties.Artist = station.Name;
-            display.Thumbnail = station.Logo is { } logo ? RandomAccessStreamReference.CreateFromUri(logo) : null;
+            if (station != _shown)
+            {
+                _shown = station;
+                display.Thumbnail = station.Logo is { } logo ? RandomAccessStreamReference.CreateFromUri(logo) : null;
+            }
             display.Update();
         }
     }
