@@ -24,7 +24,7 @@ never through a concrete class they create themselves. See
 **The app makes every connection; BASS only decodes.** The core downloads each stream itself,
 HLS included, and passes the bytes to the audio engine. BASS decodes and mixes them, and on Windows
 Windows' own decoder handles AAC. The reasons are in the playback design,
-`openspec/changes/playback/design.md`.
+`openspec/changes/archive/2026-11-28-playback/design.md`.
 
 **The UI is Blazor Hybrid** (Q8): Razor components with the concept demo's HTML and CSS, hosted in
 a MAUI `BlazorWebView`. Audio, the media session and the background service are native code, so
