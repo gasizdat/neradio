@@ -100,7 +100,7 @@ internal static class UserLibraryFile
             foreach (var group in groups.Skip(1))
             {
                 writer.WriteStartObject();
-                writer.WriteString("id", group.Id!.Value.ToString("D"));
+                writer.WriteString("id", group.Id!.Value);
                 WriteGroup(writer, group, indexes);
                 writer.WriteEndObject();
             }
@@ -188,7 +188,7 @@ internal static class UserLibraryFile
     {
         writer.WriteStartObject();
         if (station.Id is { } id)
-            writer.WriteString("id", id.ToString("D"));
+            writer.WriteString("id", id);
         writer.WriteString("name", station.Name);
         writer.WriteStartArray("streams");
         writer.WriteStringValue(station.PrimaryStream.AbsoluteUri);

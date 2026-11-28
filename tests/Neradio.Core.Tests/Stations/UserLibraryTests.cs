@@ -36,6 +36,8 @@ public sealed class UserLibraryTests
         library.Rename(a, "Morning ambient");
         library.SetPicture(b, PictureBytes, "jpg");
         library.ShowInitials(c);
+        // In the station list's form, which StationId.Parse takes.
+        Assert.Contains($"\"id\": \"{IdC}\"", _folder.Text("library.json"), StringComparison.Ordinal);
 
         var restarted = await StartAsync();
 
