@@ -60,10 +60,10 @@ internal abstract class MixerSource : IAudioStream
 
     public void Leave() => _isLeaving = true;
 
-    // On the mixer thread, before Play.
+    // In TakeOver, before Play.
     public void FadeIn(long length) => Fade(0, 1, length);
 
-    // On the mixer thread. Freed once it's silent.
+    // In TakeOver. Freed once it's silent.
     public void FadeOut(long length)
     {
         // Below 1 while it still fades in. Without an envelope, BASS leaves it as it is.
