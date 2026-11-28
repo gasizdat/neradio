@@ -7,8 +7,8 @@ namespace Neradio.Engine.Bass;
 // Every stream plays through one mixer. A stream joins it paused, and takes over once about 4
 // seconds of its audio are buffered and the one before it has run out, in the same mix. The
 // mixer plays only while it has a stream, so the device's output stops with playback.
-// It's stopped, not paused, then: a paused mixer keeps the audio it had mixed ahead, and would play
-// a moment of the last station when the next one starts.
+// Pausing it keeps the audio it had mixed ahead, about half a second, which would play when the next
+// station starts: setting its position drops that audio. Stopping it doesn't.
 internal sealed class BassEngine : IAudioEngine
 {
     // BASS_CONFIG_AM_DISABLE, which ManagedBass doesn't name. 2 leaves Android's codecs only AAC.
@@ -76,7 +76,10 @@ internal sealed class BassEngine : IAudioEngine
             if (removed == source)
                 TakeOver();
             if (Volatile.Read(ref _current) is null && Volatile.Read(ref _next) is null)
-                ManagedBass.Bass.ChannelStop(_mixer);
+            {
+                ManagedBass.Bass.ChannelPause(_mixer);
+                ManagedBass.Bass.ChannelSetPosition(_mixer, 0);
+            }
         }
     }
 #if WINDOWS
