@@ -39,7 +39,7 @@ Group 1 is the core, unit-tested on the fake engine, with one test per scenario 
   - "Third station";
   - "Lost connection": no fade and no overlap at a reconnect;
   - "Old station's buffer runs out first", with a station that answers slowly.
-- [ ] 3.2 On the phone, by ear and in logcat: "Switch with no pause", "Call during the crossfade", and that a navigation prompt during a crossfade still lowers the volume. List each check and its result in the PR.
+- [x] 3.2 On the phone, by ear and in logcat: "Switch with no pause", "Call during the crossfade", and that a navigation prompt during a crossfade still lowers the volume. List each check and its result in the PR.
 - [x] 3.3 Run `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf`, the `dotnet format whitespace` check, and `openspec validate crossfade`. Verify that all pass.
 
 ## Workflow follow-up
