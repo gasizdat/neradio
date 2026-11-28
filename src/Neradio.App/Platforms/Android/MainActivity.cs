@@ -21,12 +21,13 @@ public class MainActivity : MauiAppCompatActivity
         HandleDebugIntent(intent);
     }
 
+    // Each extra is removed once handled: Android recreates the activity from the intent it started
+    // with, which would play the URL, or end the renderer, again.
     private static void HandleDebugIntent(Intent? intent)
     {
         if (intent?.HasExtra("killrenderer") == true)
         {
             var seconds = intent.GetIntExtra("killrenderer", 0);
-            // Or the renderer would be ended again each time Android recreates the activity from it.
             intent.RemoveExtra("killrenderer");
             var delay = TimeSpan.FromSeconds(seconds);
             ((App)Microsoft.Maui.Controls.Application.Current!).KillRendererIn(delay);
@@ -36,6 +37,9 @@ public class MainActivity : MauiAppCompatActivity
             return;
         var logo = intent!.GetStringExtra("logo");
         int? sleep = intent.HasExtra("sleep") ? intent.GetIntExtra("sleep", 0) : null;
+        intent.RemoveExtra("url");
+        intent.RemoveExtra("logo");
+        intent.RemoveExtra("sleep");
         DebugPlayback.Play(url, logo, sleep);
     }
 #endif
