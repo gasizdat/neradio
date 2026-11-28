@@ -89,9 +89,15 @@ If the leaving stream runs out before the next one is ready, the existing condit
 
 The fade is per source channel, inside the mixer. The mixer's own volume stays the ducking control (`SetVolume`), so a navigation prompt during a crossfade still ducks both.
 
-How the fade is applied is settled in task 2.1, which tries it first:
-- BASSmix's volume envelope on a mixer source, set at the take-over's position, sample-exact;
-- or a slide of the source's volume attribute, if BASSmix applies it to sources.
+The fade is BASSmix's volume envelope on each source, `BassMix.ChannelSetEnvelope` with `MixEnvelope.Volume`. Task 2.1 proved it on Windows with a decoding mixer and two constant sources:
+- the envelope starts in the mix where it's set, and is linear and sample-exact over the 2 seconds;
+- its node positions count in the mixer's format, even for a 44.1 kHz source in the 48 kHz mixer, so the length is `ChannelSeconds2Bytes` of the mixer;
+- its last value holds after the last node;
+- a `MixerEnvelope` sync fires in the mix where it ends, which is when the leaving stream is freed.
+
+A slide of the source's volume attribute wasn't tried: it runs in real time rather than in the mix.
+
+The leaving stream fades from the level it has, which is below 1 when a third station takes over while the second still fades in.
 
 The #57 flush stays as it is: it runs only when no stream is left, which a crossfade never reaches.
 

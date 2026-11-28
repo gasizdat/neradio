@@ -22,7 +22,7 @@ Group 1 is the core, unit-tested on the fake engine, with one test per scenario 
 
 ## 2. Engine
 
-- [ ] 2.1 Find how BASSmix fades a source's volume inside the mixer: an envelope or an attribute slide. Prove it on Windows with a scratch check, measuring a source fading out over 2 seconds. Record the API chosen in design.md.
+- [x] 2.1 Find how BASSmix fades a source's volume inside the mixer: an envelope or an attribute slide. Prove it on Windows with a scratch check, measuring a source fading out over 2 seconds. Record the API chosen in design.md.
 - [ ] 2.2 Implement `Leave()` in `MixerSource`, and the fade in `BassEngine.TakeOver`:
   - the next stream fades in and the leaving one fades out over 2 seconds, in the same mix;
   - the leaving one is freed once the fade ends, off the mixer thread;
