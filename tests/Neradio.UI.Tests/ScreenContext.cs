@@ -1,0 +1,67 @@
+using System.Text;
+using Bunit;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using Neradio.Core.Playback;
+using Neradio.Core.Stations;
+using Neradio.Core.Tests.Playback;
+
+namespace Neradio.UI.Tests;
+
+// The screens' services, with a real Player on a fake engine, fake HTTP and fake time. Each station
+// streams MP3 with ICY metadata after every 4 bytes of audio.
+public abstract class ScreenContext : BunitContext
+{
+    private const int MetaInt = 4;
+
+    protected ScreenContext()
+    {
+        Http = new FakeHttp(Time);
+        var client = new HttpClient(Http);
+        Player = new Player(client, Time, Engine);
+        Services.AddSingleton(Player);
+        Services.AddSingleton<TimeProvider>(Time);
+    }
+
+    protected FakeTimeProvider Time { get; } = new();
+    private protected FakeEngine Engine { get; } = new();
+    private protected FakeHttp Http { get; }
+    protected Player Player { get; }
+
+    protected static Station Station(string name, Uri stream) => new() { Name = name, PrimaryStream = stream };
+
+    // The station connects, and its audio plays.
+    protected void Play(Station station)
+    {
+        Http.Stream(station.PrimaryStream, metaInt: MetaInt);
+        Player.Play(station);
+        SendTitle(station, null);
+        Engine.Streams[^1].Play();
+    }
+
+    // 4 bytes of audio, then a metadata block: a title, or no update. The title shows once decoding
+    // reaches its audio.
+    protected void SendTitle(Station station, string? title)
+    {
+        byte[] block = [0];
+        if (title is not null)
+        {
+            var text = Encoding.UTF8.GetBytes($"StreamTitle='{title}';");
+            var length = (text.Length + 15) / 16;
+            block = new byte[1 + length * 16];
+            block[0] = (byte)length;
+            text.CopyTo(block, 1);
+        }
+        var body = Http.LastBody(station.PrimaryStream);
+        body.Send([1, 1, 1, 1, .. block]);
+        var stream = Engine.Streams[^1];
+        stream.Decoded = stream.Written.Length;
+        Advance(0.25);
+    }
+
+    protected void Advance(double seconds)
+    {
+        var step = TimeSpan.FromSeconds(seconds);
+        Time.Advance(step);
+    }
+}
