@@ -1,0 +1,72 @@
+# now-playing Specification
+
+## Purpose
+Defines the Now playing screen: everything the app can show about the selected station while it plays, and the controls for it, including the sleep timer.
+
+## Requirements
+
+### Requirement: Selected station's details
+Now playing SHALL show the selected station's logo, large; its name; its state; and the track title while it plays and reports one. It SHALL also show what the station list says about the station: its genres, country, language and bitrate, each only where the station has it. Before any station is selected, it SHALL say that nothing is playing yet.
+
+#### Scenario: Station with every detail
+- **WHEN** the selected station has genres, a country, a language and a bitrate in its list
+- **THEN** Now playing shows each of them
+
+#### Scenario: Station with only a name
+- **WHEN** the selected station has no genres, country, language or bitrate
+- **THEN** Now playing shows its logo, name and state, and no empty details
+
+#### Scenario: Nothing selected
+- **WHEN** Now playing opens before any station has been played
+- **THEN** it says that nothing is playing yet
+
+### Requirement: Now playing's status
+Now playing SHALL show the same status as the player bar's status line. When the station is stopped, it SHALL say that Play tunes in to the live broadcast.
+
+#### Scenario: Stopped
+- **WHEN** the selected station is stopped
+- **THEN** Now playing says it's stopped, and that Play tunes in to the live broadcast
+
+#### Scenario: Unsupported format
+- **WHEN** playback stopped because no stream of the station can be played
+- **THEN** Now playing says that the station's format isn't supported
+
+### Requirement: Play and stop on Now playing
+Now playing SHALL have a large button that plays the selected station when it's stopped, also when it stopped because its format isn't supported, and stops it otherwise.
+
+#### Scenario: Stop and play again
+- **WHEN** the selected station plays and the user presses the button twice
+- **THEN** playback stops, and then the station plays from its live broadcast
+
+### Requirement: Setting the sleep timer from the screens
+Now playing and the player bar SHALL have a sleep timer button. It SHALL offer a choice of 15, 30, 45, 60 and 90 minutes. Choosing one SHALL set the sleep timer, also while no station plays.
+
+#### Scenario: Set the timer
+- **WHEN** a station plays and the user chooses 30 minutes from the sleep timer button
+- **THEN** the sleep timer runs, and playback stops 30 minutes later
+
+### Requirement: Time left on the sleep timer
+While the sleep timer runs, the sleep timer button on Now playing and on the player bar SHALL show the time left, in minutes and seconds, and it SHALL count down at least once a second while it's on screen.
+
+#### Scenario: Time left
+- **WHEN** the user set the sleep timer to 30 minutes 10 minutes ago
+- **THEN** the button shows `20:00`
+
+#### Scenario: Set on one screen, shown on the other
+- **WHEN** the app uses the desktop layout and the user sets the sleep timer from Now playing
+- **THEN** the player bar's sleep timer button shows the time left at once
+
+#### Scenario: Mini-player on the phone
+- **WHEN** the sleep timer runs and the app uses the phone layout
+- **THEN** the mini-player shows the time left too
+
+### Requirement: Cancelling the sleep timer from the screens
+While the sleep timer runs, the sleep timer button SHALL offer to cancel it, and to set it again to another time.
+
+#### Scenario: Cancel
+- **WHEN** the sleep timer runs and the user cancels it from the button
+- **THEN** no sleep timer runs, and the button no longer shows a time
+
+#### Scenario: Set it again
+- **WHEN** the sleep timer has 5 minutes left and the user chooses 30 minutes
+- **THEN** the sleep timer runs for 30 minutes from then
