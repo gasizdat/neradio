@@ -122,7 +122,7 @@ Alternative: show each title as it arrives. Rejected: the title would change up 
 ### Network changes from MAUI's `Connectivity`
 The app forwards MAUI's `Connectivity.ConnectivityChanged` event to the player on both platforms, every event as it comes. It subscribes when the app is built, not when a window opens, since a headset button can play the station before any window does. The player then starts the waits over, with a round at once, as in "Network changes".
 
-Alternative: each platform's own network callbacks. Rejected: with airplane mode, #8 saw one event when the network went and one when it came back. #8 didn't get to a switch from Wi-Fi to cellular, so task 4.3 checks it on a phone.
+Alternative: each platform's own network callbacks. Rejected: with airplane mode, #8 saw one event when the network went and one when it came back. Task 4.3 saw the same on Android 16. #8 didn't get to a switch from Wi-Fi to cellular, and neither did task 4.3, as the test phone had no mobile data: #49 checks it.
 
 ### Android
 - **Foreground service:** a foreground service of the media-playback type runs while a station connects, plays, reconnects or is interrupted.
@@ -142,14 +142,14 @@ Alternative: each platform's own network callbacks. Rejected: with airplane mode
 ### Windows
 - The system media transport controls handle the media keys and Windows' media controls. The app has no package, and no window when it starts, so the controls come from a Windows `MediaPlayer` that plays nothing, with its own command handling off. They're created at startup, so the media keys reach the app from the start.
 - The app keeps playing when minimized.
-- BASS plays on its "Default" device with `BASS_CONFIG_DEV_DEFAULT` on, which is BASS's default, so the adapter sets nothing and playback follows Windows' default output device. #8 didn't get to unplugging headphones on Windows, so task 5.2 checks it.
+- BASS plays on its "Default" device with `BASS_CONFIG_DEV_DEFAULT` on, which is BASS's default, so the adapter sets nothing and playback follows Windows' default output device. #8 didn't get to unplugging headphones on Windows, and neither did task 5.2, as the PC had only its speakers: #50 checks it.
 - Calls and prompts need nothing from the app: Windows lowers other sounds during a call on its own.
 
 ### What #8 checked, and how the rest is verified
 #8 checked by hand what depends on the engine. It ran in an afternoon, on a Galaxy A73 with Android 16 and on Windows 11, instead of 2–3 days: see the [phone](https://github.com/gasizdat/neradio/issues/8#issuecomment-7064295467) and [PC](https://github.com/gasizdat/neradio/issues/8#issuecomment-6959503878) results. Its pass list passed with its test app's workarounds, except for what it left open:
-- Wi-Fi to cellular (task 4.3);
+- Wi-Fi to cellular (task 4.3, still to run: #49);
 - an hour unplugged with the screen off, and a real headset button (task 4.1);
-- headphones unplugged on Windows (task 5.2);
+- headphones unplugged on Windows (task 5.2, still to run: #50);
 - listening for equalizer glitches (#14).
 
 #8 played streams through BASS's own connections. The connections above replace them, and #8 checked those only with its push check and `windecode`. So task 3.1 checks every engine scenario again by hand.
@@ -182,7 +182,7 @@ This departs from the `neradio-surgical-change` rule that every scenario is pinn
 - [Some phone makers' battery savers kill foreground services despite Android's rules] → #8 played 30 minutes with the screen off on the owner's phone without it happening. If it happens later, a later change guides the user to exempt the app.
 - [Android ends the app a while after a stop in the background] → The headset buttons no longer play the station until the user opens the app, and a sleep timer that was still running is lost. Accepted.
 - [MAUI's connectivity event can fire for a change that doesn't affect the connection in use, such as a cellular network appearing while on Wi-Fi] → The app reconnects needlessly. The buffer usually hides it, so this is accepted.
-- [One switch from Wi-Fi to cellular fires several connectivity events] → Each one abandons the round under way, which delays the reconnect. If task 4.3 shows this, the app forwards only the events that change the network access or the connection profiles.
+- [One switch from Wi-Fi to cellular fires several connectivity events] → Each one abandons the round under way, which delays the reconnect. If #49 shows this, the app forwards only the events that change the network access or the connection profiles.
 - [A dead primary that drops packets instead of refusing the connection] → Starting can take 10 seconds before the alternate is tried. Accepted, so that slow but working streams don't fail.
 - [Stations that send Cyrillic titles in Windows-1251] → The titles are garbled under the Windows-1252 fallback. A later change could pick the fallback from the station's `language`.
 - [A playlist URL without a `.pls`, `.m3u` or `.m3u8` extension] → It's played as a stream, which can't work: it counts as a failed connection or as unsupported, depending on its content type. Accepted as rare: catalogs usually list resolved stream URLs.

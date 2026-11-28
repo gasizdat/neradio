@@ -31,17 +31,19 @@
 ## 4. Android
 
 - [x] 4.1 Add the media-playback foreground service and the media session: the notification, the lock screen, headset and Bluetooth buttons, the wake and Wi-Fi locks, and the permissions. The service stays in the foreground through an interruption, and the media session stays active after a stop. Verify by hand on a real phone the scenarios of "Background playback" and "System media controls", and "Screen off on Android" of the sleep timer.
-- [ ] 4.2 Add audio focus and the "audio becoming noisy" broadcast. Verify by hand on a real phone the scenarios of:
+- [x] 4.2 Add audio focus and the "audio becoming noisy" broadcast. Verify by hand on a real phone the scenarios of:
   - "Phone calls and other interruptions" and "Short prompts from other apps";
   - "Another app takes over";
   - "Audio output changes";
   - "Phone call" of the sleep timer.
-- [ ] 4.3 Forward MAUI's connectivity changes to the player. Verify by hand on a real phone "Wi-Fi to cellular" and "Airplane mode on and off".
+
+  The calls were WhatsApp calls over Wi-Fi. A stop during a call was pressed while the call rang: answering it sends the app no focus change, so the app is in the same state either way.
+- [x] 4.3 Forward MAUI's connectivity changes to the player. Verify by hand on a real phone "Wi-Fi to cellular" and "Airplane mode on and off". "Wi-Fi to cellular" is still to run, on a phone with mobile data: #49.
 
 ## 5. Windows
 
-- [ ] 5.1 Connect the player to the system media transport controls. Verify by hand "Media key on Windows" and "Title in Windows' media controls".
-- [ ] 5.2 Follow the default output device, and forward MAUI's connectivity changes to the player. Verify by hand "Minimized on Windows" and "Headphones unplugged on Windows", and that a network change on Windows starts a round at once.
+- [x] 5.1 Connect the player to the system media transport controls. Verify by hand "Media key on Windows" and "Title in Windows' media controls". The key press was sent with `keybd_event`, which reaches the app through the shell as a key on the keyboard does, and the titles were read from Windows' media sessions, which the flyout shows.
+- [x] 5.2 Follow the default output device, and forward MAUI's connectivity changes to the player. Verify by hand "Minimized on Windows" and "Headphones unplugged on Windows", and that a network change on Windows starts a round at once. "Headphones unplugged on Windows" is still to run, on a PC with headphones: #50.
 
 ## 6. Verification
 
