@@ -19,6 +19,7 @@
     <!-- The screens run on a real Player, against the core's own fakes. -->
     <Compile Include="..\Neradio.Core.Tests\Playback\FakeEngine.cs" Link="Fakes\FakeEngine.cs" />
     <Compile Include="..\Neradio.Core.Tests\Playback\FakeHttp.cs" Link="Fakes\FakeHttp.cs" />
+    <Compile Include="..\Neradio.Core.Tests\Stations\ListFile.cs" Link="Fakes\ListFile.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -21,7 +21,7 @@ For the motivation, see proposal.md. For the behavior, see the three specs in th
 ## Decisions
 
 ### The components read the player on every render
-The components inject `Player` and render from its properties. They don't keep copies. A component that shows the player subscribes to `StateChanged` and `TitleChanged`, and its handler only calls `InvokeAsync(StateHasChanged)`. That moves the render onto the renderer's thread and reads the state as it is then, which may be newer than the event. On dispose, the component unsubscribes.
+The components inject `Player` and render from its properties. They don't keep copies. A component that shows the player subscribes to `StateChanged`, and its handler only calls `InvokeAsync(StateHasChanged)`. `TitleChanged` isn't enough for the screens. An empty title clears the shown title, and the same title after an empty one shows it again, and neither is a title change. So the player also raises `StateChanged` whenever the shown title changes. That moves the render onto the renderer's thread and reads the state as it is then, which may be newer than the event. On dispose, the component unsubscribes.
 
 This is also what makes "Screens recover after the renderer is killed" hold. A new renderer builds new components, and their first render shows the player as it is now.
 

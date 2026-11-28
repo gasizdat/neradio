@@ -1,0 +1,38 @@
+@* The player bar on the desktop and the mini-player on the phone: the same markup, which the CSS
+   lays out for each. *@
+@inherits PlayerView
+
+@if (Player.Station is { } station)
+{
+    var state = Player.State;
+    <div class="player-inner">
+        <a class="now-mini" href="now">
+            <Logo Station="station" />
+            <span class="now-mini-text">
+                <span class="now-mini-name"><span class="lamp" data-status="@PlayerStatus.Lamp(state)"></span><span>@station.Name</span></span>
+                <span class="now-mini-title">@PlayerStatus.Line(state, Player.Title)</span>
+            </span>
+        </a>
+        <div class="player-controls">
+            <SleepTimer />
+            <PlayButton Station="station" />
+        </div>
+        <div class="player-side">
+            <span class="readout">@Readout(station)</span>
+        </div>
+    </div>
+}
+else
+{
+    <div class="player-inner"><span class="hint">Nothing is playing. Pick a station in Browse.</span></div>
+}
+
+@code {
+    private static string Readout(Station station)
+    {
+        var bitrate = station.Bitrate is { } kbps ? $"{kbps} kbps" : null;
+        string?[] parts = [StationLook.Details(station), bitrate];
+        var present = parts.Where(part => !string.IsNullOrEmpty(part));
+        return string.Join(" · ", present);
+    }
+}

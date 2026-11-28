@@ -1,0 +1,64 @@
+@page "/"
+@inherits PlayerView
+@inject StationLibrary Library
+@inject BrowseFilter Filter
+
+<div class="page">
+    <div class="page-head"><h1>Browse</h1></div>
+    <label class="search">
+        <Icon Name="search" />
+        <span class="sr-only">Search stations</span>
+        <input type="search" placeholder="Search stations, genres, countries" autocomplete="off" @bind="Filter.Query" @bind:event="oninput" />
+    </label>
+    <div class="chips chips--scroll" role="group" aria-label="Genre">
+        <button class="chip" aria-pressed="@(Filter.Genre is null ? "true" : "false")" @onclick="() => Filter.Genre = null">All</button>
+        @foreach (var genre in _genres)
+        {
+            <button class="chip" aria-pressed="@(Filter.Genre == genre ? "true" : "false")" @onclick="() => Filter.Genre = genre">@genre</button>
+        }
+    </div>
+    @if (_stations is not null)
+    {
+        var matching = Filter.Apply(_stations).ToArray();
+        if (matching.Length == 0)
+        {
+            <p class="hint">No station matches “@Filter.Query.Trim()”.</p>
+        }
+        else
+        {
+            <div class="list">
+                @foreach (var station in matching)
+                {
+                    var details = StationLook.Details(station);
+                    <div class="row" data-playing="@(PlayerStatus.IsActive(Player, station) ? "true" : "false")">
+                        <Logo Station="station" />
+                        <span class="row-main">
+                            <span class="row-title"><span>@station.Name</span></span>
+                            @if (details.Length > 0)
+                            {
+                                <span class="row-meta">@details</span>
+                            }
+                        </span>
+                        <span class="row-actions"><PlayButton Station="station" /></span>
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    // Null until the library has read them.
+    private Station[]? _stations;
+    private string[] _genres = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _stations = await Library.GetStationsAsync();
+        _genres = _stations
+            .SelectMany(station => station.Genres)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+}

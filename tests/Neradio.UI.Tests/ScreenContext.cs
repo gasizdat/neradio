@@ -1,10 +1,12 @@
 using System.Text;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Neradio.Core.Playback;
 using Neradio.Core.Stations;
 using Neradio.Core.Tests.Playback;
+using Neradio.Core.Tests.Stations;
 
 namespace Neradio.UI.Tests;
 
@@ -21,7 +23,14 @@ public abstract class ScreenContext : BunitContext
         Player = new Player(client, Time, Engine);
         Services.AddSingleton(Player);
         Services.AddSingleton<TimeProvider>(Time);
+        Services.AddSingleton<IStationListFile>(_ => new ListFile(StationList));
+        Services.AddSingleton<StationLibrary>();
+        Services.AddNeradioUI();
+        JSInterop.SetupVoid("history.back");
     }
+
+    // The stations Browse lists, as a station list document. Set before the first render.
+    protected string StationList { get; set; } = """{"version": 1, "stations": []}""";
 
     protected FakeTimeProvider Time { get; } = new();
     private protected FakeEngine Engine { get; } = new();
@@ -33,11 +42,26 @@ public abstract class ScreenContext : BunitContext
     // The station connects, and its audio plays.
     protected void Play(Station station)
     {
-        Http.Stream(station.PrimaryStream, metaInt: MetaInt);
+        Serve(station.PrimaryStream);
         Player.Play(station);
+        Plays(station);
+    }
+
+    // The stream answers each connection, and waits for the test to send its data.
+    protected void Serve(Uri stream) => Http.Stream(stream, metaInt: MetaInt);
+
+    // The newest connection sends audio, and its audio plays.
+    protected void Plays(Station station)
+    {
         SendTitle(station, null);
         Engine.Streams[^1].Play();
     }
+
+    // The server closes the newest connection.
+    protected void Drops(Station station) => Http.LastBody(station.PrimaryStream).End();
+
+    // Each stream the station has sends audio the app can't play.
+    protected void Rejects() => Engine.Streams[^1].RejectFormat();
 
     // 4 bytes of audio, then a metadata block: a title, or no update. The title shows once decoding
     // reaches its audio.
@@ -57,6 +81,20 @@ public abstract class ScreenContext : BunitContext
         var stream = Engine.Streams[^1];
         stream.Decoded = stream.Written.Length;
         Advance(0.25);
+    }
+
+    // The whole app, at the given screen.
+    protected IRenderedComponent<Main> RenderApp(string path = "")
+    {
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo(path);
+        return Render<Main>();
+    }
+
+    protected void NavigateTo(string path)
+    {
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo(path);
     }
 
     protected void Advance(double seconds)
