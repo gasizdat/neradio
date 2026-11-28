@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.Extensions.Time.Testing;
 using Neradio.Core.Stations;
 
@@ -100,6 +101,44 @@ public sealed class UserLibraryTests
         Assert.Empty(library.Groups.Single().Stations);
         var kept = Assert.Single(_folder.Files.Keys, name => name.StartsWith("library.", StringComparison.Ordinal));
         Assert.Equal(content, _folder.Text(kept));
+    }
+
+    // As a hand-edited file saved in Windows-1252, whose é is the byte 0xE9.
+    [Fact]
+    public async Task DataThatIsntUtf8()
+    {
+        var text = """
+            {"version": 1, "stations": [{"name": "Night Owl", "streams": ["https://c.example/live"], "userName": "Café"}],
+             "favorites": {"stations": [0]}, "groups": []}
+            """;
+        var content = Encoding.Latin1.GetBytes(text);
+        _folder.Files["library.json"] = content;
+
+        var library = await StartAsync();
+
+        Assert.Empty(library.Groups.Single().Stations);
+        var (_, _, c) = await StationsAsync(library);
+        Assert.Null(c.UserName);
+        var kept = Assert.Single(_folder.Files.Keys, name => name.StartsWith("library.", StringComparison.Ordinal));
+        Assert.Equal(content, _folder.Files[kept]);
+    }
+
+    // As saved by Windows PowerShell's Set-Content -Encoding UTF8.
+    [Fact]
+    public async Task DataWithAByteOrderMark()
+    {
+        var text = """
+            {"version": 1, "stations": [{"name": "Night Owl", "streams": ["https://c.example/live"], "userName": "Café"}],
+             "favorites": {"stations": [0]}, "groups": []}
+            """;
+        var bytes = Encoding.UTF8.GetBytes(text);
+        _folder.Files["library.json"] = [0xEF, 0xBB, 0xBF, .. bytes];
+
+        var library = await StartAsync();
+
+        var (_, _, c) = await StationsAsync(library);
+        Assert.Equal([c], library.Groups.Single().Stations);
+        Assert.Equal("Café", c.UserName);
     }
 
     [Fact]

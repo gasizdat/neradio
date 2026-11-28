@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Unicode;
 using static Neradio.Core.Stations.StationListReader;
 
 namespace Neradio.Core.Stations;
@@ -15,10 +16,20 @@ internal static class UserLibraryFile
     public static bool TryRead(Stream json, KnownStations known, out Group[] groups)
     {
         groups = [];
+        using var content = new MemoryStream();
+        json.CopyTo(content);
+        // JsonDocument takes a string that isn't UTF-8, as from a file saved in another encoding, and
+        // GetString throws on it only once earlier entries have changed known.
+        var bytes = content.ToArray();
+        if (!Utf8.IsValid(bytes))
+            return false;
+
+        // Parsed from the stream, as JsonDocument skips a byte order mark only there.
+        content.Position = 0;
         JsonDocument document;
         try
         {
-            document = JsonDocument.Parse(json);
+            document = JsonDocument.Parse(content);
         }
         catch (JsonException)
         {
