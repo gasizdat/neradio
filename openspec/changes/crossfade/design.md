@@ -9,7 +9,20 @@ The engine already hands one stream over to the next:
 - `TakeOver` plays it once it's ready, about 4 seconds buffered, *and* the current stream has run out.
 - That's the handover a reconnect relies on: the new connection's audio follows the old one's buffer with no gap and no overlap.
 
-A switch can't use that handover as it is. The old station usually has 11–35 seconds buffered, so the new one would wait behind it.
+A switch can't use that handover as it is. The old station has the first burst its server sent still buffered, so the new one would wait behind it.
+
+How much that is varies by server. Q30 measured 11–35 seconds. A check for #61 on 2026-11-28 found less on most of the stations it read for a minute:
+
+| Station | Buffered audio while it plays |
+|---|---|
+| Radio Swiss Jazz | 3.5–4.3 s |
+| Radio SRF Virus | 5–6 s |
+| Radio Record Deep | 6–11 s |
+| SomaFM Groove Salad Classic | 17.5 s, growing to 32 s |
+
+That check read the raw stream and used each station's stated bitrate, so it approximates the buffer rather than reading it. After the burst, audio arrives at about the speed it plays, so the level mostly stays where the burst left it.
+
+A new station is usually ready 1–4 seconds after Play (Q30). So the old one often runs out just before the new one is ready, which leaves a short silence. The crossfade is seamless only when the old station's buffer outlasts the new one's start. Task 3.1 measures both cases.
 
 A `Connection` doesn't own its audio: disposing it leaves the audio playing. Two places silence the old station at a switch today:
 - `End()` disposes `session.Attempt.Audio` first, and while a station plays, its session's current attempt is the audible connection;

@@ -33,7 +33,8 @@ Group 1 is the core, unit-tested on the fake engine, with one test per scenario 
 ## 3. Hand checks
 
 - [ ] 3.1 On Windows, sample the app's audio-session peak every 20 ms across a switch from Browse. Verify:
-  - "Switch with no pause": continuous sound;
+  - "Switch with no pause": continuous sound, switching from a station with a large burst, such as SomaFM Groove Salad Classic;
+  - a switch from a station with a small burst, such as Radio Swiss Jazz: how long the silence lasts, if there is one;
   - "Stop doesn't fade" and "Plain Play doesn't fade";
   - "Third station";
   - "Lost connection": no fade and no overlap at a reconnect;
