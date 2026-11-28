@@ -23,12 +23,12 @@ A statement marked *(open: Qn)* depends on a question in [Open and unclear quest
    - An entry without an ID matches another when their normalized stream URLs match.
 
 3. The user must be able to create custom radio station groups from different lists. A group can also hold recorded tracks (UC8).
-   - 3.1. The default group is **Favorites** *(open: Q18)*.
+   - 3.1. The default group is **Favorites**. It can't be deleted, only renamed and given a logo (Q18).
    - 3.2. The same radio station can belong to multiple user groups.
    - 3.3. When a radio station is selected, all user groups that contain it are displayed, and the user can add it to or remove it from a group from there.
-   - 3.4. The user must be able to change the name and logo of any custom or built-in radio station group *(open: Q17)*.
+   - 3.4. The user must be able to change the name and logo of any custom or built-in radio station group. Favorites is the only built-in group (Q17).
 
-4. The user must be able to change the name and logo of any radio station that they added to a group *(open: Q16)*.
+4. The user must be able to change the name and logo of any radio station. The new name shows everywhere the station does (Q16).
    - The change is stored as an override, so updating the list the station came from doesn't overwrite it.
    - The user can reset a station to its original name and logo.
 
@@ -169,9 +169,9 @@ Where a question has a proposed default, it's given after it. An answered questi
 
 ## Groups, overrides and playlists
 
-- **Q16.** Does renaming a station apply everywhere, or only in the group where the user renamed it? *Default: everywhere.*
-- **Q17.** Which groups are built in besides Favorites (3.4)? Are catalog categories, such as genre or country, groups?
-- **Q18.** Can Favorites be deleted? *Default: no; it can only be renamed and given a logo.*
+- **Q16. Resolved (#6):** everywhere, the default. The user's name for a station shows in every list, on Now playing and in the system media controls. Any station can be renamed, not only one in a group, as the concept demo offers "Name and logo" on every station's page.
+- **Q17. Resolved (#6):** none besides Favorites. Catalog categories, such as genre or country, aren't groups: they stay filters in Browse.
+- **Q18. Resolved (#6):** no, the default. Favorites can only be renamed and given a logo.
 - **Q19. Resolved:** groups hold both stations and recorded tracks.
 - **Q20.** How does a playlist switch? Does it switch on every title change or after several tracks, is the time limit set per playlist or per item, and does it loop at the end? *Default: on every title change, one time limit per playlist, loops.*
 
