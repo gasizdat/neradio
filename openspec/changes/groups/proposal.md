@@ -33,7 +33,10 @@ Q19 says groups also hold recorded tracks. Recording (#13) isn't specified yet, 
 - `user-library`: keeping the user's groups and overrides across restarts and updates, and the stations they refer to, even after those leave their lists.
 
 ### Modified Capabilities
-None. Browse's rows and search follow the name the app shows, which `station-overrides` defines. The browse spec's scenarios still hold for a station the user hasn't renamed.
+- `browse`:
+  - "Station list": stations known only from the user's data come after the list's.
+  - "Search": the search matches the name Browse shows, which is the user's for a renamed station, and no longer the list's.
+- `app-shell`: "Station logo" shows the user's picture or chosen initials tile before the list's logo.
 
 ## Impact
 
@@ -42,6 +45,6 @@ None. Browse's rows and search follow the name the app shows, which `station-ove
   - `Station` carries the user's name and logo beside the list's.
   - The store sits behind a new interface, as the station list file does.
   - The stored stations are read with the station list format's entry rules, and matched through the same identity rules.
-- **`Neradio.UI`:** Browse, its search, Now playing, the player bar and the logo tile show the user's name and logo.
+- **`Neradio.UI`:** Browse, its search, Now playing, the player bar and the logo tile show the user's name and logo. Browse reads its stations from the user library, which adds the stored ones to the list's.
 - **`Neradio.App`:** implements the store over the app's data folder, and both platforms' media controls show the user's name and logo.
 - **No change** to playback or the engine.

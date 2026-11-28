@@ -34,7 +34,7 @@ The user SHALL be able to give any station the app knows either a picture of the
 - **THEN** the station shows the initials tile, not the list's logo
 
 ### Requirement: The user's name and logo show everywhere
-Where a station has the user's name or logo, the app SHALL show it in place of the list's: in Browse, Now playing, the player bar, and the system media controls on Windows and Android. Browse's search SHALL match the name the app shows. The initials tile SHALL take its letters from the name the app shows.
+Where a station has the user's name or logo, the app SHALL show it in place of the list's: in Browse, Now playing, the player bar, and the system media controls on Windows and Android. A change SHALL show at once, also on the station that's playing. The initials tile SHALL take its letters from the name the app shows.
 
 #### Scenario: Renamed station in Browse
 - **WHEN** a station named `SomaFM n5MD` in its list is renamed `Glitch`
@@ -48,9 +48,9 @@ Where a station has the user's name or logo, the app SHALL show it in place of t
 - **WHEN** the user plays a station they gave a picture
 - **THEN** the system media controls show that picture
 
-#### Scenario: Search by the user's name
-- **WHEN** a station is renamed `Glitch` and the user searches for `glitch`
-- **THEN** Browse lists the station
+#### Scenario: Renamed while playing
+- **WHEN** a station plays, and the user renames it `Glitch`
+- **THEN** Now playing, the player bar and the system media controls name it `Glitch` at once, without waiting for the next track title
 
 #### Scenario: Initials of the user's name
 - **WHEN** a station renamed `Night Owl` has no logo

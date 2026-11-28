@@ -4,7 +4,7 @@
 
 - **Nothing is stored yet.** `StationLibrary` reads the starter list from the app package at each start and yields fresh `Station` objects. Station identity (2026-11-23) left "where stations are stored" to this change.
 - **The starter list has no IDs**, so a stored station can't be found again by ID alone. `KnownStations` already decides identity by ID or by normalized stream URL, and lets a station without an ID take one later.
-- **Every screen and both media controls read `Station.Name` and `Station.Logo` directly.** There are seven places: Browse, its search, Now playing, the player bar, the play button's label, the logo tile, and the two `MediaControls`. The player's selected station is the same `Station` object the screens hold.
+- **Every screen and both media controls read `Station.Name` and `Station.Logo` directly.** There are eight places: Browse, its search, Now playing, the player bar, the play button's label, the logo tile, and the two `MediaControls`. The media controls refresh on the player's events only. The player's selected station is the same `Station` object the screens hold.
 - **The logo tile** (`Logo.razor`) puts the logo URL in an `<img>` over the initials tile. The WebView can load http and https URLs and the app's own `wwwroot`, but not a file in the app's data folder.
 - **The concept demo** (Q36) settled the controls: a star, "Add to group" with a field for a new group, and "Name and logo", "Reset name" and "Reset logo" on the station page. A station's logo can be the user's picture or the initials tile. Those controls are #10's.
 
@@ -47,13 +47,22 @@ The file is small, a few hundred stations at most, so it's rewritten whole at ea
 
 ### Stored stations go through `StationListReader`'s entry rules and `KnownStations`
 
-At start, the library reads the starter list as now. It then adds each stored entry to the same `KnownStations`, after the list's stations:
+The user library owns the merged set of stations, so there's one owner and no cycle:
+- `StationLibrary` stays the reader of the list the app ships with, and yields its stations as now.
+- At its first use, the user library awaits those stations and puts them in a `KnownStations` of its own, in list order.
+- It then reads `library.json` and adds each stored entry to that same `KnownStations`.
+
+Browse, and anything else that lists the stations, then reads the merged set from the user library instead of `StationLibrary`. That way it can't see the list's stations without the stored ones.
+
+`TryRead` keeps building its own `KnownStations` within one list, for "Each station appears once per list". Adding the list's already-distinct stations to a second `KnownStations` gives each one back unchanged.
+
+For each stored entry:
 - An entry that matches a list station resolves to that list's `Station`. The list's values win, and the copy is rewritten from them at the next save ("Stations the user's data refers to").
 - An entry that matches nothing is known from its copy, and comes after the list's stations, which is where Browse lists it.
 
 The entry reader becomes reachable from the library: `ReadEntry` is made internal. Unknown fields are already ignored, so `userName` and `userLogo` don't disturb it. An entry the reader skips leaves a hole at its index, so the group references stay aligned. The app only writes usable entries, so that hole is never expected.
 
-`StationLibrary` keeps its role, but the station list it yields now includes the stored stations. The user library and Browse therefore see the same `Station` objects.
+The user library and Browse therefore see the same `Station` objects.
 
 ### `Station` carries the override beside the list's values
 
@@ -69,7 +78,7 @@ The seven consumers switch from `Name` and `Logo` to them. `Name` and `Logo` sta
 
 - A picture the user gives is copied into `logos/<uuid>.<ext>` in the data folder, and the override names the file.
 - Replacing, resetting or deleting it removes the file once the save that drops it has succeeded.
-- At start, files in `logos/` that nothing names are removed, which covers a crash between the save and the delete.
+- After `library.json` has been read successfully, files in `logos/` that nothing names are removed, which covers a crash between the save and the delete. The sweep never runs on a first run or after a file was set aside, as it would otherwise delete the pictures the set-aside file names, and repairing that file would bring back groups with broken logos.
 
 The logo tile can't point an `<img>` at that file. So the UI asks the library for the picture's bytes and shows them as a `data:` URL, cached per file name for the session. The media controls take the bytes directly:
 - **Windows:** `RandomAccessStreamReference.CreateFromStream`.
@@ -95,7 +104,7 @@ When `library.json` doesn't parse, has no supported `version`, or isn't an objec
 
 ### Changes are announced with one event
 
-The library raises `Changed` after each change it saves, and the screens re-render on it, as they do on the player's events. Every change happens on the UI's thread, through the screens, so the library takes no lock.
+The library raises `Changed` after each change it saves. The screens re-render on it, as they do on the player's events, and both `MediaControls` refresh on it too, so a rename of the playing station shows at once ("Renamed while playing"). Every change happens on the UI's thread, through the screens, so the library takes no lock.
 
 ## Risks / Trade-offs
 
