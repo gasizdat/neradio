@@ -30,7 +30,8 @@ Groups 1 to 3 are the core, unit-tested in `Neradio.Core.Tests` on an in-memory 
   - browse's "Search by the user's name" and "Renamed station's list name";
   - "Initials of the user's name";
   - app-shell's "The user's picture";
-  - the initials tile in place of a list's logo.
+  - the initials tile in place of a list's logo;
+  - each scenario of "The user's changes are marked": the `Edited` tag on Browse's rows, and the station list name on Now playing.
 
 ## 5. App
 
@@ -41,6 +42,7 @@ Groups 1 to 3 are the core, unit-tested in `Neradio.Core.Tests` on an in-memory 
 
 - [ ] 6.1 On Windows 11 and the Galaxy A73, with a `library.json` written by hand, with two groups, a renamed station, one with a picture, and one with the initials tile, check:
   - Browse, search, Now playing, the player bar and the media controls show the user's names and logos;
+  - Browse's rows mark the changed stations as `Edited`, and fit the A73's width with the tag;
   - the data is the same after a restart;
   - the data is the same after installing a newer build over the installed one;
   - a damaged file is set aside and the app starts with Favorites only.

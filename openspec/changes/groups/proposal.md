@@ -14,6 +14,7 @@ Today the app forgets everything at exit. The user can't keep the stations they 
 - **The user's name and logo for a station.** Any station can get the user's own name, and the user's own picture or the initials tile as its logo. Each resets on its own. The list's name and logo are kept, so the station page can show them (Q36).
 - **Any station, not only a grouped one.** UC4 says "any radio station that they added to a group", but the concept demo (Q36, Resolved) offers "Name and logo" on every station's page. This change follows the demo, and UC4's wording changes to match. For review: the owner may prefer UC4 as written.
 - **The user's name shows everywhere** (Q16, the default). That covers Browse, its search, Now playing, the player bar, and the system media controls on both platforms. The user's logo shows in the same places.
+- **The user's changes are marked.** A station with the user's name or logo carries an `Edited` tag on its Browse row, and Now playing shows a renamed station's list name under the user's, as the concept demo's Now playing does. The station page's "Renamed" and "Your logo" notes, with their reset buttons, are #10's, as the demo shows them.
 - **The user's names and logos follow the station, not the list.** They're kept by the station's identity (station-lists), so a list update that renames the station, or gives it an ID, keeps them.
 - **Everything is kept across restarts and app updates** (Feature 2). A grouped or renamed station that later leaves its list stays in the user's groups, with its name. Marking it as no longer in the catalog is for the catalog (#4) to decide (Q13).
 
@@ -29,7 +30,7 @@ Q19 says groups also hold recorded tracks. Recording (#13) isn't specified yet, 
 
 ### New Capabilities
 - `groups`: Favorites and the user's own groups, what they hold and in what order, what can be renamed and deleted, and the groups that contain a station.
-- `station-overrides`: the user's own name and logo for a station, where they show, how they reset, and how they survive list updates.
+- `station-overrides`: the user's own name and logo for a station, where they show, how they're marked, how they reset, and how they survive list updates.
 - `user-library`: keeping the user's groups and overrides across restarts and updates, and the stations they refer to, even after those leave their lists.
 
 ### Modified Capabilities

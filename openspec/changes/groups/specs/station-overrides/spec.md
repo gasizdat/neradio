@@ -56,6 +56,29 @@ Where a station has the user's name or logo, the app SHALL show it in place of t
 - **WHEN** a station renamed `Night Owl` has no logo
 - **THEN** its initials tile shows `NO`
 
+### Requirement: The user's changes are marked
+Where the app shows a station with the user's name or logo, the user SHALL be able to tell that they changed it. Its row in Browse SHALL carry an `Edited` tag. Now playing SHALL show a renamed station's name from its list under the user's name, as `Station list name: <name>`. The system media controls carry no mark.
+
+#### Scenario: Renamed station's row
+- **WHEN** the user renamed a station `Glitch`
+- **THEN** its row in Browse shows `Glitch` with an `Edited` tag
+
+#### Scenario: Station with the user's logo only
+- **WHEN** the user gave a station the initials tile, and kept its name
+- **THEN** its row in Browse carries an `Edited` tag
+
+#### Scenario: Station the user didn't change
+- **WHEN** a station has neither the user's name nor the user's logo
+- **THEN** its row in Browse carries no `Edited` tag
+
+#### Scenario: Renamed station on Now playing
+- **WHEN** the user plays a station named `SomaFM n5MD` in its list, which they renamed `Glitch`
+- **THEN** Now playing shows `Glitch`, and under it `Station list name: SomaFM n5MD`
+
+#### Scenario: Reset removes the mark
+- **WHEN** the user resets both the name and the logo of an edited station
+- **THEN** its row in Browse carries no `Edited` tag, and Now playing shows no station list name
+
 ### Requirement: Resetting
 The user SHALL be able to reset a station's name and its logo, each on its own. A reset SHALL show the list's current value again.
 
