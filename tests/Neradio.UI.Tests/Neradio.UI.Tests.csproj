@@ -20,6 +20,7 @@
     <Compile Include="..\Neradio.Core.Tests\Playback\FakeEngine.cs" Link="Fakes\FakeEngine.cs" />
     <Compile Include="..\Neradio.Core.Tests\Playback\FakeHttp.cs" Link="Fakes\FakeHttp.cs" />
     <Compile Include="..\Neradio.Core.Tests\Stations\ListFile.cs" Link="Fakes\ListFile.cs" />
+    <Compile Include="..\Neradio.Core.Tests\Stations\MemoryFolder.cs" Link="Fakes\MemoryFolder.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -52,6 +52,102 @@ public sealed class BrowseTests : ScreenContext
         Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station"], Names(browse));
     }
 
+    [Fact]
+    public void StationThatLeftItsList()
+    {
+        Folder.Put("library.json", """
+            {"version": 1, "stations": [{"name": "Gone Station", "streams": ["https://gone.example/live"]}],
+             "favorites": {"stations": [0]}, "groups": []}
+            """);
+
+        var browse = RenderBrowse();
+
+        Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station", "Gone Station"], Names(browse));
+    }
+
+    // The user's names, and their marks
+
+    [Fact]
+    public void RenamedStationInBrowse()
+    {
+        var bremen = Known("Radio Bremen");
+        Library.Rename(bremen, "Glitch");
+
+        var browse = RenderBrowse();
+
+        Assert.Equal(["Jazz Lounge", "Glitch", "Plain Station"], Names(browse));
+        Assert.DoesNotContain("Radio Bremen", browse.Markup);
+    }
+
+    [Fact]
+    public void RenamedStationsRow()
+    {
+        var bremen = Known("Radio Bremen");
+        Library.Rename(bremen, "Glitch");
+
+        var browse = RenderBrowse();
+
+        var row = browse.FindAll(".row")[1];
+        Assert.Equal("Glitch", row.QuerySelector(".row-title > span")!.TextContent);
+        Assert.Equal("Edited", row.QuerySelector(".row-title .tag")!.TextContent);
+    }
+
+    [Fact]
+    public void StationWithTheUsersLogoOnly()
+    {
+        var bremen = Known("Radio Bremen");
+        Library.ShowInitials(bremen);
+
+        var browse = RenderBrowse();
+
+        Assert.Equal([false, true, false], Tagged(browse));
+    }
+
+    [Fact]
+    public void StationTheUserDidntChange()
+    {
+        var browse = RenderBrowse();
+
+        Assert.Equal([false, false, false], Tagged(browse));
+    }
+
+    [Fact]
+    public void ResetRemovesTheMark()
+    {
+        var station = Known("Radio Bremen");
+        Library.Rename(station, "Glitch");
+        Library.ShowInitials(station);
+        var browse = RenderBrowse();
+
+        Library.ResetName(station);
+        Library.ResetLogo(station);
+
+        browse.WaitForAssertion(() => Assert.Equal([false, false, false], Tagged(browse)));
+        Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station"], Names(browse));
+    }
+
+    [Fact]
+    public void RenamedWhileBrowsing()
+    {
+        var browse = RenderBrowse();
+
+        var bremen = Known("Radio Bremen");
+        Library.Rename(bremen, "Glitch");
+
+        browse.WaitForAssertion(() => Assert.Equal(["Jazz Lounge", "Glitch", "Plain Station"], Names(browse)));
+    }
+
+    [Fact]
+    public void PlayButtonNamesTheUsersName()
+    {
+        var bremen = Known("Radio Bremen");
+        Library.Rename(bremen, "Glitch");
+
+        var browse = RenderBrowse();
+
+        Assert.Equal("Play Glitch", PlayButton(browse, 1).GetAttribute("aria-label"));
+    }
+
     // Playing from Browse
 
     [Fact]
@@ -136,6 +232,30 @@ public sealed class BrowseTests : ScreenContext
         Search(browse, "");
 
         Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station"], Names(browse));
+    }
+
+    [Fact]
+    public void SearchByTheUsersName()
+    {
+        var bremen = Known("Radio Bremen");
+        Library.Rename(bremen, "Glitch");
+        var browse = RenderBrowse();
+
+        Search(browse, "glitch");
+
+        Assert.Equal(["Glitch"], Names(browse));
+    }
+
+    [Fact]
+    public void RenamedStationsListName()
+    {
+        var bremen = Known("Radio Bremen");
+        Library.Rename(bremen, "Glitch");
+        var browse = RenderBrowse();
+
+        Search(browse, "bremen");
+
+        Assert.Equal(["Glitch"], Names(browse));
     }
 
     // Genre filter
@@ -248,7 +368,10 @@ public sealed class BrowseTests : ScreenContext
         browse.FindAll(".row button.play-btn")[row];
 
     private static string[] Names(IRenderedComponent<Browse> browse) =>
-        browse.FindAll(".row-title").Select(title => title.TextContent).ToArray();
+        browse.FindAll(".row-title > span:first-child").Select(title => title.TextContent).ToArray();
+
+    private static bool[] Tagged(IRenderedComponent<Browse> browse) =>
+        browse.FindAll(".row").Select(row => row.QuerySelector(".tag") is not null).ToArray();
 
     private static string?[] Marked(IRenderedComponent<Browse> browse) =>
         browse.FindAll(".row").Select(row => row.GetAttribute("data-playing")).ToArray();

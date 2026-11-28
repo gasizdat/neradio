@@ -1,6 +1,5 @@
 @page "/"
 @inherits PlayerView
-@inject StationLibrary Library
 @inject BrowseFilter Filter
 @inject IJSRuntime JS
 
@@ -38,7 +37,13 @@
                     <div @key="station" class="row" data-playing="@(PlayerStatus.IsActive(Player, station) ? "true" : "false")">
                         <Logo Station="station" />
                         <span class="row-main">
-                            <span class="row-title"><span>@station.Name</span></span>
+                            <span class="row-title">
+                                <span>@station.ShownName</span>
+                                @if (station.IsEdited)
+                                {
+                                    <span class="tag tag--accent">Edited</span>
+                                }
+                            </span>
                             @if (details.Length > 0)
                             {
                                 <span class="row-meta">@details</span>

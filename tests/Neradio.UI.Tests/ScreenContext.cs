@@ -25,6 +25,8 @@ public abstract class ScreenContext : BunitContext
         Services.AddSingleton<TimeProvider>(Time);
         Services.AddSingleton<IStationListFile>(_ => new ListFile(StationList));
         Services.AddSingleton<StationLibrary>();
+        Services.AddSingleton<IUserDataFolder>(Folder);
+        Services.AddSingleton<UserLibrary>();
         Services.AddNeradioUI();
         JSInterop.SetupVoid("history.back");
         JSInterop.SetupVoid("neradio.restoreBrowseScroll");
@@ -36,10 +38,19 @@ public abstract class ScreenContext : BunitContext
 
     protected FakeTimeProvider Time { get; } = new();
     protected Player Player { get; }
+    protected UserLibrary Library => Services.GetRequiredService<UserLibrary>();
     private protected FakeEngine Engine { get; } = new();
     private protected FakeHttp Http { get; }
+    private protected MemoryFolder Folder { get; } = new();
 
     protected static Station Station(string name, Uri stream) => new() { Name = name, PrimaryStream = stream };
+
+    // The station list's station of that name, as the screens hold it.
+    protected Station Known(string name)
+    {
+        var stations = Library.GetStationsAsync().GetAwaiter().GetResult();
+        return stations.Single(station => station.Name == name);
+    }
 
     // The station connects, and its audio plays.
     protected void Play(Station station)

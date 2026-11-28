@@ -18,6 +18,7 @@ public static class ServiceCollectionExtensions
         });
         services.AddSingleton<Player>();
         services.AddSingleton<StationLibrary>();
+        services.AddSingleton<UserLibrary>();
         return services;
     }
 }
