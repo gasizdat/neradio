@@ -45,7 +45,7 @@ public sealed class UserLibraryTests
         Assert.Equal([a2], restarted.Groups.ElementAt(2).Stations);
         Assert.Equal(night.Picture, restarted.Groups.ElementAt(1).Picture);
         Assert.Equal("Morning ambient", a2.DisplayName);
-        Assert.Equal(b.Picture, b2.Picture);
+        Assert.Equal(b.UserPicture, b2.UserPicture);
         Assert.Equal(Station.InitialsTile, c2.UserLogo);
         Assert.Equal(new Guid(IdC), c2.Id);
     }
@@ -482,7 +482,7 @@ public sealed class UserLibraryTests
         var library = await StartAsync();
         var (a, _, _) = await StationsAsync(library);
         var pictureWhenChanged = false;
-        library.Changed += () => pictureWhenChanged = library.ReadPicture(a.Picture!) is not null;
+        library.Changed += () => pictureWhenChanged = library.ReadPicture(a.UserPicture!) is not null;
 
         library.SetPicture(a, PictureBytes, "png");
 
@@ -538,7 +538,7 @@ public sealed class UserLibraryTests
 
         library.SetPicture(a, PictureBytes, "png");
 
-        Assert.Equal(PictureBytes, library.ReadPicture(a.Picture!));
+        Assert.Equal(PictureBytes, library.ReadPicture(a.UserPicture!));
         Assert.Null(a.DisplayLogo);
     }
 
@@ -552,7 +552,7 @@ public sealed class UserLibraryTests
         library.SetPicture(a, original, "png");
         Array.Clear(original);
 
-        Assert.Equal(PictureBytes, library.ReadPicture(a.Picture!));
+        Assert.Equal(PictureBytes, library.ReadPicture(a.UserPicture!));
     }
 
     [Fact]
@@ -564,7 +564,7 @@ public sealed class UserLibraryTests
         library.ShowInitials(a);
 
         Assert.Null(a.DisplayLogo);
-        Assert.Null(a.Picture);
+        Assert.Null(a.UserPicture);
     }
 
     [Fact]
@@ -578,7 +578,7 @@ public sealed class UserLibraryTests
         library.ResetName(a);
 
         Assert.Equal("SomaFM Groove Salad Classic", a.DisplayName);
-        Assert.NotNull(a.Picture);
+        Assert.NotNull(a.UserPicture);
     }
 
     [Fact]

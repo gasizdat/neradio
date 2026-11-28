@@ -171,7 +171,7 @@ public sealed class UserLibrary
     private void SweepPictures(Group[] groups)
     {
         var groupPictures = groups.Select(group => group.Picture);
-        var stationPictures = _known.Stations.Select(station => station.Picture);
+        var stationPictures = _known.Stations.Select(station => station.UserPicture);
         var named = groupPictures
             .Concat(stationPictures)
             .OfType<string>()
@@ -185,7 +185,7 @@ public sealed class UserLibrary
 
     private void SetLogo(Station station, string? logo)
     {
-        var old = station.Picture;
+        var old = station.UserPicture;
         station.UserLogo = logo;
         Save();
         DeletePicture(old);

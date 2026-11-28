@@ -23,11 +23,11 @@ public sealed class Station
 
     public string DisplayName => UserName ?? Name;
 
-    // The list's logo, unless the user chose one of their own.
+    // The list's logo, unless the user chose one of their own. UserPicture shows before it.
     public Uri? DisplayLogo => UserLogo is null ? Logo : null;
 
     // The file name of the user's picture, which shows in place of any logo.
-    public string? Picture => UserLogo is InitialsTile ? null : UserLogo;
+    public string? UserPicture => UserLogo is InitialsTile ? null : UserLogo;
 
     public bool IsEdited => UserName is not null || UserLogo is not null;
 }

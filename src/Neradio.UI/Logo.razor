@@ -24,7 +24,7 @@
     public Station Station { get; set; } = null!;
 
     private string? Source() =>
-        Station.Picture is { } picture ? Pictures.GetOrAdd(picture, DataUrl) : Station.DisplayLogo?.ToString();
+        Station.UserPicture is { } picture ? Pictures.GetOrAdd(picture, DataUrl) : Station.DisplayLogo?.ToString();
 
     // Null for a picture whose file is gone, which leaves the tile showing.
     private string? DataUrl(string picture)

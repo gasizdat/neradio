@@ -298,7 +298,7 @@ internal sealed class MediaControls
     // The user's picture, or the list's logo unless the user chose the initials tile.
     private async Task<byte[]?> LogoBytesAsync(Station station)
     {
-        if (station.Picture is { } picture)
+        if (station.UserPicture is { } picture)
             return _library.ReadPicture(picture);
         if (station.DisplayLogo is { } url)
             return await _http.GetByteArrayAsync(url).ConfigureAwait(false);

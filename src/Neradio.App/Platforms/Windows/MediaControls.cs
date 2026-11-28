@@ -77,7 +77,7 @@ internal sealed class MediaControls
 
     private RandomAccessStreamReference? Thumbnail(Station station)
     {
-        if (station.Picture is { } picture)
+        if (station.UserPicture is { } picture)
         {
             var bytes = _library.ReadPicture(picture);
             if (bytes is null)
