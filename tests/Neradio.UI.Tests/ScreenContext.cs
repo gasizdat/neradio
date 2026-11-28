@@ -27,6 +27,7 @@ public abstract class ScreenContext : BunitContext
         Services.AddSingleton<StationLibrary>();
         Services.AddNeradioUI();
         JSInterop.SetupVoid("history.back");
+        JSInterop.SetupVoid("neradio.restoreBrowseScroll");
     }
 
     // The stations Browse lists, as a station list document. Set before the first render.

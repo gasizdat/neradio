@@ -2,8 +2,9 @@
 @inherits PlayerView
 @inject StationLibrary Library
 @inject BrowseFilter Filter
+@inject IJSRuntime JS
 
-<div class="page">
+<div class="page browse">
     <div class="page-head"><h1>Browse</h1></div>
     <label class="search">
         <Icon Name="search" />
@@ -51,6 +52,7 @@
     // Null until the library has read them.
     private Station[]? _stations;
     private string[] _genres = [];
+    private bool _isScrollRestored;
 
     protected override async Task OnInitializedAsync()
     {
@@ -61,4 +63,14 @@
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToArray();
     }
+
+    // Once the list is there to scroll, back to where the user left it.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isScrollRestored || _stations is null)
+            return;
+        _isScrollRestored = true;
+        await JS.InvokeVoidAsync("neradio.restoreBrowseScroll");
+    }
 }
+

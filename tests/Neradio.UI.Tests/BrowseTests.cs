@@ -182,6 +182,28 @@ public sealed class BrowseTests : ScreenContext
         Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station"], Names(browse));
     }
 
+    // Scroll position: the script keeps it, Browse asks for it back.
+
+    [Fact]
+    public void ScrollPutBackOnceTheListShows()
+    {
+        var browse = RenderBrowse();
+
+        browse.WaitForAssertion(() => JSInterop.VerifyInvoke("neradio.restoreBrowseScroll"));
+    }
+
+    [Fact]
+    public void ScrollNotPutBackOnLaterRenders()
+    {
+        var browse = RenderBrowse();
+        browse.WaitForAssertion(() => JSInterop.VerifyInvoke("neradio.restoreBrowseScroll"));
+
+        Search(browse, "lounge");
+        Chip(browse, "jazz").Click();
+
+        JSInterop.VerifyInvoke("neradio.restoreBrowseScroll", calledTimes: 1);
+    }
+
     private IRenderedComponent<Browse> RenderBrowse()
     {
         var browse = Render<Browse>();
