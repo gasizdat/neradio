@@ -36,7 +36,7 @@
   - "Another app takes over";
   - "Audio output changes";
   - "Phone call" of the sleep timer.
-- [ ] 4.3 Forward MAUI's connectivity changes to the player. Verify by hand on a real phone "Wi-Fi to cellular" and "Airplane mode on and off".
+- [x] 4.3 Forward MAUI's connectivity changes to the player. Verify by hand on a real phone "Wi-Fi to cellular" and "Airplane mode on and off". "Wi-Fi to cellular" is still to run, on a phone with mobile data: #49.
 
 ## 5. Windows
 

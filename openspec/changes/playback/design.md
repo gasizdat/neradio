@@ -147,7 +147,7 @@ Alternative: each platform's own network callbacks. Rejected: with airplane mode
 
 ### What #8 checked, and how the rest is verified
 #8 checked by hand what depends on the engine. It ran in an afternoon, on a Galaxy A73 with Android 16 and on Windows 11, instead of 2–3 days: see the [phone](https://github.com/gasizdat/neradio/issues/8#issuecomment-7064295467) and [PC](https://github.com/gasizdat/neradio/issues/8#issuecomment-6959503878) results. Its pass list passed with its test app's workarounds, except for what it left open:
-- Wi-Fi to cellular (task 4.3);
+- Wi-Fi to cellular (task 4.3, still to run: #49);
 - an hour unplugged with the screen off, and a real headset button (task 4.1);
 - headphones unplugged on Windows (task 5.2);
 - listening for equalizer glitches (#14).
