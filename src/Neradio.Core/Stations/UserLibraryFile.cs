@@ -176,11 +176,12 @@ internal static class UserLibraryFile
         return string.IsNullOrEmpty(name) ? null : name;
     }
 
-    // A hand-edited file can't point at a file outside the folder.
+    // A hand-edited file can't point at a file outside the folder, nor at the folder or the one above
+    // it, which pass as file names.
     private static string? ReadFileName(JsonElement value)
     {
         var name = ReadString(value);
-        return !string.IsNullOrEmpty(name) && Path.GetFileName(name) == name ? name : null;
+        return !string.IsNullOrEmpty(name) && name is not ("." or "..") && Path.GetFileName(name) == name ? name : null;
     }
 
     private static void WriteStation(Utf8JsonWriter writer, Station station)

@@ -66,6 +66,25 @@ public sealed class UserLibraryTests
         Assert.Equal([a], library.Groups.Single().Stations);
     }
 
+    // A reset deletes the picture's file, which a hand-edited name could point elsewhere.
+    [Theory]
+    [InlineData("../library.json")]
+    [InlineData(".")]
+    [InlineData("..")]
+    public async Task PictureOutsideTheFolderIsDropped(string name)
+    {
+        _folder.Put("library.json", $$"""
+            {"version": 1, "stations": [{"name": "Night Owl", "streams": ["https://c.example/live"], "userLogo": "{{name}}"}],
+             "favorites": {"logo": "{{name}}", "stations": [0]}, "groups": []}
+            """);
+
+        var library = await StartAsync();
+
+        var (_, _, c) = await StationsAsync(library);
+        Assert.Null(c.UserLogo);
+        Assert.Null(library.Groups.Single().Picture);
+    }
+
     [Theory]
     [InlineData("not json")]
     [InlineData("""[1, 2]""")]
