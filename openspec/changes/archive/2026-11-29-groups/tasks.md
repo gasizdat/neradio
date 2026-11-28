@@ -46,7 +46,7 @@ Groups 1 to 3 are the core, unit-tested in `Neradio.Core.Tests` on an in-memory 
   - the data is the same after a restart;
   - the data is the same after installing a newer build over the installed one;
   - a damaged file is set aside and the app starts with Favorites only.
-- [ ] 6.2 The CI run: `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf`, and `dotnet format whitespace` with `--verify-no-changes`, all clean.
+- [x] 6.2 The CI run: `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf`, and `dotnet format whitespace` with `--verify-no-changes`, all clean.
 
 ## Workflow follow-up
 
