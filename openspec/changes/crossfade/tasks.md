@@ -32,7 +32,7 @@ Group 1 is the core, unit-tested on the fake engine, with one test per scenario 
 
 ## 3. Hand checks
 
-- [ ] 3.1 On Windows, sample the app's audio-session peak every 20 ms across a switch from Browse. Verify:
+- [x] 3.1 On Windows, sample the app's audio-session peak every 20 ms across a switch from Browse. Verify:
   - "Switch with no pause": continuous sound, switching from a station with a large burst, such as SomaFM Groove Salad Classic;
   - a switch from a station with a small burst, such as Radio Swiss Jazz: how long the silence lasts, if there is one;
   - "Stop doesn't fade" and "Plain Play doesn't fade";
@@ -40,7 +40,7 @@ Group 1 is the core, unit-tested on the fake engine, with one test per scenario 
   - "Lost connection": no fade and no overlap at a reconnect;
   - "Old station's buffer runs out first", with a station that answers slowly.
 - [ ] 3.2 On the phone, by ear and in logcat: "Switch with no pause", "Call during the crossfade", and that a navigation prompt during a crossfade still lowers the volume. List each check and its result in the PR.
-- [ ] 3.3 Run `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf`, the `dotnet format whitespace` check, and `openspec validate crossfade`. Verify that all pass.
+- [x] 3.3 Run `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf`, the `dotnet format whitespace` check, and `openspec validate crossfade`. Verify that all pass.
 
 ## Workflow follow-up
 
