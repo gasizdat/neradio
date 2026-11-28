@@ -35,7 +35,7 @@ Q19 says groups also hold recorded tracks. Recording (#13) isn't specified yet, 
 ### Modified Capabilities
 - `browse`:
   - "Station list": stations known only from the user's data come after the list's.
-  - "Search": the search matches the name Browse shows, which is the user's for a renamed station, and no longer the list's.
+  - "Search": for a renamed station, the search matches the user's name as well as the list's, as the concept demo's search does.
 - `app-shell`: "Station logo" shows the user's picture or chosen initials tile before the list's logo.
 
 ## Impact

@@ -17,6 +17,7 @@
 
 **Non-Goals:**
 - Any control that changes a group or an override, and picking an image from the device: #10.
+- A station's groups on its Browse row, and finding stations by group in Browse, by search or by a filter beside the genres: #10, with the row's design.
 - Recorded tracks in groups: #13.
 - Marking a station that left the catalog (Q13), and catalog updates: #4.
 - Export of the user's data (Q12): #5.
@@ -70,7 +71,7 @@ The user library and Browse therefore see the same `Station` objects.
 - `ShownName`: `UserName ?? Name`.
 - The shown logo: the list's URL, nothing for the initials tile, or the user's picture.
 
-The seven consumers switch from `Name` and `Logo` to them. `Name` and `Logo` stay the list's values, for the station page's "Station list name" and for the stored copy.
+The eight consumers switch from `Name` and `Logo` to them. `Name` and `Logo` stay the list's values, for the station page's "Station list name" and for the stored copy.
 
 *Alternative:* overwrite `Name` and `Logo` with the user's values, so the consumers wouldn't change. Rejected: the list's values are needed for Reset and for the copy, and a picture isn't an http URL, which `Logo` is by the station list spec.
 

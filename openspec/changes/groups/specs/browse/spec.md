@@ -22,7 +22,7 @@ Browse SHALL list every station the app knows, once each, in the order of the li
 - **THEN** Browse shows it after the list's stations
 
 ### Requirement: Search
-Browse SHALL have a search field. While it holds text, Browse SHALL list only the stations whose name, one of whose genres, or whose country contains that text, ignoring letter case and the spaces around it. The name is the one Browse shows, which is the user's name for a station they renamed. When no station matches, Browse SHALL say that no station matches the text.
+Browse SHALL have a search field. While it holds text, Browse SHALL list only the stations whose name, one of whose genres, or whose country contains that text, ignoring letter case and the spaces around it. For a station the user renamed, both the user's name and its list's name count as its name. When no station matches, Browse SHALL say that no station matches the text.
 
 #### Scenario: Search by name
 - **WHEN** the user types `lounge` and a station is named `Jazz Lounge`
@@ -46,4 +46,4 @@ Browse SHALL have a search field. While it holds text, Browse SHALL list only th
 
 #### Scenario: Renamed station's list name
 - **WHEN** a station named `SomaFM n5MD` in its list is renamed `Glitch`, and the user types `n5md`
-- **THEN** Browse doesn't list the station for its name
+- **THEN** Browse lists the station, under the name `Glitch`
