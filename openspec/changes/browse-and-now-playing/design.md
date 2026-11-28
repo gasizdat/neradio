@@ -2,7 +2,7 @@
 
 ## Context
 
-`Neradio.UI` is a Razor class library holding one placeholder component, `Main`, which `Neradio.App` hosts in a `BlazorWebView`. `Neradio.UI.Tests` runs bUnit against it. The player is a singleton `Player` in `Neradio.Core`: it exposes `State`, `Station`, `Title` and `SleepTimeLeft`, and raises `StateChanged` and `TitleChanged` on any thread, outside its lock, so the state may have moved on by the time a handler runs. The station list reader (`StationListReader.TryRead`) reads neradio's own list format. The concept demo's look is in `doc/concept/concept.css`. Its structure is in `concept.js`: `shell()`, `player()`, `browseView()` and `nowView()` are the parts this change carries over.
+`Neradio.UI` is a Razor class library holding one placeholder component, `Main`, which `Neradio.App` hosts in a `BlazorWebView`. `Neradio.UI.Tests` runs bUnit against it. The player is `Player` in `Neradio.Core`, registered in the DI container as a singleton service: it exposes `State`, `Station`, `Title` and `SleepTimeLeft`, and raises `StateChanged` and `TitleChanged` on any thread, outside its lock, so the state may have moved on by the time a handler runs. The station list reader (`StationListReader.TryRead`) reads neradio's own list format. The concept demo's look is in `doc/concept/concept.css`. Its structure is in `concept.js`: `shell()`, `player()`, `browseView()` and `nowView()` are the parts this change carries over.
 
 For the motivation, see proposal.md. For the behavior, see the three specs in this change, and `openspec/specs/playback` and `openspec/specs/sleep-timer` for what the player does.
 
@@ -36,14 +36,14 @@ The shell renders the side bar, the top bar and the player area in one tree, and
 The player area's content differs between the layouts: the desktop bar has a readout of the station's genres and bitrate, and the mini-player doesn't. The extra part is hidden in the phone layout by the same media query.
 
 ### Routing and the Back button
-The shell is the router's layout. Browse is at `/` and Now playing at `/now`. Back in Now playing's top bar goes back in the WebView's history, through `NavigationManager` and a one-line `history.back()` call. Hardware Back on Android is expected to do the same, as the `BlazorWebView` goes back in its history. Task 5.3 checks that, and that Back from Browse leaves the app with the station still playing. The search text and the chosen genre live in a small singleton in `Neradio.UI`, not in the Browse component. The component is disposed when the user leaves it, and "Back from Now playing" wants the filter as the user left it.
+The shell is the router's layout. Browse is at `/` and Now playing at `/now`. Back in Now playing's top bar goes back in the WebView's history, through `NavigationManager` and a one-line `history.back()` call. Hardware Back on Android is expected to do the same, as the `BlazorWebView` goes back in its history. Task 5.3 checks that, and that Back from Browse leaves the app with the station still playing. The search text and the chosen genre live in a small singleton service in `Neradio.UI`, not in the Browse component. The component is disposed when the user leaves it, and "Back from Now playing" wants the filter as the user left it.
 
 The phone tab bar isn't rendered while Browse is the only tab screen. The side bar lists Browse and Now playing, as the concept demo does.
 
 ### Where the stations come from
 `Neradio.Core` gets:
 - `IStationListFile`, with one method that opens the starter list's bytes as a `Stream`;
-- `StationLibrary`, a singleton that reads the list once, through `StationListReader.TryRead`, and holds its stations in list order.
+- `StationLibrary`, a singleton service that reads the list once, through `StationListReader.TryRead`, and holds its stations in list order.
 
 `Neradio.App` implements `IStationListFile` with MAUI's `FileSystem.OpenAppPackageFileAsync("stations.json")`, which opens a `Resources/Raw` file on both platforms. Core can't call MAUI, so the interface is the seam. Browse awaits the library's stations on its first render.
 
@@ -51,7 +51,7 @@ A list the reader rejects leaves the library empty, and Browse says no station m
 
 When #4 and #5 arrive, the library gains the catalog and the user's lists and keeps them in `KnownStations`. The starter list goes away. The screens don't change.
 
-*Alternative:* read the file in `MauiProgram` and register the stations as a singleton array. That blocks startup on file I/O, and the library would come back anyway with #4.
+*Alternative:* read the file in `MauiProgram` and register the stations' array as a singleton service. That blocks startup on file I/O, and the library would come back anyway with #4.
 
 ### The logo and its fallback
 Each logo is an initials tile with an `<img>` over it. The `<img>` hides itself through inline `onerror` and `onload` handlers in its markup. `onload` hides it when its `naturalWidth` or `naturalHeight` is under 48. This keeps the check in the browser, with no interop round trip per logo, and the tile is already in place when the image goes.

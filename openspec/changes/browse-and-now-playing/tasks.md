@@ -18,7 +18,7 @@ Groups 1 to 4 each land with bUnit or unit tests for the scenarios they cover, n
 ## 3. Browse
 
 - [ ] 3.1 Add Browse at `/`: the station rows from `StationLibrary`, with logo, name, genres and country, and a play/stop button; and the marked row. Verify that tests pin every scenario of "Station list" and "Playing from Browse", including that only the second row is marked after playing another station.
-- [ ] 3.2 Add the search field and the genre chips, with their state in a singleton so it survives leaving Browse. Verify that tests pin every scenario of "Search" and "Genre filter", and that the filter is as the user left it after going to Now playing and back.
+- [ ] 3.2 Add the search field and the genre chips, with their state in a singleton service so it survives leaving Browse. Verify that tests pin every scenario of "Search" and "Genre filter", and that the filter is as the user left it after going to Now playing and back.
 
 ## 4. Now playing and the sleep timer
 
