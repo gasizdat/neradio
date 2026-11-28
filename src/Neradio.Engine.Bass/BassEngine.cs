@@ -45,6 +45,9 @@ internal sealed class BassEngine : IAudioEngine
         return source;
     }
 
+    public void SetVolume(float volume) =>
+        ManagedBass.Bass.ChannelSetAttribute(_mixer, ChannelAttribute.Volume, volume);
+
     public void Add(int channel) =>
         BassMix.MixerAddChannel(_mixer, channel, BassFlags.MixerChanPause | BassFlags.MixerChanNoRampin);
 

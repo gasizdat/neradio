@@ -850,6 +850,39 @@ public sealed class PlayerTests
         Assert.Equal(PlayerState.Interrupted, _player.State);
     }
 
+    // Short prompts from other apps
+
+    [Fact]
+    public void NavigationPrompt()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+
+        _player.Duck(true);
+        Assert.True(_engine.Volume < 1);
+        _player.Duck(false);
+
+        Assert.Equal(1, _engine.Volume);
+        Assert.Single(_http.Requests);
+        Assert.False(_engine.Streams[0].IsStopped);
+        Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
+    [Fact]
+    public void PlayingAfterAStopDuringAPrompt()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        _player.Duck(true);
+        _player.Stop(StopKind.User);
+
+        _player.Play(Station(Primary));
+
+        Assert.Equal(1, _engine.Volume);
+    }
+
     // Track titles
 
     [Fact]
