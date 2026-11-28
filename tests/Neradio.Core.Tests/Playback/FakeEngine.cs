@@ -5,6 +5,7 @@ namespace Neradio.Core.Tests.Playback;
 sealed class FakeEngine : IAudioEngine
 {
     public List<FakeAudioStream> Streams { get; } = [];
+    public float Volume { get; private set; } = 1;
 
     public IAudioStream Open(string contentType)
     {
@@ -12,6 +13,8 @@ sealed class FakeEngine : IAudioEngine
         Streams.Add(stream);
         return stream;
     }
+
+    public void SetVolume(float volume) => Volume = volume;
 }
 
 sealed class FakeAudioStream(string contentType) : IAudioStream

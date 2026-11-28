@@ -296,7 +296,12 @@ internal sealed class MediaControls
             switch (focusChange)
             {
                 case AudioFocus.Gain:
+                    player.Duck(false);
                     player.EndInterruption();
+                    break;
+                // Android doesn't lower an AAudio player, as BASS's, for a prompt itself.
+                case AudioFocus.LossTransientCanDuck:
+                    player.Duck(true);
                     break;
                 case AudioFocus.LossTransient:
                     player.Stop(StopKind.Interruption);

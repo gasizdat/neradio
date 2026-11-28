@@ -133,7 +133,7 @@ Alternative: each platform's own network callbacks. Rejected: with airplane mode
 - **Audio focus:** the app requests audio focus for music when playback starts, once the service is in the foreground: Android 16 ignores a request from an app in the background. A refused request, as during a call, is a stop by the system.
   - The app keeps focus through an interruption, or it wouldn't come back when the interruption ends, and gives it up once playback stops.
   - A temporary loss, such as a call, an alarm or a voice assistant, is an interruption: playback stops, and the station plays again when focus returns.
-  - A loss that allows ducking, such as a prompt, lowers the volume.
+  - A loss that allows ducking, such as a prompt, lowers the volume to a fifth, and focus coming back restores it. Android lowers most players for a prompt itself, but not an AAudio player such as BASS's: on Android 16, task 4.2 saw the loss reach the app and the station stay as loud as before. Playing a station restores the volume too, since a stop gives focus up and the prompt's end then never reaches the app.
   - A permanent loss, such as another app taking over, is a stop by the system, so the station doesn't play again.
 - **Output changes:** the "audio becoming noisy" broadcast, for headphones unplugged or a Bluetooth audio device gone, is a stop by the system. Android sends it only to receivers registered at run time, so the app registers it in code.
 - **Plain http:** no manifest setting, since the core's `SocketsHttpHandler` isn't subject to Android's cleartext policy.
