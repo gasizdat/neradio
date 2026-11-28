@@ -43,7 +43,7 @@
 ## 5. Windows
 
 - [x] 5.1 Connect the player to the system media transport controls. Verify by hand "Media key on Windows" and "Title in Windows' media controls". The key press was sent with `keybd_event`, which reaches the app through the shell as a key on the keyboard does, and the titles were read from Windows' media sessions, which the flyout shows.
-- [ ] 5.2 Follow the default output device, and forward MAUI's connectivity changes to the player. Verify by hand "Minimized on Windows" and "Headphones unplugged on Windows", and that a network change on Windows starts a round at once.
+- [x] 5.2 Follow the default output device, and forward MAUI's connectivity changes to the player. Verify by hand "Minimized on Windows" and "Headphones unplugged on Windows", and that a network change on Windows starts a round at once. "Headphones unplugged on Windows" is still to run, on a PC with headphones: #50.
 
 ## 6. Verification
 

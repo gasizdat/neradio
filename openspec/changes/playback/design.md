@@ -142,14 +142,14 @@ Alternative: each platform's own network callbacks. Rejected: with airplane mode
 ### Windows
 - The system media transport controls handle the media keys and Windows' media controls. The app has no package, and no window when it starts, so the controls come from a Windows `MediaPlayer` that plays nothing, with its own command handling off. They're created at startup, so the media keys reach the app from the start.
 - The app keeps playing when minimized.
-- BASS plays on its "Default" device with `BASS_CONFIG_DEV_DEFAULT` on, which is BASS's default, so the adapter sets nothing and playback follows Windows' default output device. #8 didn't get to unplugging headphones on Windows, so task 5.2 checks it.
+- BASS plays on its "Default" device with `BASS_CONFIG_DEV_DEFAULT` on, which is BASS's default, so the adapter sets nothing and playback follows Windows' default output device. #8 didn't get to unplugging headphones on Windows, and neither did task 5.2, as the PC had only its speakers: #50 checks it.
 - Calls and prompts need nothing from the app: Windows lowers other sounds during a call on its own.
 
 ### What #8 checked, and how the rest is verified
 #8 checked by hand what depends on the engine. It ran in an afternoon, on a Galaxy A73 with Android 16 and on Windows 11, instead of 2–3 days: see the [phone](https://github.com/gasizdat/neradio/issues/8#issuecomment-7064295467) and [PC](https://github.com/gasizdat/neradio/issues/8#issuecomment-6959503878) results. Its pass list passed with its test app's workarounds, except for what it left open:
 - Wi-Fi to cellular (task 4.3, still to run: #49);
 - an hour unplugged with the screen off, and a real headset button (task 4.1);
-- headphones unplugged on Windows (task 5.2);
+- headphones unplugged on Windows (task 5.2, still to run: #50);
 - listening for equalizer glitches (#14).
 
 #8 played streams through BASS's own connections. The connections above replace them, and #8 checked those only with its push check and `windecode`. So task 3.1 checks every engine scenario again by hand.
