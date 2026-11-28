@@ -209,11 +209,12 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         _session = null;
         _leaving?.Audio?.Dispose();
         _leaving = leaving;
-        leaving?.Audio?.Leave();
         if (session?.Attempt != leaving)
             session?.Attempt?.Audio?.Dispose();
         if (_audible != leaving)
             _audible?.Audio?.Dispose();
+        // Once the station's next connection is disposed, so the engine can't fade into it.
+        leaving?.Audio?.Leave();
         _audible = null;
         Title = null;
         _titlePoll?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
