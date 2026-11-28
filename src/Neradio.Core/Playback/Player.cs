@@ -23,6 +23,8 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     private Session? _session;
     // The connection whose audio plays, or played last and may still play from its buffer.
     private Connection? _audible;
+    // The station switched from, whose audio plays out from its buffer into the selected one's.
+    private Connection? _leaving;
     private ITimer? _titlePoll;
     // A title that repeats this one isn't a title change, even after a reconnect.
     private string? _lastTitle;
@@ -58,7 +60,7 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         Session session;
         lock (_gate)
         {
-            previous = End();
+            previous = End(_audible);
             _lastTitle = null;
             session = Start(station);
         }
@@ -198,14 +200,21 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         return ran;
     }
 
-    // Stops the audio. The run it returns is cancelled once out of the lock: its awaits end on
+    // Stops the audio, apart from the connection that leaves, if any, and the one that was leaving
+    // before it stops too. The run it returns is cancelled once out of the lock: its awaits end on
     // the cancelling thread, and take the lock again.
-    private CancellationTokenSource? End()
+    private CancellationTokenSource? End(Connection? leaving = null)
     {
         var session = _session;
         _session = null;
-        session?.Attempt?.Audio?.Dispose();
-        _audible?.Audio?.Dispose();
+        _leaving?.Audio?.Dispose();
+        _leaving = leaving;
+        if (session?.Attempt != leaving)
+            session?.Attempt?.Audio?.Dispose();
+        if (_audible != leaving)
+            _audible?.Audio?.Dispose();
+        // Once the station's next connection is disposed, so the engine can't fade into it.
+        leaving?.Audio?.Leave();
         _audible = null;
         Title = null;
         _titlePoll?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -354,7 +363,7 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
             if (session.Attempt == connection)
                 session.Attempt = null;
             // Lost while it played, its audio plays on from the buffer until another connection's plays.
-            if (connection != _audible)
+            if (connection != _audible && connection != _leaving)
             {
                 connection.Audio?.Dispose();
                 rewind?.Invoke();
