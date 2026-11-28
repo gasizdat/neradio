@@ -47,7 +47,8 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
 
     // Raised outside the player's lock, on any thread.
     public event Action<string>? TitleChanged;
-    // Also when another station plays. Raised like TitleChanged, so the state may have changed
+    // Also when another station plays, and when the shown title changes, even when that isn't a
+    // title change, such as an empty title. Raised like TitleChanged, so the state may have changed
     // again by the time a handler reads it.
     public event Action? StateChanged;
 
@@ -77,12 +78,11 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         {
             if (kind == StopKind.Interruption && _session is null)
                 return;
-            if (kind == StopKind.User)
-                CancelSleepTimer();
+            var cancelled = kind == StopKind.User && EndSleepTimer();
             run = End();
             var before = State;
             State = kind == StopKind.Interruption ? PlayerState.Interrupted : PlayerState.Stopped;
-            changed = State != before;
+            changed = State != before || cancelled;
         }
         run?.Cancel();
         if (changed)
@@ -133,7 +133,7 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         _ = RunAsync(session);
     }
 
-    // Replaces a timer that runs.
+    // Replaces a timer that runs. Raises StateChanged, as the screens show the time left.
     public void SetSleepTimer(TimeSpan duration)
     {
         lock (_gate)
@@ -144,15 +144,17 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
             var number = ++_sleepTimers;
             _sleepTimer = time.CreateTimer(_ => SleepTimerRanOut(number), null, duration, Timeout.InfiniteTimeSpan);
         }
+        StateChanged?.Invoke();
     }
 
+    // Raises StateChanged when a timer ran.
     public void CancelSleepTimer()
     {
+        bool cancelled;
         lock (_gate)
-        {
-            _sleepTimer?.Dispose();
-            _sleepTimer = null;
-        }
+            cancelled = EndSleepTimer();
+        if (cancelled)
+            StateChanged?.Invoke();
     }
 
     // Whether the station plays, reconnects or is interrupted, it stops, and doesn't play again
@@ -166,7 +168,7 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
             // A timer set again, or cancelled, since this one fired.
             if (_sleepTimer is null || number != _sleepTimers)
                 return;
-            CancelSleepTimer();
+            EndSleepTimer();
             run = End();
             changed = State != PlayerState.Stopped;
             State = PlayerState.Stopped;
@@ -187,6 +189,15 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         _titlePoll ??= time.CreateTimer(_ => ShowReachedTitles(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _titlePoll.Change(TitlePoll, TitlePoll);
         return session;
+    }
+
+    // Under the lock. False when no timer ran.
+    private bool EndSleepTimer()
+    {
+        var ran = _sleepTimer is not null;
+        _sleepTimer?.Dispose();
+        _sleepTimer = null;
+        return ran;
     }
 
     // Stops the audio. The run it returns is cancelled once out of the lock: its awaits end on
@@ -374,10 +385,12 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
             // that one's audio has been decoded.
             var rest = _audible?.ReachedTitles(long.MaxValue) ?? [];
             string[] waiting = connection.WaitingTitle is { } title ? [title] : [];
+            var shown = Title;
             changes = Show([.. rest, .. waiting]);
             _audible?.Audio?.Dispose();
             _audible = connection;
             State = PlayerState.Playing;
+            changed |= Title != shown;
         }
         if (changed)
             StateChanged?.Invoke();
@@ -409,18 +422,24 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     private void ShowReachedTitles()
     {
         string[] changes;
+        bool shown;
         lock (_gate)
         {
             var decoded = _audible?.Audio?.Decoded ?? 0;
             var reached = _audible?.ReachedTitles(decoded) ?? [];
+            var before = Title;
             changes = Show(reached);
+            shown = Title != before;
         }
+        if (shown)
+            StateChanged?.Invoke();
         RaiseTitleChanged(changes);
     }
 
     private void OnOggTitle(Connection connection, string title)
     {
         string[] changes;
+        bool shown;
         lock (_gate)
         {
             if (connection != _audible)
@@ -428,8 +447,12 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
                 connection.WaitingTitle = title;
                 return;
             }
+            var before = Title;
             changes = Show([title]);
+            shown = Title != before;
         }
+        if (shown)
+            StateChanged?.Invoke();
         RaiseTitleChanged(changes);
     }
 

@@ -999,6 +999,77 @@ public sealed class PlayerTests
         Assert.Equal(["Artist A - Song 1"], _titleChanges);
     }
 
+    // The screens show the title, so they hear of every change to it, title change or not.
+
+    [Fact]
+    public void NewTitleRaisesStateChanged()
+    {
+        PlayIcy();
+        var before = _stateChanges.Count;
+
+        SendIcy("Artist A - Song 1");
+        Decode();
+
+        Assert.Equal(before + 1, _stateChanges.Count);
+    }
+
+    [Fact]
+    public void EmptyTitleRaisesStateChanged()
+    {
+        PlayIcy();
+        SendIcy("Artist A - Song 1");
+        Decode();
+        var before = _stateChanges.Count;
+
+        SendIcy("");
+        Decode();
+
+        Assert.Equal(before + 1, _stateChanges.Count);
+    }
+
+    [Fact]
+    public void SameTitleAfterAnEmptyOneRaisesStateChanged()
+    {
+        PlayIcy();
+        SendIcy("Artist A - Song 1");
+        Decode();
+        SendIcy("");
+        Decode();
+        var before = _stateChanges.Count;
+
+        SendIcy("Artist A - Song 1");
+        Decode();
+
+        Assert.Equal(before + 1, _stateChanges.Count);
+    }
+
+    [Fact]
+    public void OggTitleRaisesStateChanged()
+    {
+        _http.Stream(Primary, "audio/ogg");
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var before = _stateChanges.Count;
+
+        _engine.Streams[0].ChangeTitle("Artist A - Song 1");
+
+        Assert.Equal(before + 1, _stateChanges.Count);
+    }
+
+    [Fact]
+    public void RepeatedTitleDoesNotRaiseStateChanged()
+    {
+        PlayIcy();
+        SendIcy("Artist A - Song 1");
+        Decode();
+        var before = _stateChanges.Count;
+
+        SendIcy("Artist A - Song 1");
+        Decode();
+
+        Assert.Equal(before, _stateChanges.Count);
+    }
+
     [Fact]
     public void SameTitleAfterAReconnect()
     {
@@ -1197,6 +1268,45 @@ public sealed class PlayerTests
         Assert.Equal(PlayerState.Stopped, _player.State);
     }
 
+    // The screens show the time left, so they hear of every timer set or cancelled.
+
+    [Fact]
+    public void SettingTheSleepTimerRaisesStateChanged()
+    {
+        _player.SetSleepTimer(TimeSpan.FromMinutes(30));
+
+        Assert.Single(_stateChanges);
+    }
+
+    [Fact]
+    public void CancellingTheSleepTimerRaisesStateChanged()
+    {
+        _player.SetSleepTimer(TimeSpan.FromMinutes(30));
+
+        _player.CancelSleepTimer();
+
+        Assert.Equal(2, _stateChanges.Count);
+    }
+
+    [Fact]
+    public void CancellingWithNoTimerDoesNotRaiseStateChanged()
+    {
+        _player.CancelSleepTimer();
+
+        Assert.Empty(_stateChanges);
+    }
+
+    [Fact]
+    public void StopThatCancelsTheTimerRaisesStateChanged()
+    {
+        _player.SetSleepTimer(TimeSpan.FromMinutes(30));
+
+        _player.Stop(StopKind.User);
+
+        Assert.Equal(2, _stateChanges.Count);
+        Assert.Null(_player.SleepTimeLeft);
+    }
+
     // Cancelling the sleep timer
 
     [Fact]
@@ -1392,10 +1502,11 @@ public sealed class PlayerTests
         _player.Play(Station(Primary));
         Plays(Primary);
         _player.SetSleepTimer(TimeSpan.FromMinutes(1));
+        _stateChanges.Clear();
 
         Listen(Primary, 60);
 
-        Assert.Equal([PlayerState.Connecting, PlayerState.Playing, PlayerState.Stopped], _stateChanges);
+        Assert.Equal([PlayerState.Stopped], _stateChanges);
     }
 
     private static Station Station(params Uri[] streams) =>
