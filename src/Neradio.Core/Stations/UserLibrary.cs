@@ -7,6 +7,9 @@ namespace Neradio.Core.Stations;
 public sealed class UserLibrary
 {
     private const string FileName = "library.json";
+    // A file set aside is library.<UTC time>.json.
+    private const string SetAsidePrefix = "library.";
+    private const string SetAsideSuffix = ".json";
     private const string Pictures = "logos";
 
     private readonly StationLibrary _list;
@@ -158,14 +161,23 @@ public sealed class UserLibrary
         if (!isRead)
         {
             var stamp = _time.GetUtcNow().ToString("yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture);
-            _folder.Rename(FileName, $"library.{stamp}.json");
+            _folder.Rename(FileName, $"{SetAsidePrefix}{stamp}{SetAsideSuffix}");
             return [new Group(null, null)];
         }
 
-        // Only after a read: the pictures of a file set aside stay, so repairing it brings them back.
-        SweepPictures(groups);
+        // Only after a read, and while no file is set aside: the pictures of a file set aside stay, so
+        // repairing it brings them back.
+        if (!IsAnyFileSetAside())
+            SweepPictures(groups);
         return groups;
     }
+
+    private bool IsAnyFileSetAside() =>
+        _folder
+            .List("")
+            .Any(name => name != FileName
+                && name.StartsWith(SetAsidePrefix, StringComparison.Ordinal)
+                && name.EndsWith(SetAsideSuffix, StringComparison.Ordinal));
 
     // Pictures left by a crash between a save and the delete that follows it.
     private void SweepPictures(Group[] groups)

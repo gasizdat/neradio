@@ -14,6 +14,7 @@ public interface IUserDataFolder
 
     void Rename(string name, string newName);
 
-    // The names of the files in the folder, without the folder's name; none when there's no folder.
+    // The names of the files in the folder, "" for the data folder itself, without the folder's name
+    // and without its folders' files; none when there's no folder.
     string[] List(string folder);
 }

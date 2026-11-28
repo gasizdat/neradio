@@ -152,6 +152,20 @@ public sealed class UserLibraryTests
         Assert.True(_folder.Files.ContainsKey("logos/kept.png"));
     }
 
+    [Fact]
+    public async Task PicturesOfASetAsideFileStayAfterTheNextSave()
+    {
+        _folder.Put("library.json", """{"version": 2, "favorites": {"logo": "kept.png", "stations": []}}""");
+        _folder.Files["logos/kept.png"] = PictureBytes;
+        var library = await StartAsync();
+        var favorites = library.Groups.First();
+        library.Rename(favorites, "Best");
+
+        await StartAsync();
+
+        Assert.True(_folder.Files.ContainsKey("logos/kept.png"));
+    }
+
     // Read as a file without stations, it would name no station's picture.
     [Fact]
     public async Task PicturesOfAFileWithMisspelledStationsStay()
@@ -534,6 +548,19 @@ public sealed class UserLibraryTests
         await StartAsync();
 
         Assert.Equal([night.Picture!], _folder.List("logos"));
+    }
+
+    // A save cut off before its move leaves library.json.tmp, which isn't a file set aside.
+    [Fact]
+    public async Task UnnamedPictureRemovedBesideAnUnfinishedSave()
+    {
+        _folder.Put("library.json.tmp", "{");
+        _folder.Put("library.json", """{"version": 1, "stations": [], "favorites": {"stations": []}, "groups": []}""");
+        _folder.Files["logos/left-by-a-crash.png"] = PictureBytes;
+
+        await StartAsync();
+
+        Assert.Empty(_folder.List("logos"));
     }
 
     [Fact]

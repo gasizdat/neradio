@@ -39,10 +39,11 @@ internal sealed class MemoryFolder : IUserDataFolder
 
     public string[] List(string folder)
     {
-        var prefix = folder + "/";
+        var prefix = folder.Length == 0 ? "" : folder + "/";
         return Files.Keys
             .Where(name => name.StartsWith(prefix, StringComparison.Ordinal))
             .Select(name => name[prefix.Length..])
+            .Where(name => !name.Contains('/'))
             .ToArray();
     }
 }
