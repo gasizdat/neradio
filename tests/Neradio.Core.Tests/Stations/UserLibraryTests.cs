@@ -69,6 +69,12 @@ public sealed class UserLibraryTests
     [InlineData("not json")]
     [InlineData("""[1, 2]""")]
     [InlineData("""{"stations": []}""")]
+    [InlineData("""{"version": 1, "favorites": {"stations": []}, "groups": []}""")]
+    [InlineData("""{"version": 1, "stations": {}, "favorites": {"stations": []}, "groups": []}""")]
+    [InlineData("""{"version": 1, "stations": [], "groups": []}""")]
+    [InlineData("""{"version": 1, "stations": [], "favorites": [], "groups": []}""")]
+    [InlineData("""{"version": 1, "stations": [], "favorites": {"stations": []}}""")]
+    [InlineData("""{"version": 1, "stations": [], "favorites": {"stations": []}, "groups": {}}""")]
     public async Task DamagedData(string content)
     {
         _folder.Put("library.json", content);
@@ -100,6 +106,21 @@ public sealed class UserLibraryTests
     public async Task PicturesOfASetAsideFileStay()
     {
         _folder.Put("library.json", """{"version": 2, "favorites": {"logo": "kept.png", "stations": []}}""");
+        _folder.Files["logos/kept.png"] = PictureBytes;
+
+        await StartAsync();
+
+        Assert.True(_folder.Files.ContainsKey("logos/kept.png"));
+    }
+
+    // Read as a file without stations, it would name no station's picture.
+    [Fact]
+    public async Task PicturesOfAFileWithMisspelledStationsStay()
+    {
+        _folder.Put("library.json", """
+            {"version": 1, "station": [{"name": "Night Owl", "streams": ["https://c.example/live"], "userLogo": "kept.png"}],
+             "favorites": {"stations": [0]}, "groups": []}
+            """);
         _folder.Files["logos/kept.png"] = PictureBytes;
 
         await StartAsync();

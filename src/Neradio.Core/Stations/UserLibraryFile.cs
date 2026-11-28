@@ -35,15 +35,24 @@ internal static class UserLibraryFile
             if (version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out var number) || number != SupportedVersion)
                 return false;
 
-            // A skipped entry leaves its index empty, so the groups' indexes still point where they did.
+            // The app always writes all three. A file without one, read as empty, would have its pictures
+            // swept at this start and itself overwritten at the next save.
             var entries = Property(root, "stations");
-            var stations = ReadArray(entries)
+            var favoritesValue = Property(root, "favorites");
+            var groupValues = Property(root, "groups");
+            if (entries.ValueKind != JsonValueKind.Array
+                || favoritesValue.ValueKind != JsonValueKind.Object
+                || groupValues.ValueKind != JsonValueKind.Array)
+                return false;
+
+            // A skipped entry leaves its index empty, so the groups' indexes still point where they did.
+            var stations = entries
+                .EnumerateArray()
                 .Select(entry => ReadStation(entry, known))
                 .ToArray();
-            var favoritesValue = Property(root, "favorites");
             var favorites = ReadFavorites(favoritesValue, stations);
-            var groupValues = Property(root, "groups");
-            var own = ReadArray(groupValues)
+            var own = groupValues
+                .EnumerateArray()
                 .Select(group => ReadOwnGroup(group, stations))
                 .OfType<Group>();
             groups = own.Prepend(favorites).ToArray();
@@ -111,8 +120,6 @@ internal static class UserLibraryFile
 
     private static Group ReadFavorites(JsonElement element, Station?[] stations)
     {
-        if (element.ValueKind != JsonValueKind.Object)
-            return new Group(null, null);
         var nameValue = Property(element, "name");
         var name = ReadName(nameValue);
         var favorites = new Group(null, name);
