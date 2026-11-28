@@ -31,7 +31,7 @@ Groups 1 to 3 are the core, unit-tested in `Neradio.Core.Tests` on an in-memory 
   - "Initials of the user's name";
   - app-shell's "The user's picture";
   - the initials tile in place of a list's logo;
-  - each scenario of "The user's changes are marked": the `Edited` tag on Browse's rows, and the station list name on Now playing.
+  - each scenario of "The user's changes are marked": the `Edited` tag on Browse's rows, and the original name on Now playing.
 
 ## 5. App
 

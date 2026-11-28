@@ -71,7 +71,7 @@ The user library and Browse therefore see the same `Station` objects.
 - `ShownName`: `UserName ?? Name`.
 - The shown logo: the list's URL, nothing for the initials tile, or the user's picture.
 
-The eight consumers switch from `Name` and `Logo` to them. `Name` and `Logo` stay the list's values, for the station page's "Station list name" and for the stored copy.
+The eight consumers switch from `Name` and `Logo` to them. `Name` and `Logo` stay the list's values, for the "Original name" on Now playing and the station page, and for the stored copy.
 
 *Alternative:* overwrite `Name` and `Logo` with the user's values, so the consumers wouldn't change. Rejected: the list's values are needed for Reset and for the copy, and a picture isn't an http URL, which `Logo` is by the station list spec.
 

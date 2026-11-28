@@ -483,7 +483,7 @@
   function identityNotes(st) {
     var notes = '';
     if (isRenamed(st)) {
-      notes += '<div class="original"><span class="tag tag--accent">Renamed</span><span>Station list name: ' + esc(st.name) + '</span>' +
+      notes += '<div class="original"><span class="tag tag--accent">Renamed</span><span>Original name: ' + esc(st.name) + '</span>' +
         '<button class="btn btn--quiet" data-action="reset-name" data-id="' + st.id + '">' + icon('reset') + 'Reset name</button></div>';
     }
     if (hasOwnLogo(st)) {
@@ -541,7 +541,7 @@
       (state.vizOn ? '<canvas class="viz" id="viz" width="560" height="144" aria-hidden="true"></canvas>' : '') + '</div>' +
       '<div class="now-info">' +
       '<div class="now-status"><span class="lamp" data-status="' + p.status + '"></span>' + statusText(p) + (state.recording ? ' · <span class="tag tag--warn">Rec <span data-live="rec">' + countdown(Date.now() - state.recording.startedAt) + '</span></span>' : '') + '</div>' +
-      '<div><div class="now-name">' + esc(nameOf(st)) + '</div>' + (isRenamed(st) ? '<div class="hint">Station list name: ' + esc(st.name) + '</div>' : '') + '</div>' +
+      '<div><div class="now-name">' + esc(nameOf(st)) + '</div>' + (isRenamed(st) ? '<div class="hint">Original name: ' + esc(st.name) + '</div>' : '') + '</div>' +
       titleLine +
       '<div class="readout">' + esc(readout) + '</div>' +
       '<div class="now-controls">' + favButton(st) + playButton(st, 'station', true) + recordButton() + sleepButton() + '</div>' +
