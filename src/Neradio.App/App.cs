@@ -8,9 +8,10 @@ public sealed class App : Application
     protected override Window CreateWindow(IActivationState? activationState)
     {
         var root = new RootComponent { Selector = "#app", ComponentType = typeof(Main) };
-        var webView = new BlazorWebView { HostPage = "wwwroot/index.html" };
+        // Black, also before the page loads, so an OLED screen stays off behind it.
+        var webView = new BlazorWebView { HostPage = "wwwroot/index.html", BackgroundColor = Colors.Black };
         webView.RootComponents.Add(root);
-        var page = new ContentPage { Content = webView };
+        var page = new ContentPage { Content = webView, BackgroundColor = Colors.Black };
         return new Window(page) { Title = "Neradio" };
     }
 }
