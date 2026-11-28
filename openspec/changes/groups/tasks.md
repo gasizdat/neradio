@@ -40,7 +40,7 @@ Groups 1 to 3 are the core, unit-tested in `Neradio.Core.Tests` on an in-memory 
 
 ## 6. Hand checks
 
-- [ ] 6.1 On Windows 11 and the Galaxy A73, with a `library.json` written by hand, with two groups, a renamed station, one with a picture, and one with the initials tile, check:
+- [x] 6.1 On Windows 11 and the Galaxy A73, with a `library.json` written by hand, with two groups, a renamed station, one with a picture, and one with the initials tile, check:
   - Browse, search, Now playing, the player bar and the media controls show the user's names and logos;
   - Browse's rows mark the changed stations as `Edited`, and fit the A73's width with the tag;
   - the data is the same after a restart;

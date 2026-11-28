@@ -1,4 +1,5 @@
 using Neradio.Core.Playback;
+using System.Runtime.InteropServices.WindowsRuntime;
 using Neradio.Core.Stations;
 using Windows.Media;
 using Windows.Media.Playback;
@@ -81,8 +82,11 @@ internal sealed class MediaControls
             var bytes = _library.ReadPicture(picture);
             if (bytes is null)
                 return null;
-            var memory = new MemoryStream(bytes);
-            var stream = memory.AsRandomAccessStream();
+            // Windows clones the stream before reading it, which a wrapped .NET stream can't do.
+            var stream = new InMemoryRandomAccessStream();
+            var buffer = bytes.AsBuffer();
+            stream.WriteAsync(buffer).AsTask().GetAwaiter().GetResult();
+            stream.Seek(0);
             return RandomAccessStreamReference.CreateFromStream(stream);
         }
         return station.ShownLogo is { } logo ? RandomAccessStreamReference.CreateFromUri(logo) : null;
