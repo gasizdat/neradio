@@ -1,10 +1,9 @@
-# Spec Delta
+# app-shell Specification
 
 ## Purpose
-
 Defines the frame around the app's screens: the phone and desktop layouts, moving between screens, the player bar that's always at hand, how a station's logo is shown, and how the screens come back after Android drops them.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Layout follows the window's width
 The app SHALL use the phone layout when its window is less than 900 px wide, and the desktop layout otherwise, on Android and on Windows alike. The layout SHALL change when the width crosses 900 px, without restarting playback.
@@ -45,7 +44,7 @@ The phone layout SHALL have a top bar with the screen's title, and a mini-player
 
 #### Scenario: Back from Now playing
 - **WHEN** the user opened Now playing from Browse and taps Back
-- **THEN** Browse is shown, with its search and filter as the user left them
+- **THEN** Browse is shown, with its search, filter and scroll position as the user left them
 
 ### Requirement: Player bar
 The player bar, and the mini-player in the phone layout, SHALL show the selected station's logo and name, and one line of status, and a button that plays the station when it's stopped, also when it stopped because its format isn't supported, and stops it otherwise. Before any station is selected, it SHALL say that nothing is playing and that a station can be picked in Browse.

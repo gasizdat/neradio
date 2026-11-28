@@ -1,0 +1,446 @@
+/* neradio's look, from the concept demo (doc/concept/concept.css).
+   One app shell: under 900 px a top bar, the page and a mini-player; from 900 px a side bar, the
+   page and a player bar across the bottom. The media queries below pick one. */
+
+:root {
+  --bg: #e9edf1;
+  --surface: #ffffff;
+  --surface-2: #f2f5f8;
+  --chrome: rgba(250, 251, 253, 0.86);
+  --fg: #15202b;
+  --muted: #586572;
+  --line: #d6dde4;
+  --accent: #9c5200;
+  --accent-soft: #f5e3cc;
+  --on-accent: #ffffff;
+  --live: #cf2f25;
+  --warn: #8a5d00;
+  --warn-soft: #f6ebcf;
+  --scrim: rgba(233, 237, 241, 0.80);
+  --overlay: rgba(21, 32, 43, 0.40);
+  --fallback-s: 42%;
+  --fallback-l: 84%;
+  --fallback-fg: #1a2632;
+  --tick: rgba(21, 32, 43, 0.10);
+
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-readout: "Cascadia Mono", "Roboto Mono", ui-monospace, Consolas, monospace;
+
+  --step--1: 0.8125rem;
+  --step-0: 0.9375rem;
+  --step-1: 1.125rem;
+  --step-2: 1.5rem;
+  --step-3: 2rem;
+
+  --radius: 14px;
+  --gutter-l: max(16px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1318;
+    --surface: #161d24;
+    --surface-2: #1d252e;
+    --chrome: rgba(20, 27, 34, 0.84);
+    --fg: #e5eaef;
+    --muted: #97a4b0;
+    --line: #2a343e;
+    --accent: #f2a541;
+    --accent-soft: #3a2a14;
+    --on-accent: #1d1306;
+    --live: #ff5b4f;
+    --warn: #f0c060;
+    --warn-soft: #3a2f12;
+    --scrim: rgba(14, 19, 24, 0.74);
+    --overlay: rgba(0, 0, 0, 0.55);
+    --fallback-s: 30%;
+    --fallback-l: 30%;
+    --fallback-fg: #eef2f5;
+    --tick: rgba(229, 234, 239, 0.10);
+    color-scheme: dark;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #app { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: var(--step-0);
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: var(--step-2); font-weight: 650; }
+h2 { font-size: var(--step-1); font-weight: 650; }
+p { margin: 0; }
+
+.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Shell ---------- */
+
+.app {
+  position: relative;
+  height: 100%;
+  display: grid;
+  overflow: hidden;
+  isolation: isolate;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "top" "main" "player";
+}
+
+.backdrop { position: absolute; inset: 0; z-index: -1; background: var(--bg); }
+.backdrop::after { content: ""; position: absolute; inset: 0; background: var(--scrim); opacity: 0.5; }
+.backdrop[data-bg="dial"] {
+  background:
+    radial-gradient(120% 60% at 80% 0%, var(--accent-soft), transparent 70%),
+    repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px 24px) bottom / 100% 40px no-repeat,
+    repeating-linear-gradient(90deg, var(--tick) 0 2px, transparent 2px 120px) bottom / 100% 64px no-repeat,
+    var(--bg);
+}
+
+.side, .topbar {
+  background: var(--chrome);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+/* The player's blur is on a layer behind it: on the player itself, it would make the player the box
+   that the sleep timer's full-window sheet, a fixed child of it, is sized to. */
+.player { position: relative; z-index: 0; background: var(--chrome); }
+.player::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.side {
+  grid-area: side;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 12px;
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 18px;
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.wordmark .lamp { width: 10px; height: 10px; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 550;
+}
+.nav-item:hover { background: var(--surface-2); color: var(--fg); }
+.nav-item[aria-current="page"] { background: var(--accent-soft); color: var(--fg); }
+.nav-item[aria-current="page"] .icon { color: var(--accent); }
+
+.topbar {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: max(8px, env(safe-area-inset-left, 0px));
+  padding-right: var(--gutter-r);
+  border-bottom: 1px solid var(--line);
+}
+.topbar h1 { font-size: var(--step-1); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar .spacer { width: 8px; }
+
+.main { grid-area: main; overflow-y: auto; overscroll-behavior: contain; }
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 880px;
+  padding-block: 20px 32px;
+  padding-left: var(--gutter-l);
+  padding-right: var(--gutter-r);
+}
+.page-head { display: none; align-items: center; gap: 12px; flex-wrap: wrap; }
+.page-head h1 { flex: 1; min-width: 0; }
+
+/* ---------- Common parts ---------- */
+
+.section { display: flex; flex-direction: column; gap: 10px; }
+.hint { color: var(--muted); font-size: var(--step--1); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--fg);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--muted); }
+.btn--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn--primary:hover { border-color: var(--fg); }
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+}
+.icon-btn:hover { background: var(--surface-2); color: var(--fg); }
+
+.play-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.play-btn .icon { width: 22px; height: 22px; }
+.play-btn--big { width: 72px; height: 72px; }
+.play-btn--big .icon { width: 30px; height: 30px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+
+.lamp {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--line);
+}
+.lamp[data-status="playing"] { background: var(--live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 25%, transparent); }
+.lamp[data-status="connecting"], .lamp[data-status="reconnecting"] { background: var(--warn); animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+
+.readout { font-family: var(--font-readout); font-variant-numeric: tabular-nums; font-size: var(--step--1); color: var(--muted); letter-spacing: 0.01em; }
+
+/* Logos: the initials tile, with the station's own image over it while that image is usable. */
+.logo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--size, 44px);
+  height: var(--size, 44px);
+  flex: none;
+  overflow: hidden;
+  border-radius: calc(var(--size, 44px) * 0.22);
+  background: hsl(var(--h) var(--fallback-s) var(--fallback-l));
+  color: var(--fallback-fg);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(var(--size, 44px) * 0.36);
+  letter-spacing: 0.02em;
+}
+.logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: var(--surface-2); }
+/* Set by the image's own error and load handlers, and display: block above would override it. */
+.logo img[hidden] { display: none; }
+
+/* Rows: stations in lists. */
+.list { display: flex; flex-direction: column; }
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.row:last-child { border-bottom: 0; }
+.row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.row-title { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; }
+.row-title span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.row-meta { color: var(--muted); font-size: var(--step--1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-actions { display: flex; align-items: center; gap: 2px; }
+.row[data-playing="true"] .row-title { color: var(--accent); }
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; }
+.search:focus-within { border-color: var(--accent); }
+
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+.facts dt { color: var(--muted); font-size: var(--step--1); }
+.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--warn-soft);
+  color: var(--fg);
+}
+.banner .icon { color: var(--warn); margin-top: 1px; }
+
+/* ---------- Player bar (desktop) and mini-player (phone) ---------- */
+
+.player { grid-area: player; border-top: 1px solid var(--line); }
+.player .logo { --size: 40px; }
+.player-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  padding-left: var(--gutter-l);
+  padding-right: var(--gutter-r);
+  /* With no tab bar below it, the mini-player is the last thing above the system's navigation bar. */
+  padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+}
+.now-mini { display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; }
+.now-mini-text { display: flex; flex-direction: column; min-width: 0; }
+.now-mini-name { display: flex; align-items: center; gap: 8px; font-weight: 650; min-width: 0; }
+.now-mini-name span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.now-mini-title { color: var(--muted); font-size: var(--step--1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-controls { display: flex; align-items: center; gap: 4px; }
+.player-side { display: none; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.player-side .readout { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timer-chip { font-family: var(--font-readout); font-variant-numeric: tabular-nums; }
+
+/* ---------- Now playing ---------- */
+
+.now { display: grid; gap: 24px; }
+.now .logo { --size: 200px; }
+.now-art { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.now-info { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.now-name { font-size: var(--step-3); font-weight: 700; overflow-wrap: anywhere; }
+.now-title { font-size: var(--step-1); font-weight: 550; }
+.now-status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 600; font-size: var(--step--1); }
+.now-controls { display: flex; align-items: center; justify-content: center; gap: 16px; }
+
+/* ---------- Sheets ---------- */
+
+.sheet-layer { position: fixed; inset: 0; z-index: 20; display: grid; align-items: end; background: var(--overlay); }
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 86%;
+  overflow-y: auto;
+  padding: 20px;
+  padding-left: var(--gutter-l);
+  padding-right: var(--gutter-r);
+  padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+}
+.sheet-head { display: flex; align-items: center; gap: 8px; }
+.sheet-head h2 { flex: 1; min-width: 0; }
+.sheet-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- Phone layout only ---------- */
+
+@media (max-width: 899.98px) {
+  /* Browse's genres take one row that scrolls sideways, so the stations stay in view. */
+  .chips--scroll {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-left: calc(-1 * var(--gutter-l));
+    margin-right: calc(-1 * var(--gutter-r));
+    padding-left: var(--gutter-l);
+    padding-right: var(--gutter-r);
+  }
+  .chips--scroll::-webkit-scrollbar { display: none; }
+  .chips--scroll .chip { flex: none; }
+  /* Now playing has the player's controls itself, so a mini-player would repeat them. */
+  .app[data-route="now"] .player { display: none; }
+  /* The mini-player shows the sleep timer only while it runs. */
+  .player .sleep-idle { display: none; }
+}
+
+/* ---------- Desktop layout ---------- */
+
+@media (min-width: 900px) {
+  .app {
+    grid-template-columns: 236px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "side main" "player player";
+  }
+  .side { display: flex; }
+  .topbar { display: none; }
+  .page { padding-left: 32px; padding-right: 32px; padding-block: 28px 40px; }
+  .page-head { display: flex; }
+  .player .logo { --size: 48px; }
+  .player-inner {
+    grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr);
+    padding: 12px 24px;
+    padding-left: max(24px, env(safe-area-inset-left, 0px));
+    padding-right: max(24px, env(safe-area-inset-right, 0px));
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+  .player-side { display: flex; }
+  .now { grid-template-columns: 280px minmax(0, 1fr); align-items: start; gap: 32px; }
+  .now .logo { --size: 280px; }
+  .now-art { align-items: stretch; }
+  .now-controls { justify-content: flex-start; }
+  .sheet-layer { place-items: center; }
+  .sheet { width: min(480px, calc(100% - 32px)); border-radius: 18px; padding: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp { animation: none !important; }
+}

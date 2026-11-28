@@ -1,0 +1,47 @@
+@* Both layouts in one tree: the CSS shows the side bar from 900 px, and the top bar below it. *@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+@{
+    var isNow = IsNowPlaying();
+}
+<div class="app" data-route="@(isNow ? "now" : "browse")">
+    <div class="backdrop" data-bg="dial"></div>
+    <nav class="side" aria-label="Main">
+        <div class="wordmark">neradio</div>
+        <a class="nav-item" href="" aria-current="@(isNow ? null : "page")"><Icon Name="browse" />Browse</a>
+        <a class="nav-item" href="now" aria-current="@(isNow ? "page" : null)"><Icon Name="now" />Now playing</a>
+    </nav>
+    <header class="topbar">
+        @if (isNow)
+        {
+            <button class="icon-btn" aria-label="Back" @onclick="BackAsync"><Icon Name="back" /></button>
+        }
+        else
+        {
+            <span class="spacer"></span>
+        }
+        <h1>@(isNow ? "Now playing" : "Browse")</h1>
+    </header>
+    <main class="main">@Body</main>
+    <section class="player" aria-label="Player"><PlayerBar /></section>
+</div>
+
+@code {
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+    private bool IsNowPlaying()
+    {
+        var path = Navigation.ToBaseRelativePath(Navigation.Uri);
+        return path == "now";
+    }
+
+    // Back in the WebView's history, as Android's Back button goes, so the two agree.
+    private async Task BackAsync() => await JS.InvokeVoidAsync("history.back");
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => StateHasChanged();
+}

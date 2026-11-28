@@ -1,0 +1,101 @@
+@* The sleep timer's button, with the time left while it runs, and its sheet. The countdown ticks
+   only while a timer runs and the button is on screen. *@
+@inherits PlayerView
+@inject TimeProvider Time
+
+@{
+    var left = Player.SleepTimeLeft;
+}
+@if (left is { } time)
+{
+    <button class="chip timer-chip" aria-label="Sleep timer" @onclick="Open"><Icon Name="sleep" /><span>@Countdown(time)</span></button>
+}
+else
+{
+    <button class="icon-btn sleep-idle" aria-label="Sleep timer" title="Sleep timer" @onclick="Open"><Icon Name="sleep" /></button>
+}
+@if (_isOpen)
+{
+    <div class="sheet-layer">
+        <div class="sheet" role="dialog" aria-label="Sleep timer">
+            <div class="sheet-head"><h2>Sleep timer</h2></div>
+            @if (left is { } running)
+            {
+                <p>Playback stops in <span class="readout">@Countdown(running)</span>.</p>
+            }
+            else
+            {
+                <p class="hint">Playback stops when the time is up, even while reconnecting.</p>
+            }
+            <div class="chips">
+                @foreach (var minutes in Choices)
+                {
+                    <button class="chip" @onclick="() => Set(minutes)">@minutes min</button>
+                }
+            </div>
+            <p class="hint">Stopping playback yourself also cancels the timer. Playing another station keeps it.</p>
+            <div class="sheet-actions">
+                @if (left is not null)
+                {
+                    <button class="btn" @onclick="Cancel">Cancel the timer</button>
+                }
+                <button class="btn btn--primary" @onclick="Close">Done</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly int[] Choices = [15, 30, 45, 60, 90];
+    private static readonly TimeSpan Tick = TimeSpan.FromSeconds(1);
+
+    private bool _isOpen;
+    private ITimer? _tick;
+
+    // Minutes and seconds, rounded up, so the last second shows 00:01.
+    public static string Countdown(TimeSpan left)
+    {
+        var seconds = Math.Max(0, left.TotalSeconds);
+        var total = (int)Math.Ceiling(seconds);
+        return $"{total / 60:00}:{total % 60:00}";
+    }
+
+    public override void Dispose()
+    {
+        base.Dispose();
+        StopTicking();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var running = Player.SleepTimeLeft is not null;
+        switch (running, _tick)
+        {
+            case (true, null):
+                _tick = Time.CreateTimer(_ => InvokeAsync(StateHasChanged), null, Tick, Tick);
+                break;
+            case (false, not null):
+                StopTicking();
+                break;
+        }
+    }
+
+    private void Open() => _isOpen = true;
+
+    private void Close() => _isOpen = false;
+
+    private void Set(int minutes)
+    {
+        var duration = TimeSpan.FromMinutes(minutes);
+        Player.SetSleepTimer(duration);
+        _isOpen = false;
+    }
+
+    private void Cancel() => Player.CancelSleepTimer();
+
+    private void StopTicking()
+    {
+        _tick?.Dispose();
+        _tick = null;
+    }
+}

@@ -1,6 +1,8 @@
 using Neradio.Core;
 using Neradio.Core.Playback;
+using Neradio.Core.Stations;
 using Neradio.Engine.Bass;
+using Neradio.UI;
 
 namespace Neradio.App;
 
@@ -17,6 +19,8 @@ public static class MauiProgram
 #endif
         builder.Services.AddNeradioCore();
         builder.Services.AddNeradioEngineBass();
+        builder.Services.AddSingleton<IStationListFile, StationListFile>();
+        builder.Services.AddNeradioUI();
 #if ANDROID || WINDOWS
         builder.Services.AddSingleton<MediaControls>();
 #endif

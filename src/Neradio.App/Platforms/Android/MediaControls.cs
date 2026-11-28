@@ -38,6 +38,9 @@ internal sealed class MediaControls
     private bool _starting;
     private Station? _logoStation;
     private Bitmap? _logo;
+    // What the notification shows. A StateChanged that changes none of it, such as a sleep timer, posts
+    // nothing, so a notification the user swiped away doesn't come back.
+    private (Station Station, string? Title, bool Active, Bitmap? Logo)? _notified;
 
     public MediaControls(Player player, HttpClient http)
     {
@@ -73,8 +76,8 @@ internal sealed class MediaControls
         _session = new MediaSession(_context, "neradio");
         _session.SetCallback(new Callback(this));
         _session.Active = true;
+        // Also on every change to the shown title.
         player.StateChanged += Update;
-        player.TitleChanged += _ => Update();
     }
 
     public void Play()
@@ -149,8 +152,12 @@ internal sealed class MediaControls
                 _service = null;
                 Leave(service);
             }
-            if (!_starting)
+            var notified = (station, _player.Title, active, _logo);
+            if (!_starting && notified != _notified)
+            {
+                _notified = notified;
                 _notifications.Notify(NotificationId, Notice(state));
+            }
         }
     }
 

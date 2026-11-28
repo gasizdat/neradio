@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Neradio.Core.Playback;
 using Neradio.Core.Playback.Abstractions;
+using Neradio.Core.Stations;
 using Neradio.Core.Tests.Playback;
+using Neradio.Core.Tests.Stations;
 
 namespace Neradio.Core.Tests;
 
@@ -15,6 +17,8 @@ public sealed class ServiceCollectionExtensionsTests
         services.AddNeradioCore();
         // The app registers the engine.
         services.AddSingleton<IAudioEngine, FakeEngine>();
+        // And the starter list's file.
+        services.AddSingleton<IStationListFile>(new ListFile("""{"version": 1, "stations": []}"""));
         _provider = services.BuildServiceProvider();
     }
 
@@ -40,6 +44,15 @@ public sealed class ServiceCollectionExtensionsTests
     {
         var first = _provider.GetRequiredService<Player>();
         var second = _provider.GetRequiredService<Player>();
+
+        Assert.Same(first, second);
+    }
+
+    [Fact]
+    public void OneStationLibraryForTheWholeApp()
+    {
+        var first = _provider.GetRequiredService<StationLibrary>();
+        var second = _provider.GetRequiredService<StationLibrary>();
 
         Assert.Same(first, second);
     }

@@ -12,22 +12,34 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
-        PlayDebugUrl(Intent);
+        HandleDebugIntent(Intent);
     }
 
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);
-        PlayDebugUrl(intent);
+        HandleDebugIntent(intent);
     }
 
-    private static void PlayDebugUrl(Intent? intent)
+    // Each extra is removed once handled: Android recreates the activity from the intent it started
+    // with, which would play the URL, or end the renderer, again.
+    private static void HandleDebugIntent(Intent? intent)
     {
+        if (intent?.HasExtra("killrenderer") == true)
+        {
+            var seconds = intent.GetIntExtra("killrenderer", 0);
+            intent.RemoveExtra("killrenderer");
+            var delay = TimeSpan.FromSeconds(seconds);
+            ((App)Microsoft.Maui.Controls.Application.Current!).KillRendererIn(delay);
+        }
         var url = intent?.GetStringExtra("url");
         if (url is null)
             return;
         var logo = intent!.GetStringExtra("logo");
         int? sleep = intent.HasExtra("sleep") ? intent.GetIntExtra("sleep", 0) : null;
+        intent.RemoveExtra("url");
+        intent.RemoveExtra("logo");
+        intent.RemoveExtra("sleep");
         DebugPlayback.Play(url, logo, sleep);
     }
 #endif

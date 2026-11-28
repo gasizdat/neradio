@@ -1,0 +1,18 @@
+@* Plays the station, or stops it while it's the one playing, connecting, reconnecting or interrupted. *@
+@inject Player Player
+
+@{
+    var active = PlayerStatus.IsActive(Player, Station);
+    var label = (active ? "Stop " : "Play ") + Station.Name;
+}
+<button class="play-btn @(Big ? "play-btn--big" : null)" aria-label="@label" @onclick="() => PlayerStatus.Toggle(Player, Station)">
+    <Icon Name="@(active ? "stop" : "play")" />
+</button>
+
+@code {
+    [Parameter, EditorRequired]
+    public Station Station { get; set; } = null!;
+
+    [Parameter]
+    public bool Big { get; set; }
+}

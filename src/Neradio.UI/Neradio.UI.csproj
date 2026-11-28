@@ -8,4 +8,8 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Neradio.Core\Neradio.Core.csproj" />
+  </ItemGroup>
+
 </Project>
