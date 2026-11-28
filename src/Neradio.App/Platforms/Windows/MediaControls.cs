@@ -1,5 +1,5 @@
-using Neradio.Core.Playback;
 using System.Runtime.InteropServices.WindowsRuntime;
+using Neradio.Core.Playback;
 using Neradio.Core.Stations;
 using Windows.Media;
 using Windows.Media.Playback;
