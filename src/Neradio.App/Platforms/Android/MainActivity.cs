@@ -12,17 +12,23 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
-        PlayDebugUrl(Intent);
+        HandleDebugIntent(Intent);
     }
 
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);
-        PlayDebugUrl(intent);
+        HandleDebugIntent(intent);
     }
 
-    private static void PlayDebugUrl(Intent? intent)
+    private static void HandleDebugIntent(Intent? intent)
     {
+        if (intent?.HasExtra("killrenderer") == true)
+        {
+            var seconds = intent.GetIntExtra("killrenderer", 0);
+            var delay = TimeSpan.FromSeconds(seconds);
+            ((App)Microsoft.Maui.Controls.Application.Current!).KillRendererIn(delay);
+        }
         var url = intent?.GetStringExtra("url");
         if (url is null)
             return;

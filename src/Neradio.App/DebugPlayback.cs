@@ -4,9 +4,10 @@ using Neradio.Core.Stations;
 
 namespace Neradio.App;
 
-// For hand checks until the screens exist (#10): plays a stream URL given at launch, and logs the
-// player's state and titles to the console, which is logcat on Android. A logo URL can come with
-// it, and on Android a sleep timer in seconds: --es logo <URL> --ei sleep <seconds>.
+// For hand checks: plays a stream URL given at launch, and logs the player's state and titles to the
+// console, which is logcat on Android. A logo URL can come with it, and on Android a sleep timer in
+// seconds: --es logo <URL> --ei sleep <seconds>. On Android, --ei killrenderer <seconds> ends the
+// WebView's renderer that many seconds later, as Android does in the background.
 //   Android: adb shell am start -f 0x20000000 -n io.github.gasizdat.neradio/crc640b41d2c63d2be6b3.MainActivity --es url <URL>
 //   Windows: Neradio.App.exe --url <URL> [--logo <URL>]
 internal static class DebugPlayback
