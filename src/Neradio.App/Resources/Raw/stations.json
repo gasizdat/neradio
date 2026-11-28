@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "stations": [
+    {
+      "name": "SomaFM Groove Salad Classic",
+      "streams": ["https://ice4.somafm.com/gsclassic-128-mp3", "https://ice6.somafm.com/gsclassic-128-mp3"],
+      "logo": "https://somafm.com/img3/gsclassic400.jpg",
+      "genres": ["ambient"],
+      "country": "US",
+      "bitrate": 128
+    },
+    {
+      "name": "Radio Swiss Jazz",
+      "streams": ["https://stream.srg-ssr.ch/srgssr/rsj/aac/192"],
+      "logo": "https://www.radioswissjazz.ch/social-media/rsj-web.png",
+      "genres": ["jazz"],
+      "country": "CH",
+      "bitrate": 192
+    },
+    {
+      "name": "SomaFM n5MD",
+      "streams": ["https://ice4.somafm.com/n5md-32-aac"],
+      "logo": "https://somafm.com/img3/n5md-400.png",
+      "genres": ["ambient"],
+      "country": "US",
+      "bitrate": 32
+    },
+    {
+      "name": "Nova",
+      "streams": ["http://stream.metacast.eu/nova.ogg"],
+      "genres": ["dance", "electronic", "house"],
+      "country": "BG",
+      "language": "bg"
+    },
+    {
+      "name": "Deutschlandfunk",
+      "streams": ["https://st01.sslstream.dlf.de/dlf/01/low/opus/stream.opus?aggregator=web"],
+      "logo": "https://www.deutschlandfunk.de/static/img/deutschlandfunk/icons/apple-touch-icon-128x128.png",
+      "genres": ["news"],
+      "country": "DE",
+      "language": "de",
+      "bitrate": 24
+    },
+    {
+      "name": "BBC Radio 3",
+      "streams": ["http://as-hls-ww-live.akamaized.net/pool_23461179/live/ww/bbc_radio_three/bbc_radio_three.isml/bbc_radio_three-audio=320000.norewind.m3u8"],
+      "logo": "https://sounds.files.bbci.co.uk/3.7.0/networks/bbc_radio_three/colour_default.svg",
+      "genres": ["classical", "jazz", "world"],
+      "country": "GB",
+      "language": "en",
+      "bitrate": 320
+    },
+    {
+      "name": "FIP Reggae",
+      "streams": ["https://stream.radiofrance.fr/fipreggae/fipreggae_hifi.m3u8?id=radiofrance"],
+      "logo": "https://www.radiofrance.fr/pikapi/images/a242c7c5-bf1e-468b-9cb9-2154550f8be7/2048",
+      "genres": ["reggae"],
+      "country": "FR",
+      "language": "fr"
+    },
+    {
+      "name": "Classic Rock 109",
+      "streams": ["http://classicrock109.com/tunein/cr109hi.pls"],
+      "country": "US"
+    },
+    {
+      "name": "Radio SRF Virus",
+      "streams": ["http://streaming.swisstxt.ch/m/drsvirus/mp3_128"],
+      "genres": ["indie"],
+      "country": "CH",
+      "language": "de",
+      "bitrate": 128
+    },
+    {
+      "name": "FIP Jazz",
+      "streams": ["http://icecast.radiofrance.fr/fipjazz-hifi.aac"],
+      "logo": "https://www.fip.fr/dist/favicons/logo-120.png",
+      "genres": ["jazz"],
+      "country": "FR",
+      "language": "fr"
+    },
+    {
+      "name": "Radio Record Deep",
+      "streams": ["http://radiorecord.hostingradio.ru/deep96.aacp"],
+      "logo": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgqA_WHPybhM-WdsX_Qk-rdHqf9-UyfviwFTPx1mdag-c9R8M_l4M_yHFjysmB0MVBikiKBYCZCAAP-k-Lyin7TPsrcVo4WS4yfgFUgm4DaIg9rbIQ13D75a6oKRnPkhGJJSUWoiC8ECIC9pXKopdWMLBiIJy_Azm-OVmKx-10dE68lk3LJFhGrSYL4/s1600/Capture%20d%E2%80%99%C3%A9cran_2024-11-20_09-31-58.png",
+      "genres": ["deep techno", "deep house"],
+      "bitrate": 96
+    },
+    {
+      "name": "Radio Caprice Gabber",
+      "streams": ["http://213.141.131.10:8002/gabber"],
+      "logo": "http://radcap.ru/apple-touch-icon.png",
+      "genres": ["hardcore", "gabber"],
+      "country": "RU"
+    },
+    {
+      "name": "Hardcore Underground Makina",
+      "streams": ["https://hardcoreunderground.live/stream.mp3"],
+      "logo": "https://hardcoreunderground.live/icon2.png",
+      "genres": ["hardcore", "makina"],
+      "country": "US"
+    },
+    {
+      "name": "Kniteforce Radio",
+      "streams": ["https://kniteforce.out.airtime.pro/kniteforce_a"],
+      "genres": ["hardcore", "jungle", "drum and bass"],
+      "country": "GB"
+    }
+  ]
+}

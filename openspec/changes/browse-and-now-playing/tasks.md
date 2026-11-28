@@ -4,8 +4,8 @@ Groups 1 to 4 each land with bUnit or unit tests for the scenarios they cover, n
 
 ## 1. Stations and test setup
 
-- [ ] 1.1 Add `IStationListFile` and `StationLibrary` to `Neradio.Core`, registered in `AddNeradioCore`, as design.md says. Verify with unit tests: a valid list yields its stations in list order, the file is read once however often the stations are asked for, and a rejected list yields none.
-- [ ] 1.2 Add the starter list as `Resources/Raw/stations.json` in `Neradio.App`, with the streams from the hand checks: one station per format in the playback spec (MP3, AAC, HE-AAC, Ogg Vorbis, Opus, HLS), a `.pls` station, a plain-http station, and one without a logo. Implement `IStationListFile` with `FileSystem.OpenAppPackageFileAsync`. Verify with a Core unit test that reads the file from the repo and gets every station, and by building both apps.
+- [x] 1.1 Add `IStationListFile` and `StationLibrary` to `Neradio.Core`, registered in `AddNeradioCore`, as design.md says. Verify with unit tests: a valid list yields its stations in list order, the file is read once however often the stations are asked for, and a rejected list yields none.
+- [x] 1.2 Add the starter list as `Resources/Raw/stations.json` in `Neradio.App`, with the streams from the hand checks: one station per format in the playback spec (MP3, AAC, HE-AAC, Ogg Vorbis, Opus, HLS), a `.pls` station, a plain-http station, and one without a logo. Implement `IStationListFile` with `FileSystem.OpenAppPackageFileAsync`. Verify with a Core unit test that reads the file from the repo and gets every station, and by building both apps.
 - [ ] 1.3 Reference `Neradio.Core` from `Neradio.UI`, and link Core.Tests' `FakeEngine` and `FakeHttp` into `Neradio.UI.Tests`, with `Microsoft.Extensions.TimeProvider.Testing`. Verify with a bUnit test that renders a component given a `Player` playing a fake MP3 stream.
 
 ## 2. Shell, player bar and logos

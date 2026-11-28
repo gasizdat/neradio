@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\..\src\Neradio.App\Resources\Raw\stations.json" Link="stations.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Neradio.Core\Neradio.Core.csproj" />
   </ItemGroup>
 

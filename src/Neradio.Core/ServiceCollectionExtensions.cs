@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Neradio.Core.Playback;
+using Neradio.Core.Stations;
 
 namespace Neradio.Core;
 
@@ -16,6 +17,7 @@ public static class ServiceCollectionExtensions
             return new HttpClient(handler);
         });
         services.AddSingleton<Player>();
+        services.AddSingleton<StationLibrary>();
         return services;
     }
 }
