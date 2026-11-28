@@ -55,7 +55,8 @@ else
     // Minutes and seconds, rounded up, so the last second shows 00:01.
     public static string Countdown(TimeSpan left)
     {
-        var total = (int)Math.Ceiling(Math.Max(0, left.TotalSeconds));
+        var seconds = Math.Max(0, left.TotalSeconds);
+        var total = (int)Math.Ceiling(seconds);
         return $"{total / 60:00}:{total % 60:00}";
     }
 
@@ -68,10 +69,15 @@ else
     protected override void OnAfterRender(bool firstRender)
     {
         var running = Player.SleepTimeLeft is not null;
-        if (running && _tick is null)
-            _tick = Time.CreateTimer(_ => InvokeAsync(StateHasChanged), null, Tick, Tick);
-        else if (!running && _tick is not null)
-            StopTicking();
+        switch (running, _tick)
+        {
+            case (true, null):
+                _tick = Time.CreateTimer(_ => InvokeAsync(StateHasChanged), null, Tick, Tick);
+                break;
+            case (false, not null):
+                StopTicking();
+                break;
+        }
     }
 
     private void Open() => _isOpen = true;

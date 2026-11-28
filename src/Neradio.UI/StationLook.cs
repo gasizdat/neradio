@@ -17,10 +17,14 @@ public static partial class StationLook
         return hue;
     }
 
-    // The first letters of the first two words, skipping words such as FM or Radio when others remain.
+    // The first letters of the first two words, skipping words such as FM or Radio when others remain,
+    // and words that don't start with a letter or digit, such as an emoji, half of which would show.
     public static string Initials(string name)
     {
-        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var words = name
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(word => char.IsLetterOrDigit(word[0]))
+            .ToArray();
         var meaningful = words.Where(word => !SkippedWord().IsMatch(word)).ToArray();
         var chosen = meaningful.Length > 0 ? meaningful : words;
         var letters = chosen

@@ -21,7 +21,11 @@
     @if (_stations is not null)
     {
         var matching = Filter.Apply(_stations).ToArray();
-        if (matching.Length == 0)
+        if (_stations.Length == 0)
+        {
+            <p class="hint">There are no stations to show.</p>
+        }
+        else if (matching.Length == 0)
         {
             <p class="hint">No station matches “@Filter.Query.Trim()”.</p>
         }
@@ -31,7 +35,7 @@
                 @foreach (var station in matching)
                 {
                     var details = StationLook.Details(station);
-                    <div class="row" data-playing="@(PlayerStatus.IsActive(Player, station) ? "true" : "false")">
+                    <div @key="station" class="row" data-playing="@(PlayerStatus.IsActive(Player, station) ? "true" : "false")">
                         <Logo Station="station" />
                         <span class="row-main">
                             <span class="row-title"><span>@station.Name</span></span>
@@ -59,7 +63,7 @@
         _stations = await Library.GetStationsAsync();
         _genres = _stations
             .SelectMany(station => station.Genres)
-            .Distinct(StringComparer.Ordinal)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToArray();
     }

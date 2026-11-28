@@ -28,15 +28,16 @@ public abstract class ScreenContext : BunitContext
         Services.AddNeradioUI();
         JSInterop.SetupVoid("history.back");
         JSInterop.SetupVoid("neradio.restoreBrowseScroll");
+        JSInterop.SetupVoid("neradio.scrollToTop");
     }
 
     // The stations Browse lists, as a station list document. Set before the first render.
     protected string StationList { get; set; } = """{"version": 1, "stations": []}""";
 
     protected FakeTimeProvider Time { get; } = new();
+    protected Player Player { get; }
     private protected FakeEngine Engine { get; } = new();
     private protected FakeHttp Http { get; }
-    protected Player Player { get; }
 
     protected static Station Station(string name, Uri stream) => new() { Name = name, PrimaryStream = stream };
 

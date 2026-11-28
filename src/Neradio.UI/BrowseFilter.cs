@@ -8,7 +8,8 @@ public sealed class BrowseFilter
 {
     public string Query { get; set; } = "";
 
-    // Null for all genres.
+    // Null for all genres. Matched without regard to case, as stations from different lists may spell
+    // one genre differently.
     public string? Genre { get; set; }
 
     public IEnumerable<Station> Apply(IEnumerable<Station> stations)
@@ -17,7 +18,7 @@ public sealed class BrowseFilter
         return stations.Where(station => HasGenre(station) && Matches(station, query));
     }
 
-    private bool HasGenre(Station station) => Genre is null || station.Genres.Contains(Genre);
+    private bool HasGenre(Station station) => Genre is null || station.Genres.Contains(Genre, StringComparer.OrdinalIgnoreCase);
 
     private static bool Matches(Station station, string query) =>
         query.Length == 0

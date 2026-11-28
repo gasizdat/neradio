@@ -25,6 +25,12 @@ public sealed class LogoTests : ScreenContext
         Assert.Equal("R", StationLook.Initials("Radio"));
     }
 
+    [Fact]
+    public void InitialsSkipAWordThatStartsWithAnEmoji()
+    {
+        Assert.Equal("JL", StationLook.Initials("🎷 Jazz Lounge"));
+    }
+
     // The image hides itself in the browser, so the tile under it shows.
     [Fact]
     public void LogoFailsToLoad()

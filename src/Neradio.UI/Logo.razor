@@ -1,10 +1,11 @@
 @* The initials tile, with the station's logo over it. The logo hides itself, in the browser, when it
-   fails to load or is under 48 px on a side, and leaves the tile showing. *@
+   fails to load or is under 48 px on a side, and leaves the tile showing. Blazor doesn't know of that,
+   so each logo URL gets its own <img>, which a station with another logo can't inherit hidden. *@
 <span class="logo" style="--h: @StationLook.Hue(Station)" aria-hidden="true">
     @StationLook.Initials(Station.Name)
     @if (Station.Logo is { } url)
     {
-        <img src="@url" alt="" onerror="this.hidden = true" onload="if (this.naturalWidth < 48 || this.naturalHeight < 48) this.hidden = true" />
+        <img @key="url" src="@url" alt="" onerror="this.hidden = true" onload="if (this.naturalWidth < 48 || this.naturalHeight < 48) this.hidden = true" />
     }
 </span>
 

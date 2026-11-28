@@ -108,8 +108,19 @@ p { margin: 0; }
     var(--bg);
 }
 
-.side, .topbar, .player {
+.side, .topbar {
   background: var(--chrome);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+/* The player's blur is on a layer behind it: on the player itself, it would make the player the box
+   that the sleep timer's full-window sheet, a fixed child of it, is sized to. */
+.player { position: relative; z-index: 0; background: var(--chrome); }
+.player::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   backdrop-filter: blur(18px) saturate(1.2);
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
 }

@@ -53,6 +53,14 @@ public sealed class NowPlayingTests : ScreenContext
         Assert.Contains("Nothing is playing yet.", now.Markup);
     }
 
+    [Fact]
+    public void OpensAtTheTop()
+    {
+        var now = Render<NowPlaying>();
+
+        now.WaitForAssertion(() => JSInterop.VerifyInvoke("neradio.scrollToTop"));
+    }
+
     // Now playing's status
 
     [Fact]

@@ -1,5 +1,6 @@
 @page "/now"
 @inherits PlayerView
+@inject IJSRuntime JS
 
 <div class="page">
     <div class="page-head"><h1>Now playing</h1></div>
@@ -45,6 +46,13 @@
 </div>
 
 @code {
+    // The scroll area is Browse's too, and may still be scrolled down from it.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await JS.InvokeVoidAsync("neradio.scrollToTop");
+    }
+
     // What the station list says about the station, only where it has it.
     private static (string Term, string Value)[] Facts(Station station)
     {

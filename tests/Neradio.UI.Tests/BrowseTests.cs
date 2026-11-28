@@ -182,6 +182,33 @@ public sealed class BrowseTests : ScreenContext
         Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station"], Names(browse));
     }
 
+    [Fact]
+    public void GenresIgnoreLetterCase()
+    {
+        StationList = $$"""
+            {"version": 1, "stations": [
+                {"name": "Jazz Lounge", "genres": ["Jazz"], "streams": ["{{Lounge}}"]},
+                {"name": "Jazz Cafe", "genres": ["jazz"], "streams": ["{{News}}"]}
+            ]}
+            """;
+        var browse = RenderBrowse();
+
+        Assert.Equal(["All", "Jazz"], browse.FindAll(".chip").Select(chip => chip.TextContent));
+        Chip(browse, "Jazz").Click();
+        Assert.Equal(["Jazz Lounge", "Jazz Cafe"], Names(browse));
+    }
+
+    [Fact]
+    public void NoStationsAtAll()
+    {
+        StationList = """{"version": 1, "stations": []}""";
+
+        var browse = Render<Browse>();
+
+        browse.WaitForAssertion(() => Assert.Contains("There are no stations to show.", browse.Markup));
+        Assert.DoesNotContain("No station matches", browse.Markup);
+    }
+
     // Scroll position: the script keeps it, Browse asks for it back.
 
     [Fact]
