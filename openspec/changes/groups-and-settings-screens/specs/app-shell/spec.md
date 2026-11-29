@@ -30,7 +30,7 @@ The desktop layout SHALL have a side bar with a link to each screen, and a playe
 ## ADDED Requirements
 
 ### Requirement: Phone layout with tabs
-The phone layout SHALL have a top bar with the screen's title, and a mini-player above the bottom of the screen on every screen except Now playing, which has the player's controls itself. Tabs at the bottom SHALL link to Browse, Groups and Settings. Tapping the mini-player SHALL open Now playing. Now playing, the station page and a group's page SHALL have a Back button in the top bar, to the screen the user came from, and the station's or group's name as the top bar's title.
+The phone layout SHALL have a top bar with the screen's title, and a mini-player above the bottom of the screen on every screen except Now playing, which has the player's controls itself. Tabs at the bottom SHALL link to Browse, Groups and Settings. Tapping the mini-player SHALL open Now playing. Now playing, the station page and a group's page SHALL have a Back button in the top bar, to the screen the user came from.
 
 #### Scenario: Tab bar
 - **WHEN** the app uses the phone layout and shows Browse
@@ -38,19 +38,30 @@ The phone layout SHALL have a top bar with the screen's title, and a mini-player
 
 #### Scenario: Mini-player opens Now playing
 - **WHEN** a station is selected and the user taps the mini-player
-- **THEN** Now playing opens, without a mini-player, and with a Back button in the top bar
+- **THEN** Now playing opens, without a mini-player, with `Now playing` as the top bar's title and a Back button in it
 
 #### Scenario: Back from Now playing
 - **WHEN** the user opened Now playing from Browse and taps Back
 - **THEN** Browse is shown, with its search, filter and scroll position as the user left them
 
+#### Scenario: Back from a station page
+- **WHEN** the user opened a station's page from Browse and taps Back, in the top bar or with Android's Back button
+- **THEN** Browse is shown, with its search, filter and scroll position as the user left them
+
+### Requirement: Top bar's title
+In the phone layout, the top bar's title SHALL be the screen's name: `Browse`, `Groups`, `Settings` or `Now playing`. On the station page it SHALL be the name the app shows for the station, and on a group's page the group's name, and either SHALL follow a rename at once.
+
 #### Scenario: Station page on the phone
 - **WHEN** the app uses the phone layout and the user opens the page of `Jazz Lounge` from Browse
 - **THEN** the top bar's title is `Jazz Lounge`, with a Back button, and the tab bar marks Browse
 
-#### Scenario: Back from a station page
-- **WHEN** the user opened a station's page from Browse and taps Back, in the top bar or with Android's Back button
-- **THEN** Browse is shown, with its search, filter and scroll position as the user left them
+#### Scenario: Now playing keeps its title
+- **WHEN** the app uses the phone layout and shows Now playing for `Jazz Lounge`
+- **THEN** the top bar's title is `Now playing`
+
+#### Scenario: Renamed while its page is shown
+- **WHEN** the app uses the phone layout, shows the page of `Night drive`, and the user renames the group `Late drive`
+- **THEN** the top bar's title is `Late drive`
 
 ### Requirement: Short messages
 After a change the user made that needs a word, such as one that couldn't be saved or a deleted group, the app SHALL show a short message over the screen, without blocking it, for a few seconds.

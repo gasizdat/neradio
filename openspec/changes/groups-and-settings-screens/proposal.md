@@ -45,6 +45,7 @@ Recorded tracks in groups (Q19) wait on recording (#13), and the prompt volume s
 - `app-shell`:
   - "Desktop layout": the side bar links to Groups and Settings too, and lists the user's groups.
   - "Phone layout" is replaced by "Phone layout with tabs": the tab bar always shows Browse, Groups and Settings, and the station page and a group's page have Back. The old requirement's "Only one tab screen" scenario no longer applies, and OpenSpec can't drop a scenario from a modified requirement.
+  - A new requirement, "Top bar's title": the station's or group's name on their pages, and the screen's name elsewhere.
   - A new requirement, "Short messages", for what the app says after a change, such as one that couldn't be saved.
 - `browse`: "Station list": each row has the star, and tapping it opens the station's page.
 - `now-playing`: "Selected station's details" adds the star, the groups that contain the station, and a link to its page.
@@ -57,7 +58,8 @@ Recorded tracks in groups (Q19) wait on recording (#13), and the prompt volume s
 ## Impact
 
 - **`Neradio.Core`:**
-  - `UserLibrary` undoes a change whose save fails, keeps pictures as PNG, and treats a picture that's gone while it's read as missing.
+  - `UserLibrary` undoes a change whose save fails, and saves each sheet's Save in one call, so it's kept whole or not at all.
+  - It keeps pictures as PNG, treats a picture it can't read as missing, and gives a group whose stored ID repeats another's a new one.
   - A new settings service keeps `settings.json` in the data folder, through `IUserDataFolder`.
   - `Player` reads the crossfade setting at each switch.
   - `Group`'s ID becomes public, so a group's page has an address.
@@ -68,6 +70,6 @@ Recorded tracks in groups (Q19) wait on recording (#13), and the prompt volume s
   - A picture-picker interface, which the app implements.
 - **`Neradio.App`:**
   - The picker and the scaling on both platforms.
-  - `UserDataFolder`'s fixes for a missing `logos/` and for a delete during a read.
+  - `UserDataFolder`'s fixes for a missing `logos/`, for a delete during a read, and for the temporary file a failed write leaves.
   - The notification's fixes on Android.
 - **No change** to the engine.

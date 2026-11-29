@@ -74,7 +74,7 @@ A group's page SHALL show the group's logo, its name, how many stations it holds
 - **THEN** it says that stations are added from their page
 
 ### Requirement: A group's name and logo sheet
-A group's "Name and logo" button SHALL open a sheet with the group's name, and its logo with "Choose image…" and, while it has a picture, "Initials", which takes the picture away. Save SHALL apply both, as "Renaming a group" and "A group's logo" (groups) say; Cancel SHALL change nothing. For any group but Favorites, the sheet SHALL have "Delete group".
+A group's "Name and logo" button SHALL open a sheet with the group's name, and its logo with "Choose image…" and, while it has a picture, "Initials", which takes the picture away. Save SHALL apply both, as "Renaming a group" and "A group's logo" (groups) say, or, when they can't be saved, neither. Cancel SHALL change nothing. For any group but Favorites, the sheet SHALL have "Delete group".
 
 #### Scenario: Rename a group
 - **WHEN** the user changes the name of `Night drive` to `Late drive` in its sheet and presses Save
@@ -91,6 +91,10 @@ A group's "Name and logo" button SHALL open a sheet with the group's name, and i
 #### Scenario: Cancel
 - **WHEN** the user changes a group's name and picture in its sheet, and presses Cancel
 - **THEN** the group's name and logo are as before, and the picture isn't kept
+
+#### Scenario: Save that can't be saved
+- **WHEN** the user renames `Night drive` to `Late drive` and chooses a picture in its sheet, and presses Save while the device's storage is full
+- **THEN** the group keeps both its name and its logo, the app says that the change couldn't be saved, and the sheet stays open with the user's choices
 
 #### Scenario: Favorites can't be deleted from the sheet
 - **WHEN** the user opens the sheet of Favorites

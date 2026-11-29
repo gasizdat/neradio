@@ -12,6 +12,10 @@ Tapping a station's row in Browse or on a group's page, outside its buttons, SHA
 - **WHEN** the user taps the row of `Jazz Lounge` in Browse, away from its star and play buttons
 - **THEN** the page of `Jazz Lounge` opens
 
+#### Scenario: Logo opens the page
+- **WHEN** the user taps the logo on the row of `Jazz Lounge`, in Browse or on a group's page
+- **THEN** the page of `Jazz Lounge` opens
+
 #### Scenario: Buttons don't open the page
 - **WHEN** the user presses the play button on a station's row
 - **THEN** the station plays, and its page doesn't open
@@ -55,7 +59,7 @@ For a station with the user's name, the page SHALL show a `Renamed` tag, `Origin
 - **THEN** the page shows neither note
 
 ### Requirement: Name and logo sheet
-"Name and logo" SHALL open a sheet with the station's name field, empty unless the user named it, with the list's name as its placeholder. It SHALL let the user choose a picture, the initials tile, or, when the list gives the station a logo, the station's own logo, and preview the result. Save SHALL apply both; Cancel SHALL change nothing. "Reset to the original" SHALL clear both choices, and is shown once one of them differs from the list's.
+"Name and logo" SHALL open a sheet with the station's name field, empty unless the user named it, with the list's name as its placeholder. It SHALL let the user choose a picture, the initials tile, or, when the list gives the station a logo, the station's own logo, and preview the result. Save SHALL apply both or, when they can't be saved, neither. Cancel SHALL change nothing. "Reset to the original" SHALL clear both choices, and is shown once one of them differs from the list's.
 
 #### Scenario: Rename from the sheet
 - **WHEN** the user types `Glitch` in the sheet of `SomaFM n5MD` and presses Save
@@ -80,6 +84,10 @@ For a station with the user's name, the page SHALL show a `Renamed` tag, `Origin
 #### Scenario: Reset to the original
 - **WHEN** a station has the user's name and picture, and the user presses "Reset to the original" in its sheet and then Save
 - **THEN** the station shows its list's name and logo
+
+#### Scenario: Save that can't be saved
+- **WHEN** the user types `Glitch` and chooses a picture in the sheet, and presses Save while the device's storage is full
+- **THEN** the station keeps both its name and its logo, the app says that the change couldn't be saved, and the sheet stays open with `Glitch` and the picture
 
 ### Requirement: Groups on the station page
 The station page SHALL list the groups that contain the station, in the order the groups are listed, each with a button that removes the station from that group. An "Add to group" button SHALL open the "Add to group" sheet for the station. With no group containing it, the button SHALL read "Add to a group".
@@ -114,3 +122,7 @@ The "Add to group" sheet SHALL list every group, in their order, each with its l
 #### Scenario: No name typed
 - **WHEN** the user presses "Create and add" with the field empty or holding only spaces
 - **THEN** no group is created, and the app asks for a name
+
+#### Scenario: Create and add that can't be saved
+- **WHEN** the user presses "Create and add" for `Night drive` while the device's storage is full
+- **THEN** no group is created, and the app says that the change couldn't be saved

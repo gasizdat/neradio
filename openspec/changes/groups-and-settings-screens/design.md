@@ -41,6 +41,8 @@
 
 **A group's page is keyed by its ID.** `Group.Id` becomes public. A deleted group's ID matches nothing, so going Back to its page shows "This group was deleted", as the demo does. An index would point at the next group instead.
 
+The app gives each group a new UUID, but `library.json` can be edited by hand, and a copied group block would repeat an ID. The first group would then take every link, and the second couldn't be opened. So reading the file gives a group whose ID repeats an earlier one a new ID, which the next save writes.
+
 *Alternatives:*
 - **The normalized primary stream URL** as the station key. It survives a restart, but nothing needs that, and it's long and has to be escaped.
 - **Group indexes.** After a delete, Back would open another group's page.
@@ -62,17 +64,29 @@ Now playing and the player bar show the star only for `Player.Station`, which co
 
 ### A failed save is undone (note 2)
 
-`UserLibrary`'s private `Save` takes the undo for its change. When `WriteAtomically` throws, it runs the undo, deletes a picture that the change stored, and rethrows, without raising `Changed`. Each method knows what it changed: the group's old name, the station's old `UserLogo`, the member it added, and so on.
+`UserLibrary`'s private `Save` takes the undo for its change. Only its writes are guarded: storing a picture, and `WriteAtomically` of `library.json`. When one of those throws `IOException` or `UnauthorizedAccessException`, `Save` runs the undo and deletes a picture the change stored. It then throws a `SaveFailedException` in `Neradio.Core`, which wraps the original, and doesn't raise `Changed`. Those two are the failures a full or read-only disk gives. Each method knows what it changed: the group's old name, the station's old `UserLogo`, the member it added, and so on.
 
-`StorePicture` writes the picture before the save, so a failed picture write has changed nothing yet. A `.tmp` file that a failed write leaves in `logos/` is unnamed, and the start-up sweep deletes it.
+Once `library.json` is written, the change counts as saved, whatever follows:
+- `Changed` is raised. Its handlers don't throw for a picture they can't read ("Fixes from #65's review").
+- The old picture is deleted. A delete that fails leaves the file to the next start's sweep, rather than reporting a saved change as failed.
 
-The screens don't catch exceptions one by one. A small UI helper runs a library or settings call, catches `IOException` and `UnauthorizedAccessException`, and shows "The change couldn't be saved." Those are the failures a full or read-only disk gives.
+The screens don't catch exceptions one by one. A small UI helper runs a library or settings call, catches `SaveFailedException` only, and shows "The change couldn't be saved." An error in a `Changed` handler is then never mistaken for a failed save.
 
 *Alternative:* re-read `library.json` after a failure. That builds new `Group` objects, and the screens would hold the old ones.
 
+### One save for each Save press
+
+A sheet's Save, "Create and add", and each single control make one library call, which saves once and undoes all of its change on a failure:
+- **`Edit(Station, name, logo)`**, for the station sheet. The logo is a choice: unchanged, the list's logo, the initials tile, or a picture's bytes. A name that's empty after trimming resets the name, as now.
+- **`Edit(Group, name, logo)`**, for the group sheet. The logo is unchanged, the initials tile, which takes the picture away, or a picture's bytes. A name equal to the one the group shows, after trimming, leaves the group's own name as it is. Saving Favorites' sheet without renaming it then stores no name, and a later translation can still name it ("Favorites" in `Group.cs`).
+- **`CreateGroup(name, station)`**, for "Create and add". It creates the group with the station in it. The Groups screen's "New group" passes no station.
+- **`ResetName`, `ResetLogo`, `Add`, `Remove` and `Delete`** stay, for the station page's resets, the star, the checkboxes, the remove buttons and "Delete group".
+
+`Rename`, `SetPicture`, `ShowInitials` and `RemovePicture` go, as no screen calls them, and their tests move to the two `Edit` methods. A failed Save leaves the sheet open with the user's choices, so pressing Save again retries all of it.
+
 ### Short messages
 
-A singleton `Messages` service in `Neradio.UI` holds one message at a time, and `Shell` shows it in a `role="status"` region over the screen for 4 seconds, timed with `TimeProvider`. A new message replaces the one shown. It says:
+A singleton `Messages` service in `Neradio.UI` holds one message at a time, and `Shell` shows it in a `role="status"` region over the screen for 4 seconds, timed with `TimeProvider`. A new message replaces the one shown, and disposes the earlier one's timer, so each message gets its full 4 seconds. A message says:
 - that a change couldn't be saved;
 - that a picture couldn't be read;
 - that a deleted group's stations are still in the app;
@@ -80,14 +94,14 @@ A singleton `Messages` service in `Neradio.UI` holds one message at a time, and 
 
 ### Settings: `settings.json`, through `IUserDataFolder`
 
-A `Settings` service in `Neradio.Core` reads `settings.json` at its first use and writes it whole at each change, through `WriteAtomically`. The file is an object of named values: `{ "crossfade": false }`. There's no `version`:
+A `Settings` service in `Neradio.Core` reads `settings.json` once, in its constructor, which runs at start-up when the container builds `Player`. It writes the file whole at each change, through `WriteAtomically`. The file is an object of named values: `{ "crossfade": false }`. There's no `version`:
 - A missing or mistyped value takes its default, and an unknown key is ignored.
-- A file that isn't a JSON object is ignored, so every setting takes its default, and the next change replaces it.
+- A file that isn't a JSON object, or that can't be opened (`IOException`, `UnauthorizedAccessException`), is ignored. Every setting then takes its default, and the next change replaces the file.
 - A later setting, such as #46's, adds a key.
 
-Settings are a single switch now, so keeping a damaged file aside, as `library.json` is kept, isn't worth its code. A failed write sets the value back and rethrows, as the library's saves do.
+Settings are a single switch now, so keeping a damaged file aside, as `library.json` is kept, isn't worth its code. A failed write sets the value back and throws `SaveFailedException`, as the library's saves do.
 
-`Player` takes `Settings` in its constructor and reads `Crossfade` in `Play`. Off, it calls `End()`, which disposes the old audio at once, in place of `End(_audible)`. A crossfade already under way finishes, as its leaving stream is already handed to the engine. A test pins that `Leave()` isn't called while the setting is off.
+`Player` takes `Settings` in its constructor and reads `Crossfade`, a plain field by then, in `Play`. So `Play` never touches the disk. Off, it calls `End()`, which disposes the old audio at once, in place of `End(_audible)`. A crossfade already under way finishes, as its leaving stream is already handed to the engine. A test pins that `Leave()` isn't called while the setting is off.
 
 *Alternatives:*
 - **In `library.json`.** A file missing a key is set aside since `75838f5`, so every setting would join the library's versioning, and a damaged library would reset the settings with it.
@@ -99,14 +113,16 @@ Settings are a single switch now, so keeping a damaged file aside, as `library.j
 
 `IPicturePicker` in `Neradio.UI` has one method, `PickAsync()`. It returns PNG bytes, or null when the user cancels, and throws `InvalidDataException` for a file it can't decode. `Neradio.App` implements it:
 - **Both platforms:** MAUI's `MediaPicker` picks a photo. On Android it's the system photo picker, which needs no storage permission.
-- **Windows:** `Windows.Graphics.Imaging` decodes the picture with its EXIF orientation applied, scales it with `BitmapTransform`, and encodes PNG.
-- **Android:** `BitmapFactory` decodes it, `ExifInterface` gives the rotation, and `Bitmap.Compress` encodes PNG.
+- **Windows:** `Windows.Graphics.Imaging` decodes the picture. `BitmapTransform` scales before it applies the EXIF orientation, so its `ScaledWidth` and `ScaledHeight` are the helper's result for the stored frame's `PixelWidth` and `PixelHeight`, not the oriented size. `GetPixelDataAsync` with `ExifOrientationMode.RespectExifOrientation` then turns the scaled frame upright, and `BitmapEncoder` encodes PNG.
+- **Android:** `BitmapFactory` first reads only the bounds (`InJustDecodeBounds`). It then decodes with the largest power-of-two `InSampleSize` that keeps the longer side at 512 px or more. A 48-megapixel photo then takes tens of megabytes to decode, not hundreds, which would run a phone out of memory. `Bitmap.CreateScaledBitmap` scales the decoded frame to the helper's size, a `Matrix` turns it by `ExifInterface`'s rotation, and `Bitmap.Compress` encodes PNG.
+
+On both platforms the size is worked out on the stored frame, before the turn. A turn by 90° swaps the sides, and the longer one is still at most 512 px.
 
 The longer side is scaled to at most 512 px and never up. That matches the Android media controls' `LogoSize`, so the notification shows the picture as stored. The target size comes from a pure helper in `Neradio.UI`, shared by both platforms and unit-tested, as `Neradio.App` has no tests. It rounds each side to the nearest pixel, and to at least 1 px.
 
 PNG keeps a logo's transparency. A 512 px photo is a few hundred kilobytes as PNG, and a user has a few such pictures at most.
 
-A picked picture stays in the sheet until Save, so Cancel stores nothing. `UserLibrary.SetPicture` loses its `extension` parameter and always names the file `.png`.
+A picked picture stays in the sheet until Save, so Cancel stores nothing. The library takes a picture as PNG bytes, with no extension, and always names its file `.png`.
 
 *Alternatives:*
 - **`<input type="file">` in the WebView.** Android's `BlazorWebView` needs a file-chooser callback for it, and the WebView can't scale or re-encode a picture without a canvas round trip through JavaScript.
@@ -126,17 +142,21 @@ The `data:` URL's type comes from a fixed table, case-insensitive:
 | `webp` | `image/webp` |
 | `svg` | `image/svg+xml` |
 
-The app now writes only `.png`, so the table matters for pictures named by hand in `library.json`.
+Another extension gives `image/` and the extension in lower case, so a `bmp` or `avif` picture named by hand shows as it does today. A file name without an extension gets no `<img>`, and shows the initials tile. The app now writes only `.png`, so the table matters for pictures named by hand in `library.json`.
 
 A group's initials tile takes its hue from the group's ID, as a station's does, and Favorites has a fixed hue.
 
 ### Fixes from #65's review in the app (notes 3, 4 and 8)
 
 - **Note 3, `Delete` with no `logos/`:** `UserDataFolder.Delete` deletes only a file that exists. `File.Delete` throws on Windows when the folder is missing.
-- **Note 8, reading while the picture is replaced:** `UserDataFolder.OpenRead` opens with `FileShare.Read | FileShare.Delete`, so the library's delete doesn't fail while a media control reads the old picture. `UserLibrary.ReadPicture` returns null when the file goes between the check and the open (`FileNotFoundException`), as it does for a missing file. The `Changed` that follows the replacement carries the new `UserLogo`, so Windows' media controls read the new picture then.
+- **A failed write leaves no partial file:** `UserDataFolder.WriteAtomically` deletes its `.tmp` file when the write or the move throws, then rethrows. The start-up sweep can't be counted on for it: it doesn't run on a first run, or while a file is set aside. `IUserDataFolder`'s contract says so, and `MemoryFolder` keeps nothing from a failed write, as now.
+- **Note 8, reading while the picture is replaced:**
+  - `UserDataFolder.OpenRead` opens with `FileShare.Read | FileShare.Delete`, so the library's delete doesn't fail while a media control reads the old picture.
+  - `UserLibrary.ReadPicture` returns null for any picture it can't read: one gone between the check and the open, or any other `IOException` or `UnauthorizedAccessException`. Its three callers, `PictureUrls` and the two media controls, then show no picture, and nothing throws into `Changed` or `Player.StateChanged`, which can be raised on any thread.
+  - The `Changed` that follows the replacement carries the new `UserLogo`, so the media controls read the new picture then.
 - **Note 4, Android's notification:**
   - While the station isn't active, `Update` posts the notification only if `NotificationManager.GetActiveNotifications()` still lists it. A swiped one stays gone. The session's metadata still updates, for the lock screen.
-  - The user's picture is a local file, so `Update` decodes it at once, and only a list's logo loads in the background. A picture change then posts once, with the picture.
+  - The user's picture is a local file, so `Update` decodes it at once, and only a list's logo loads in the background. A picture change then posts once, with the picture. A picture that doesn't decode (`BitmapFactory` returns null) shows no logo.
 
 ### Note 5 is left for #5
 
@@ -147,15 +167,19 @@ A group's initials tile takes its hue from the group's ID, as a station's does, 
 - **New pages:** `Groups.razor`, `GroupPage.razor`, `StationPage.razor` and `SettingsPage.razor`. A page named `Group` or `Settings` would generate a class of that name, and hide Core's `Group` and `Settings` from the components in its namespace.
 - **New components:** `Star.razor`, `GroupChips.razor` (a station's groups with "Add to group", shared by the station page and Now playing) and `GroupLogo.razor`.
 - **New sheets:** `AddToGroupSheet`, `NewGroupSheet`, `StationSheet` and `GroupSheet`. They follow `SleepTimer.razor`'s pattern: a sheet layer owned by the component that opens it.
-- **The concept demo's CSS** for `.group-grid`, `.group-card`, `.station-head`, `.original`, `.chip--member`, `.chip--add`, `.check-row`, `.field`, `.switch`, `.tabs`, `.toast`, `.back` and `.nav-label` is copied into `neradio.css`, as the earlier screens' CSS was.
-- **Browse's row:** `row-main` becomes a link to the station page, and the star goes before the play button.
-
-The station sheet's Save makes up to two library calls, the name and then the logo, and each one saves. A name saved before a failed logo save stays. The message says the change couldn't be saved, and the sheet stays open with the logo still chosen.
+- **The concept demo's CSS** is copied into `neradio.css`, as the earlier screens' CSS was:
+  - The classes: `.group-grid`, `.group-card`, `.station-head`, `.station-head-text`, `.original`, `.section-head`, `.inline`, `.chip--member`, `.chip--add`, `.check-row`, `.field`, `.switch`, `.btn--quiet`, `.tabs`, `.tab`, `.toast`, `.back` and `.nav-label`.
+  - The demo picks a layout with `.app[data-layout=…]`, and the app with its 900 px media queries, so those selectors are rewritten as the app's media queries, `.toast`'s desktop offset among them.
+  - In the phone layout, `.app`'s grid gains a `tabs` row under the player, as the demo's has. `.tabs` gets three columns, not the demo's five.
+  - The bottom safe-area inset moves from the mini-player's padding to the tab bar's, so a gesture bar isn't padded twice.
+- **Rows that open a station page,** in Browse and on a group's page: the link wraps the logo with the name and details, so only the buttons are outside it. The star goes before the play button.
+- **The scroll position:** every screen shares `.main`'s scroll, as Now playing's comment says. Each new page calls `neradio.scrollToTop` on its first render, as Now playing does, so it doesn't open at Browse's scroll offset.
 
 ## Risks / Trade-offs
 
-- **[Two saves for one Save press]** → The name can be kept while the logo isn't. The message tells the user, and the sheet keeps their choice so they can press Save again.
 - **[A photo picked on Android shows rotated]** → `ExifInterface` applies the rotation. The hand checks pick a portrait photo taken with the phone's camera.
+- **[A rotated photo comes out squashed on Windows]** → The size comes from the stored frame, as above. The hand checks pick, on Windows, a portrait photo whose EXIF orientation turns it, such as one copied from the A73.
+- **[A very large photo on Android]** → The sampled decode keeps its memory to tens of megabytes. The hand checks pick the A73's largest camera photo.
 - **[`MediaPicker` on unpackaged Windows]** → It needs the window's handle, which MAUI supplies. The hand checks pick a picture on Windows.
 - **[Clearing the picture cache on every change]** → Each change re-reads the user's pictures that are on screen. That's a few small files, read only when a picture is shown.
 - **[The A73's row width]** → A row has the logo, the name, the `Edited` tag, the star and the play button. The hand checks look at it, as #65's did for the tag.
