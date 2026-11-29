@@ -2,6 +2,25 @@
 
 ## MODIFIED Requirements
 
+### Requirement: Layout follows the window's width
+The app SHALL use the phone layout when its window is less than 850 px wide, and the desktop layout otherwise, on Android and on Windows alike. The layout SHALL change when the width crosses 850 px, without restarting playback.
+
+#### Scenario: Phone
+- **WHEN** the app runs on a phone 400 px wide
+- **THEN** it uses the phone layout
+
+#### Scenario: Narrow window on Windows
+- **WHEN** the user narrows the app's window on Windows to 800 px
+- **THEN** the app switches to the phone layout, and a station that plays keeps playing
+
+#### Scenario: Wide window
+- **WHEN** the app's window is 1200 px wide
+- **THEN** it uses the desktop layout
+
+#### Scenario: Phone in landscape
+- **WHEN** the app runs on a phone turned to landscape, 853 px wide
+- **THEN** it uses the desktop layout, with the side bar and the user's groups
+
 ### Requirement: Desktop layout
 The desktop layout SHALL have a side bar with a link to each screen, and a player bar along the bottom of the window that's shown on every screen. The side bar SHALL link to Browse, Now playing, Groups and Settings, and under them list the user's groups, in their order, each with its logo and linking to its page. The station page and a group's page SHALL have a Back link to the screen the user came from.
 

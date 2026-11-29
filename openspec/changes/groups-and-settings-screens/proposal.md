@@ -18,6 +18,7 @@ The groups change (#65) built Favorites, the user's own groups and the user's ow
 - **Picking a picture.** "Choose image…" opens the system's picker for pictures, on both platforms. The app scales the picture down to at most 512 px on its longer side, but not under the 48 px a logo needs to show, and keeps it as PNG. A file it can't read as a picture changes nothing, and the app says so.
 - **Settings**, with one switch: the crossfade between stations, on by default (Feature 13, Q42). When it's off, playing another station stops the old one at once, as before #62. Settings are kept across restarts and updates, in a file of their own. Where the switch goes is for review: the concept demo's Settings has no crossfade, as the demo came before it.
 - **The phone layout gets its tab bar.** Browse, Groups and Settings are tab screens now. The station page and a group's page have Back, in both layouts.
+- **The desktop layout starts at 850 px, not 900 px.** The Galaxy A73 in landscape is 853 px wide, and gets the side bar with the user's groups.
 - **A change that can't be saved is undone**, as when the disk is full, and the app says so in a short message. Today it would stay in memory, unsaved, until the next change saved it without the user knowing.
 - **Fixes from #65's review**, which were left for this change, as only these controls can reach them ([a comment on #10](https://github.com/gasizdat/neradio/issues/10#issuecomment-7247077330)):
   - The controls appear only once the user's data has loaded, so a change can't overwrite `library.json` before it's read.
@@ -43,6 +44,7 @@ Recorded tracks in groups (Q19) wait on recording (#13), and the prompt volume s
 
 ### Modified Capabilities
 - `app-shell`:
+  - "Layout follows the window's width": the layouts switch at 850 px, not 900 px.
   - "Desktop layout": the side bar links to Groups and Settings too, and lists the user's groups.
   - "Phone layout" is replaced by "Phone layout with tabs": the tab bar always shows Browse, Groups and Settings, and the station page and a group's page have Back. The old requirement's "Only one tab screen" scenario no longer applies, and OpenSpec can't drop a scenario from a modified requirement.
   - A new requirement, "Top bar's title": the station's or group's name on their pages, and the screen's name elsewhere.

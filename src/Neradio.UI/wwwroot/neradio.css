@@ -1,5 +1,5 @@
 /* neradio's look, from the concept demo (doc/concept/concept.css).
-   One app shell: under 900 px a top bar, the page, a mini-player and the tabs; from 900 px a side bar,
+   One app shell: under 850 px a top bar, the page, a mini-player and the tabs; from 850 px a side bar,
    the page and a player bar across the bottom. The media queries below pick one, where the demo's
    data-layout attribute does. */
 
@@ -533,7 +533,7 @@ p { margin: 0; }
 
 /* ---------- Phone layout only ---------- */
 
-@media (max-width: 899.98px) {
+@media (max-width: 849.98px) {
   /* Browse's genres take one row that scrolls sideways, so the stations stay in view. */
   .chips--scroll {
     flex-wrap: nowrap;
@@ -557,11 +557,13 @@ p { margin: 0; }
 
 /* ---------- Desktop layout ---------- */
 
-@media (min-width: 900px) {
+@media (min-width: 850px) {
   .app {
     grid-template-columns: 236px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
     grid-template-areas: "side main" "player player";
+    /* A phone in landscape has the status bar above the side bar and the page. */
+    padding-top: env(safe-area-inset-top, 0px);
   }
   .side { display: flex; }
   .topbar, .tabs { display: none; }

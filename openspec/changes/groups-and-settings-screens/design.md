@@ -169,7 +169,8 @@ A group's initials tile takes its hue from the group's ID, as a station's does, 
 - **New sheets:** `AddToGroupSheet`, `NewGroupSheet`, `StationSheet` and `GroupSheet`. They follow `SleepTimer.razor`'s pattern: a sheet layer owned by the component that opens it.
 - **The concept demo's CSS** is copied into `neradio.css`, as the earlier screens' CSS was:
   - The classes: `.group-grid`, `.group-card`, `.station-head`, `.station-head-text`, `.original`, `.section-head`, `.inline`, `.chip--member`, `.chip--add`, `.check-row`, `.field`, `.switch`, `.btn--quiet`, `.tabs`, `.tab`, `.toast`, `.back` and `.nav-label`.
-  - The demo picks a layout with `.app[data-layout=…]`, and the app with its 900 px media queries, so those selectors are rewritten as the app's media queries, `.toast`'s desktop offset among them.
+  - The demo picks a layout with `.app[data-layout=…]`, and the app with its media queries, so those selectors are rewritten as the app's media queries, `.toast`'s desktop offset among them.
+  - The media queries switch at 850 px, not 900 px. The A73 in landscape is 853 px wide, so a phone turned sideways gets the side bar and its groups.
   - In the phone layout, `.app`'s grid gains a `tabs` row under the player, as the demo's has. `.tabs` gets three columns, not the demo's five.
   - The bottom safe-area inset moves from the mini-player's padding to the tab bar's, so a gesture bar isn't padded twice.
 - **Rows that open a station page,** in Browse and on a group's page: the link wraps the logo with the name and details, so only the buttons are outside it. The star goes before the play button.

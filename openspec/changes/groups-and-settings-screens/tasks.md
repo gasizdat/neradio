@@ -64,6 +64,7 @@ Every new page in groups 4 and 5 calls `neradio.scrollToTop` on its first render
   - the A73's Browse rows fit with the `Edited` tag, the star and the play button;
   - the tab bar on the A73, three tabs across, with the gesture bar's inset once, and Android's Back from a station page and a group's page;
   - the station page, a group's page, the sheets, the side bar's groups and the message lay out as in the concept demo, in both layouts;
+  - the A73 uses the phone layout in portrait and the desktop layout in landscape, and a Windows window switches at 850 px. With a group's sheet open, choosing another group in the side bar opens that group's page at its top, with no sheet;
   - scroll Browse down and open a station's page: it opens at its top;
   - turn the crossfade off and hear a switch stop the old station at once, then turn it on and hear the fade, and both after a restart;
   - the media controls show a renamed station's new name and picture while it plays. On the A73, a swiped-away notification stays gone after renaming the stopped station and changing its picture;
