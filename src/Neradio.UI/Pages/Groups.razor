@@ -1,0 +1,56 @@
+@page "/groups"
+@inherits PlayerView
+@inject IJSRuntime JS
+
+<div class="page">
+    @* Nothing that changes the library until it has loaded. *@
+    @if (_isLoaded)
+    {
+        <div class="page-head">
+            <h1>Groups</h1>
+            <button class="btn" @onclick="Open"><Icon Name="plus" />New group</button>
+        </div>
+        <div class="group-grid">
+            @foreach (var group in Library.Groups)
+            {
+                <a @key="group" class="group-card" href="@Routes.OfGroup(group)">
+                    <GroupLogo Group="group" />
+                    <span class="row-title">
+                        <span>@group.Name</span>
+                        @if (group.IsFavorites)
+                        {
+                            <span class="tag">Built in</span>
+                        }
+                    </span>
+                    <span class="row-meta">@StationLook.Count(group)</span>
+                </a>
+            }
+        </div>
+        @if (_isCreating)
+        {
+            <NewGroupSheet Close="Close" />
+        }
+    }
+</div>
+
+@code {
+    private bool _isLoaded;
+    private bool _isCreating;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Library.GetStationsAsync();
+        _isLoaded = true;
+    }
+
+    // The scroll area is Browse's too, and may still be scrolled down from it.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await JS.InvokeVoidAsync("neradio.scrollToTop");
+    }
+
+    private void Open() => _isCreating = true;
+
+    private void Close() => _isCreating = false;
+}

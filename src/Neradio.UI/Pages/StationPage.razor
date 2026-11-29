@@ -1,0 +1,91 @@
+@page "/stations/{Index:int}"
+@inherits PlayerView
+@inject IJSRuntime JS
+@inject Messages Messages
+
+<div class="page">
+    @* Nothing that changes the library until it has loaded. *@
+    @if (_stations is not null)
+    {
+        var station = _stations[Index];
+        var details = StationLook.Details(station);
+        var facts = StationLook.Facts(station);
+        <BackLink />
+        <div class="station-head">
+            <Logo Station="station" />
+            <div class="station-head-text">
+                <h1>@station.DisplayName</h1>
+                @if (details.Length > 0)
+                {
+                    <span class="row-meta">@details</span>
+                }
+                @if (station.UserName is not null)
+                {
+                    <div class="original">
+                        <span class="tag tag--accent">Renamed</span>
+                        <span>Original name: @station.Name</span>
+                        <button class="btn btn--quiet" @onclick="() => ResetName(station)"><Icon Name="reset" />Reset name</button>
+                    </div>
+                }
+                @if (station.UserLogo is not null)
+                {
+                    <div class="original">
+                        <span class="tag tag--accent">Your logo</span>
+                        <button class="btn btn--quiet" @onclick="() => ResetLogo(station)"><Icon Name="reset" />Reset logo</button>
+                    </div>
+                }
+                <div class="inline">
+                    <PlayButton Station="station" />
+                    <Star Station="station" />
+                    <button class="btn" @onclick="Open"><Icon Name="edit" />Name and logo</button>
+                </div>
+            </div>
+        </div>
+        <div class="section">
+            <div class="section-head"><h2>In your groups</h2></div>
+            <GroupChips Station="station" />
+        </div>
+        @if (facts.Length > 0)
+        {
+            <div class="section">
+                <h2>About</h2>
+                <dl class="facts">
+                    @foreach (var (term, value) in facts)
+                    {
+                        <dt>@term</dt>
+                        <dd>@value</dd>
+                    }
+                </dl>
+            </div>
+        }
+        @if (_isEditing)
+        {
+            <StationSheet Station="station" Close="Close" />
+        }
+    }
+</div>
+
+@code {
+    private Station[]? _stations;
+    private bool _isEditing;
+
+    [Parameter]
+    public int Index { get; set; }
+
+    protected override async Task OnInitializedAsync() => _stations = await Library.GetStationsAsync();
+
+    // The scroll area is Browse's too, and may still be scrolled down from it.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await JS.InvokeVoidAsync("neradio.scrollToTop");
+    }
+
+    private void ResetName(Station station) => Messages.Save(() => Library.ResetName(station));
+
+    private void ResetLogo(Station station) => Messages.Save(() => Library.ResetLogo(station));
+
+    private void Open() => _isEditing = true;
+
+    private void Close() => _isEditing = false;
+}

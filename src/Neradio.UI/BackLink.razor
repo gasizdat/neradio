@@ -1,0 +1,9 @@
+@* The desktop layout's way back from a page, as its top bar, with the phone's Back, is hidden. *@
+@inject IJSRuntime JS
+
+<button class="back" @onclick="BackAsync"><Icon Name="back" />Back</button>
+
+@code {
+    // Back in the WebView's history, as the phone's Back does.
+    private async Task BackAsync() => await JS.InvokeVoidAsync("history.back");
+}

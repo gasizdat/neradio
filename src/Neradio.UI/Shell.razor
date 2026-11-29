@@ -1,21 +1,44 @@
-@* Both layouts in one tree: the CSS shows the side bar from 900 px, and the top bar below it. *@
+@* Both layouts in one tree: the CSS shows the side bar from 900 px, and the top bar and the tabs below
+   it. The side bar's groups and the top bar's titles of a station or a group need the library, so the
+   shell waits for it to load, and follows its changes. *@
+@using System.Globalization
 @inherits LayoutComponentBase
 @implements IDisposable
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@inject UserLibrary Library
+@inject Messages Messages
 
 @{
-    var isNow = IsNowPlaying();
+    var path = Navigation.ToBaseRelativePath(Navigation.Uri);
+    var (screen, key) = Parse(path);
+    var section = screen switch
+    {
+        "station" => "browse",
+        "group" => "groups",
+        _ => screen,
+    };
 }
-<div class="app" data-route="@(isNow ? "now" : "browse")">
+<div class="app" data-route="@screen">
     <div class="backdrop" data-bg="dial"></div>
     <nav class="side" aria-label="Main">
         <div class="wordmark">neradio</div>
-        <a class="nav-item" href="" aria-current="@(isNow ? null : "page")"><Icon Name="browse" />Browse</a>
-        <a class="nav-item" href="now" aria-current="@(isNow ? "page" : null)"><Icon Name="now" />Now playing</a>
+        <a class="nav-item" href="" aria-current="@Current(section == "browse")"><Icon Name="browse" />Browse</a>
+        <a class="nav-item" href="now" aria-current="@Current(section == "now")"><Icon Name="now" />Now playing</a>
+        <a class="nav-item" href="groups" aria-current="@Current(section == "groups")"><Icon Name="groups" />Groups</a>
+        <a class="nav-item" href="settings" aria-current="@Current(section == "settings")"><Icon Name="prefs" />Settings</a>
+        @if (_stations is not null)
+        {
+            <div class="nav-label">Your groups</div>
+            @foreach (var group in Library.Groups)
+            {
+                var route = Routes.OfGroup(group);
+                <a @key="group" class="nav-item" href="@route" aria-current="@Current(path == route)"><GroupLogo Group="group" />@group.Name</a>
+            }
+        }
     </nav>
     <header class="topbar">
-        @if (isNow)
+        @if (screen is "now" or "station" or "group")
         {
             <button class="icon-btn" aria-label="Back" @onclick="BackAsync"><Icon Name="back" /></button>
         }
@@ -23,25 +46,73 @@
         {
             <span class="spacer"></span>
         }
-        <h1>@(isNow ? "Now playing" : "Browse")</h1>
+        <h1>@Title(screen, key)</h1>
     </header>
     <main class="main">@Body</main>
     <section class="player" aria-label="Player"><PlayerBar /></section>
+    <nav class="tabs" aria-label="Main">
+        <a class="tab" href="" aria-current="@Current(section == "browse")"><Icon Name="browse" />Browse</a>
+        <a class="tab" href="groups" aria-current="@Current(section == "groups")"><Icon Name="groups" />Groups</a>
+        <a class="tab" href="settings" aria-current="@Current(section == "settings")"><Icon Name="prefs" />Settings</a>
+    </nav>
+    @if (Messages.Text is { } message)
+    {
+        <div class="toast" role="status">@message</div>
+    }
 </div>
 
 @code {
-    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+    // Null until the library has loaded.
+    private Station[]? _stations;
 
-    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
-
-    private bool IsNowPlaying()
+    protected override async Task OnInitializedAsync()
     {
-        var path = Navigation.ToBaseRelativePath(Navigation.Uri);
-        return path == "now";
+        Navigation.LocationChanged += OnLocationChanged;
+        Library.Changed += Refresh;
+        Messages.Changed += Refresh;
+        _stations = await Library.GetStationsAsync();
     }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+        Library.Changed -= Refresh;
+        Messages.Changed -= Refresh;
+    }
+
+    // The screen the address names, with the station's index or the group's key in it.
+    private static (string Screen, string? Key) Parse(string path) =>
+        path.Split('/', 2) switch
+        {
+            ["now"] => ("now", null),
+            ["groups"] => ("groups", null),
+            ["groups", var key] => ("group", key),
+            ["stations", var index] => ("station", index),
+            ["settings"] => ("settings", null),
+            _ => ("browse", null),
+        };
+
+    private static string? Current(bool isCurrent) => isCurrent ? "page" : null;
+
+    // A station's or a group's own name on its page, once the library has loaded.
+    private string Title(string screen, string? key) => screen switch
+    {
+        "now" => "Now playing",
+        "groups" => "Groups",
+        "settings" => "Settings",
+        "station" => StationAt(key)?.DisplayName ?? "Station",
+        "group" => Routes.FindGroup(Library.Groups, key!)?.Name ?? "Group",
+        _ => "Browse",
+    };
+
+    private Station? StationAt(string? key) =>
+        int.TryParse(key, CultureInfo.InvariantCulture, out var index) ? _stations?.ElementAtOrDefault(index) : null;
 
     // Back in the WebView's history, as Android's Back button goes, so the two agree.
     private async Task BackAsync() => await JS.InvokeVoidAsync("history.back");
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => StateHasChanged();
+
+    // Raised on any thread.
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
 }

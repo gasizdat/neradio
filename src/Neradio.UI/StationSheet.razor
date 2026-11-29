@@ -1,0 +1,108 @@
+@* A station's name and logo. The choices are the sheet's until Save, which keeps both or, when they
+   can't be saved, neither, and leaves the sheet open with them. *@
+@inject UserLibrary Library
+@inject Messages Messages
+@inject PictureUrls Pictures
+@inject IPicturePicker Picker
+
+@{
+    var shownName = string.IsNullOrWhiteSpace(_name) ? Station.Name : _name.Trim();
+}
+<div class="sheet-layer">
+    <div class="sheet" role="dialog" aria-label="Name and logo">
+        <div class="sheet-head">
+            <h2>Name and logo</h2>
+            <button class="icon-btn" aria-label="Close" @onclick="Close"><Icon Name="x" /></button>
+        </div>
+        <div class="field">
+            <label for="station-name">Name</label>
+            <input id="station-name" type="text" placeholder="@Station.Name" @bind="_name" @bind:event="oninput" />
+            <span class="hint">Shown everywhere in neradio. The station list keeps “@Station.Name”.</span>
+        </div>
+        <div class="field">
+            <span class="field-label">Logo</span>
+            <div class="inline">
+                <LogoTile Hue="StationLook.Hue(Station)" Initials="@StationLook.Initials(shownName)" Source="@Preview()" />
+                <button class="btn" @onclick="PickAsync"><Icon Name="image" />Choose image…</button>
+                <button class="btn" @onclick="ShowInitials">Initials</button>
+                @if (Station.Logo is not null)
+                {
+                    <button class="btn btn--quiet" @onclick="ShowOwnLogo">Station’s own logo</button>
+                }
+            </div>
+        </div>
+        <div class="sheet-actions">
+            @if (_name.Trim().Length > 0 || _logo is not null || _picture is not null)
+            {
+                <button class="btn btn--quiet" @onclick="ResetToTheOriginal"><Icon Name="reset" />Reset to the original</button>
+            }
+            <button class="btn" @onclick="Close">Cancel</button>
+            <button class="btn btn--primary" @onclick="SaveAsync">Save</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _name = "";
+    // The user's logo to keep, as Station.UserLogo; _picture, once picked, takes its place.
+    private string? _logo;
+    private byte[]? _picture;
+
+    [Parameter, EditorRequired]
+    public Station Station { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public EventCallback Close { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _name = Station.UserName ?? "";
+        _logo = Station.UserLogo;
+    }
+
+    private string? Preview() => (_picture, _logo) switch
+    {
+        ({ } picture, _) => PictureUrls.Png(picture),
+        (null, null) => Station.Logo?.ToString(),
+        (null, Station.InitialsTile) => null,
+        (null, { } name) => Pictures.Of(name),
+    };
+
+    private async Task PickAsync()
+    {
+        try
+        {
+            var picture = await Picker.PickAsync();
+            if (picture is not null)
+                _picture = picture;
+        }
+        catch (InvalidDataException)
+        {
+            Messages.Show(Messages.PictureUnreadable);
+        }
+    }
+
+    private void ShowInitials()
+    {
+        _logo = Station.InitialsTile;
+        _picture = null;
+    }
+
+    private void ShowOwnLogo()
+    {
+        _logo = null;
+        _picture = null;
+    }
+
+    private void ResetToTheOriginal()
+    {
+        _name = "";
+        ShowOwnLogo();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Messages.Save(() => Library.Edit(Station, _name, _logo, _picture)))
+            await Close.InvokeAsync();
+    }
+}

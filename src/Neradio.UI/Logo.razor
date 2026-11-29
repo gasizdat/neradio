@@ -1,40 +1,11 @@
-@using System.Collections.Concurrent
-@inject UserLibrary Library
+@inject PictureUrls Pictures
 
-@* The initials tile, with the station's logo over it. The logo hides itself, in the browser, when it
-   fails to load or is under 48 px on a side, and leaves the tile showing. Blazor doesn't know of that,
-   so each logo URL gets its own <img>, which a station with another logo can't inherit hidden. *@
-@{
-    var source = Source();
-}
-<span class="logo" style="--h: @StationLook.Hue(Station)" aria-hidden="true">
-    @StationLook.Initials(Station.DisplayName)
-    @if (source is not null)
-    {
-        <img @key="source" src="@source" alt="" onerror="this.hidden = true" onload="if (this.naturalWidth < 48 || this.naturalHeight < 48) this.hidden = true" />
-    }
-</span>
+<LogoTile Hue="StationLook.Hue(Station)" Initials="@StationLook.Initials(Station.DisplayName)" Source="@Source()" />
 
 @code {
-    // The WebView can't load a file from the app's data folder, so a picture shows as a data: URL.
-    // Cached by file name: a picture's file never changes, as another picture gets another name.
-    private static readonly ConcurrentDictionary<string, string?> Pictures = new(StringComparer.Ordinal);
-
     [Parameter, EditorRequired]
     public Station Station { get; set; } = null!;
 
     private string? Source() =>
-        Station.UserPicture is { } picture ? Pictures.GetOrAdd(picture, DataUrl) : Station.DisplayLogo?.ToString();
-
-    // Null for a picture whose file is gone, which leaves the tile showing.
-    private string? DataUrl(string picture)
-    {
-        var bytes = Library.ReadPicture(picture);
-        if (bytes is null)
-            return null;
-        var extension = Path.GetExtension(picture).TrimStart('.');
-        var type = extension == "jpg" ? "jpeg" : extension;
-        var base64 = Convert.ToBase64String(bytes);
-        return $"data:image/{type};base64,{base64}";
-    }
+        Station.UserPicture is { } picture ? Pictures.Of(picture) : Station.DisplayLogo?.ToString();
 }

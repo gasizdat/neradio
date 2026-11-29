@@ -1,0 +1,41 @@
+@* The Groups screen's "New group": Create opens the new group's page. *@
+@inject UserLibrary Library
+@inject Messages Messages
+@inject NavigationManager Navigation
+
+<div class="sheet-layer">
+    <div class="sheet" role="dialog" aria-label="New group">
+        <div class="sheet-head"><h2>New group</h2></div>
+        <div class="field">
+            <label for="new-group">Name</label>
+            <input id="new-group" type="text" placeholder="For example: Sunday mornings" @bind="_name" @bind:event="oninput" />
+        </div>
+        <p class="hint">A group holds stations. Add them from a station’s page.</p>
+        <div class="sheet-actions">
+            <button class="btn" @onclick="Close">Cancel</button>
+            <button class="btn btn--primary" @onclick="Create">Create</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _name = "";
+
+    [Parameter, EditorRequired]
+    public EventCallback Close { get; set; }
+
+    private void Create()
+    {
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            Messages.Show(Messages.NameNeeded);
+            return;
+        }
+        Group? group = null;
+        if (Messages.Save(() => group = Library.CreateGroup(_name)))
+        {
+            var route = Routes.OfGroup(group!);
+            Navigation.NavigateTo(route);
+        }
+    }
+}

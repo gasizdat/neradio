@@ -23,11 +23,22 @@
                     <div class="now-title hint">Press play to tune in to the live broadcast.</div>
                 }
                 <div class="now-controls">
+                    <Star Station="station" />
                     <PlayButton Station="station" Big="true" />
                     <SleepTimer />
                 </div>
+                @* Nothing that changes the library until it has loaded. *@
+                @if (_stations is not null)
+                {
+                    <div class="section">
+                        <h2>In your groups</h2>
+                        <GroupChips Station="station" />
+                    </div>
+                }
                 @{
-                    var facts = Facts(station);
+                    var facts = StationLook.Facts(station);
+                    // None for a station from no list, such as a hand check's (DebugPlayback).
+                    var index = _stations is null ? -1 : Array.IndexOf(_stations, station);
                 }
                 @if (facts.Length > 0)
                 {
@@ -42,6 +53,10 @@
                         </dl>
                     </div>
                 }
+                @if (index >= 0)
+                {
+                    <div class="inline"><a class="btn btn--quiet" href="@Routes.OfStation(index)">Station page<Icon Name="next" /></a></div>
+                }
             </div>
         </div>
     }
@@ -52,25 +67,14 @@
 </div>
 
 @code {
+    private Station[]? _stations;
+
+    protected override async Task OnInitializedAsync() => _stations = await Library.GetStationsAsync();
+
     // The scroll area is Browse's too, and may still be scrolled down from it.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
             await JS.InvokeVoidAsync("neradio.scrollToTop");
-    }
-
-    // What the station list says about the station, only where it has it.
-    private static (string Term, string Value)[] Facts(Station station)
-    {
-        var genres = string.Join(", ", station.Genres);
-        var bitrate = station.Bitrate is { } kbps ? $"{kbps} kbps" : "";
-        (string Term, string Value)[] facts =
-        [
-            ("Genre", genres),
-            ("Country", station.Country ?? ""),
-            ("Language", station.Language ?? ""),
-            ("Bitrate", bitrate),
-        ];
-        return facts.Where(fact => fact.Value.Length > 0).ToArray();
     }
 }

@@ -1,0 +1,21 @@
+@* The initials tile, with a logo over it. The logo hides itself, in the browser, when it fails to load
+   or is under 48 px on a side, and leaves the tile showing. Blazor doesn't know of that, so each logo
+   URL gets its own <img>, which another logo can't inherit hidden. *@
+<span class="logo" style="--h: @Hue" aria-hidden="true">
+    @Initials
+    @if (Source is not null)
+    {
+        <img @key="Source" src="@Source" alt="" onerror="this.hidden = true" onload="if (this.naturalWidth < 48 || this.naturalHeight < 48) this.hidden = true" />
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public int Hue { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Initials { get; set; } = "";
+
+    [Parameter]
+    public string? Source { get; set; }
+}

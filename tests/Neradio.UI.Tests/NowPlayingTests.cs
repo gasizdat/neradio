@@ -61,6 +61,62 @@ public sealed class NowPlayingTests : ScreenContext
         now.WaitForAssertion(() => JSInterop.VerifyInvoke("neradio.scrollToTop"));
     }
 
+    [Fact]
+    public void GroupsOfThePlayingStation()
+    {
+        StationList = ListedStation;
+        var station = Known("Jazz Lounge");
+        Library.Add(Library.Groups.First(), station);
+        Library.CreateGroup("Night drive", station);
+        Play(station);
+
+        var now = Render<NowPlaying>();
+
+        var chips = now.FindAll(".chip--member");
+        Assert.Equal(["Favorites", "Night drive"], chips.Select(chip => chip.FirstChild!.TextContent));
+        Assert.All(chips, chip => Assert.NotNull(chip.QuerySelector("button")));
+        Assert.Equal("Add to group", now.Find(".chip--add").TextContent);
+    }
+
+    [Fact]
+    public void StarOnNowPlaying()
+    {
+        StationList = ListedStation;
+        var station = Known("Jazz Lounge");
+        Play(station);
+        var now = Render<NowPlaying>();
+        Assert.Empty(now.FindAll(".chip--member"));
+
+        now.Find(".now-controls .star").Click();
+
+        Assert.Equal([station], Library.Groups.First().Stations);
+        now.WaitForAssertion(() => Assert.Equal("Favorites", now.Find(".chip--member").FirstChild!.TextContent));
+    }
+
+    // Opening a station's page
+    [Fact]
+    public void FromNowPlaying()
+    {
+        StationList = ListedStation;
+        Play(Known("Jazz Lounge"));
+
+        var now = Render<NowPlaying>();
+
+        var link = now.FindAll("a.btn").Single(button => button.TextContent.Contains("Station page"));
+        Assert.Equal(Routes.OfStation(IndexOf("Jazz Lounge")), link.GetAttribute("href"));
+    }
+
+    // A hand check's station is in no list.
+    [Fact]
+    public void NoStationPageForAStationFromNoList()
+    {
+        Play(Station("Hand check", Stream));
+
+        var now = Render<NowPlaying>();
+
+        Assert.DoesNotContain("Station page", now.Markup);
+    }
+
     // Now playing's status
 
     [Fact]
@@ -134,4 +190,7 @@ public sealed class NowPlayingTests : ScreenContext
         Assert.Equal(PlayerState.Playing, Player.State);
         Assert.Equal(2, Http.Bodies[Stream].Count);
     }
+
+    private static string ListedStation =>
+        $$"""{"version": 1, "stations": [{"name": "Jazz Lounge", "streams": ["{{Stream}}"]}]}""";
 }

@@ -1,0 +1,79 @@
+@page "/groups/{Key}"
+@inherits PlayerView
+@inject IJSRuntime JS
+@inject Messages Messages
+
+<div class="page">
+    @* Nothing that changes the library until it has loaded. *@
+    @if (_stations is not null)
+    {
+        <BackLink />
+        @if (Routes.FindGroup(Library.Groups, Key) is { } group)
+        {
+            <div class="station-head group-head">
+                <GroupLogo Group="group" />
+                <div class="station-head-text">
+                    <h1>@group.Name</h1>
+                    <span class="row-meta">@StationLook.Count(group)</span>
+                    @if (group.IsFavorites)
+                    {
+                        <div class="original">
+                            <span class="tag">Built in</span>
+                            <span>Favorites can be renamed and given a logo, but not deleted.</span>
+                        </div>
+                    }
+                    <div class="inline"><button class="btn" @onclick="Open"><Icon Name="edit" />Name and logo</button></div>
+                </div>
+            </div>
+            @if (group.Stations.Any())
+            {
+                <div class="list">
+                    @foreach (var station in group.Stations)
+                    {
+                        var index = Array.IndexOf(_stations, station);
+                        <StationRow @key="station" Station="station" Index="index">
+                            <PlayButton Station="station" />
+                            <button class="icon-btn" aria-label="Remove from @group.Name" @onclick="() => Remove(group, station)"><Icon Name="x" /></button>
+                        </StationRow>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="hint">Add stations from their page.</p>
+            }
+            @if (_isEditing)
+            {
+                <GroupSheet Group="group" Close="Close" />
+            }
+        }
+        else
+        {
+            <p class="hint">This group was deleted.</p>
+        }
+    }
+</div>
+
+@code {
+    private Station[]? _stations;
+    private bool _isEditing;
+
+    // "favorites" for Favorites, and the ID of any other group.
+    [Parameter]
+    public string Key { get; set; } = "";
+
+    protected override async Task OnInitializedAsync() => _stations = await Library.GetStationsAsync();
+
+    // The scroll area is Browse's too, and may still be scrolled down from it.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await JS.InvokeVoidAsync("neradio.scrollToTop");
+    }
+
+    private void Remove(Group group, Station station) => Messages.Save(() => Library.Remove(group, station));
+
+    private void Open() => _isEditing = true;
+
+    private void Close() => _isEditing = false;
+}

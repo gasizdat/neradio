@@ -1,4 +1,6 @@
 using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Neradio.Core.Playback;
 using Neradio.UI.Pages;
 
@@ -63,6 +65,70 @@ public sealed class BrowseTests : ScreenContext
         var browse = RenderBrowse();
 
         Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station", "Gone Station"], Names(browse));
+    }
+
+    [Fact]
+    public void StarAndPlayOnEachRow()
+    {
+        var browse = RenderBrowse();
+
+        Assert.All(browse.FindAll(".row"), row =>
+        {
+            Assert.NotNull(row.QuerySelector(".row-actions .star"));
+            Assert.NotNull(row.QuerySelector(".row-actions .play-btn"));
+        });
+    }
+
+    // Opening a station's page
+
+    [Fact]
+    public void RowOpensTheStationPage()
+    {
+        var app = RenderApp();
+        var link = app.WaitForElement(".row-link");
+        Assert.Contains("Jazz Lounge", link.TextContent);
+
+        NavigateTo(link.GetAttribute("href")!);
+
+        app.WaitForAssertion(() => Assert.Equal("Jazz Lounge", app.Find(".station-head h1").TextContent));
+    }
+
+    [Fact]
+    public void LogoOpensThePage()
+    {
+        var browse = RenderBrowse();
+
+        var link = browse.Find(".row-link");
+        Assert.NotNull(link.QuerySelector(".logo"));
+        Assert.Equal(Routes.OfStation(0), link.GetAttribute("href"));
+    }
+
+    // The buttons are outside the row's link.
+    [Fact]
+    public void ButtonsDontOpenThePage()
+    {
+        Serve(Lounge);
+        var browse = RenderBrowse();
+
+        Assert.Empty(browse.FindAll(".row-link button"));
+        PlayButton(browse, 0).Click();
+
+        Assert.Equal("Jazz Lounge", Player.Station!.Name);
+        Assert.Equal("http://localhost/", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // Its index is in the whole list, not in the rows shown.
+    [Fact]
+    public void FilteredRowOpensItsOwnStation()
+    {
+        var browse = RenderBrowse();
+
+        Chip(browse, "news").Click();
+        Search(browse, "bremen");
+
+        var link = browse.Find(".row-link");
+        Assert.Equal(Routes.OfStation(IndexOf("Radio Bremen")), link.GetAttribute("href"));
+        Assert.Equal("stations/1", link.GetAttribute("href"));
     }
 
     // The user's names, and their marks

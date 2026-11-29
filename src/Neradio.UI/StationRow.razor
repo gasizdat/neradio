@@ -1,0 +1,37 @@
+@* A station's row: its logo, name and details link to its page, and the buttons are the caller's. *@
+@inject Player Player
+
+@{
+    var details = StationLook.Details(Station);
+}
+<div class="row" data-playing="@(PlayerStatus.IsActive(Player, Station) ? "true" : "false")">
+    <a class="row-link" href="@Routes.OfStation(Index)">
+        <Logo Station="Station" />
+        <span class="row-main">
+            <span class="row-title">
+                <span>@Station.DisplayName</span>
+                @if (Station.IsEdited)
+                {
+                    <span class="tag tag--accent">Edited</span>
+                }
+            </span>
+            @if (details.Length > 0)
+            {
+                <span class="row-meta">@details</span>
+            }
+        </span>
+    </a>
+    <span class="row-actions">@ChildContent</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Station Station { get; set; } = null!;
+
+    // In UserLibrary.GetStationsAsync's whole list.
+    [Parameter, EditorRequired]
+    public int Index { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+}
