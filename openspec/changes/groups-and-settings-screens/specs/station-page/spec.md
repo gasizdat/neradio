@@ -6,7 +6,7 @@ Defines a station's own page: how it's opened, what it shows about the station, 
 ## ADDED Requirements
 
 ### Requirement: Opening a station's page
-Tapping a station's row in Browse or on a group's page, outside its buttons, SHALL open the station's page. Now playing SHALL have a link to the selected station's page.
+Tapping a station's row in Browse or on a group's page, outside its buttons, SHALL open the station's page.
 
 #### Scenario: From Browse
 - **WHEN** the user taps the row of `Jazz Lounge` in Browse, away from its star and play buttons
@@ -20,16 +20,12 @@ Tapping a station's row in Browse or on a group's page, outside its buttons, SHA
 - **WHEN** the user presses the play button on a station's row
 - **THEN** the station plays, and its page doesn't open
 
-#### Scenario: From Now playing
-- **WHEN** a station is selected and the user follows Now playing's link to the station page
-- **THEN** the page of the selected station opens
-
 ### Requirement: What the station page shows
-The station page SHALL show the station's logo, large; the name the app shows; its genres and country where it has them; a play button as on its Browse row; the star; and a "Name and logo" button. It SHALL also show what the station list says about it, as Now playing does: its genres, country, language and bitrate, each only where the station has them.
+The station page SHALL show the station's logo, large; the name the app shows; the star, a large play button, the sleep timer button (now-playing) and a "Name and logo" button; and what the station list says about it: its genres, country, language and bitrate, each only where the station has them. While the station is the selected one, the page SHALL also show its status and track title, as Now playing's status says (now-playing). For any other station it SHALL show neither.
 
 #### Scenario: Station with every detail
 - **WHEN** the user opens the page of a station with genres, a country, a language and a bitrate in its list
-- **THEN** the page shows its logo, name, play button, star and "Name and logo", and each of those details
+- **THEN** the page shows its logo, name, star, play button, sleep timer button and "Name and logo", and each of those details
 
 #### Scenario: Station with only a name
 - **WHEN** the user opens the page of a station that has no genres, country, language or bitrate
@@ -38,6 +34,14 @@ The station page SHALL show the station's logo, large; the name the app shows; i
 #### Scenario: Play from the page
 - **WHEN** nothing plays and the user presses the play button on a station's page
 - **THEN** the station plays, and the button now stops it
+
+#### Scenario: Page of a station that isn't playing
+- **WHEN** `Jazz Lounge` plays with the title `Song A`, and the user opens the page of `Night Radio`
+- **THEN** the page shows no status and no track title, and its play button plays `Night Radio`
+
+#### Scenario: Page of the playing station
+- **WHEN** `Jazz Lounge` plays with the title `Song A`, and the user opens its page
+- **THEN** the page shows that it plays, and `Song A`
 
 ### Requirement: Renamed and Your logo notes
 For a station with the user's name, the page SHALL show a `Renamed` tag, `Original name: <name>` with the name from its list, and a "Reset name" button. For a station with the user's logo, it SHALL show a `Your logo` tag and a "Reset logo" button. Each reset SHALL work as "Resetting" (station-overrides) says, and its note SHALL go.

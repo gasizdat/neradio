@@ -57,7 +57,7 @@ The phone layout SHALL have a top bar with the screen's title, and a mini-player
 
 #### Scenario: Mini-player opens Now playing
 - **WHEN** a station is selected and the user taps the mini-player
-- **THEN** Now playing opens, without a mini-player, with `Now playing` as the top bar's title and a Back button in it
+- **THEN** Now playing opens, without a mini-player, with the station's name as the top bar's title and a Back button in it
 
 #### Scenario: Back from Now playing
 - **WHEN** the user opened Now playing from Browse and taps Back
@@ -68,14 +68,18 @@ The phone layout SHALL have a top bar with the screen's title, and a mini-player
 - **THEN** Browse is shown, with its search, filter and scroll position as the user left them
 
 ### Requirement: Top bar's title
-In the phone layout, the top bar's title SHALL be the screen's name: `Browse`, `Groups`, `Settings` or `Now playing`. On the station page it SHALL be the name the app shows for the station, and on a group's page the group's name, and either SHALL follow a rename at once.
+In the phone layout, the top bar's title SHALL be the screen's name: `Browse`, `Groups` or `Settings`. On the station page and on Now playing it SHALL be the name the app shows for the station, and on a group's page the group's name, and each SHALL follow a rename at once. Before any station is selected, Now playing's title SHALL be `Now playing`.
 
 #### Scenario: Station page on the phone
 - **WHEN** the app uses the phone layout and the user opens the page of `Jazz Lounge` from Browse
 - **THEN** the top bar's title is `Jazz Lounge`, with a Back button, and the tab bar marks Browse
 
-#### Scenario: Now playing keeps its title
+#### Scenario: Now playing's title
 - **WHEN** the app uses the phone layout and shows Now playing for `Jazz Lounge`
+- **THEN** the top bar's title is `Jazz Lounge`, with a Back button
+
+#### Scenario: Now playing before any station
+- **WHEN** the app uses the phone layout and shows Now playing before any station has been played
 - **THEN** the top bar's title is `Now playing`
 
 #### Scenario: Renamed while its page is shown

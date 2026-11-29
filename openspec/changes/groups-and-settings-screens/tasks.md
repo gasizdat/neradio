@@ -35,6 +35,7 @@ Every new page in groups 4 and 5 calls `neradio.scrollToTop` on its first render
 - [x] 4.3 Add `AddToGroupSheet`. "Create and add" makes one `CreateGroup` call with the station. Verify with each scenario of "Add to group sheet", including that a name of spaces creates nothing and shows the message, and that "Create and add that can't be saved" leaves no group.
 - [x] 4.4 Add `StationSheet` with the fake `IPicturePicker`. Save makes one `Edit` call. Verify with each scenario of "Name and logo sheet", and with user-library's "Picker cancelled" and "Not a picture". The Cancel test asserts that no picture is stored. "Save that can't be saved" asserts that neither the name nor the logo changed, and that the sheet stays open with both choices.
 - [x] 4.5 Now playing gets the star, `GroupChips` and the station page link. Verify with now-playing's "Groups of the playing station" and "Star on Now playing", station-page's "From Now playing", and the existing Now playing tests.
+- [ ] 4.6 Move the station page's and Now playing's bodies into `StationView.razor`, as design.md describes, with Now playing's large logo and the station page's notes, and drop the station page link and Now playing's heading. `Shell` titles Now playing by the selected station. Verify with station-page's "What the station page shows", including "Page of a station that isn't playing" and "Page of the playing station", now-playing's "Name and logo on Now playing" and "Station's name as the heading", app-shell's "Now playing's title", "Now playing before any station" and "Mini-player opens Now playing", station-overrides' "Renamed station on Now playing" and "Reset removes the mark", and the existing station page and Now playing tests, without "From Now playing".
 
 ## 5. Screens: Groups, a group's page, and Settings
 
@@ -63,7 +64,7 @@ Every new page in groups 4 and 5 calls `neradio.scrollToTop` on its first render
   - pick a damaged file named `.png`, which the picker offers but the app can't decode;
   - the A73's Browse rows fit with the `Edited` tag, the star and the play button;
   - the tab bar on the A73, three tabs across, with the gesture bar's inset once, and Android's Back from a station page and a group's page;
-  - the station page, a group's page, the sheets, the side bar's groups and the message lay out as in the concept demo, in both layouts;
+  - the station page, a group's page, the sheets, the side bar's groups and the message lay out as in the concept demo, in both layouts, except that Now playing and a station's page look the same, with Now playing's large logo;
   - the A73 uses the phone layout in portrait and the desktop layout in landscape, and a Windows window switches at 850 px. With a group's sheet open, choosing another group in the side bar opens that group's page at its top, with no sheet;
   - scroll Browse down and open a station's page: it opens at its top;
   - turn the crossfade off and hear a switch stop the old station at once, then turn it on and hear the fade, and both after a restart;
