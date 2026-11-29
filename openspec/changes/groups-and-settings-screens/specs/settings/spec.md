@@ -1,0 +1,53 @@
+# Spec Delta
+
+## Purpose
+Defines the Settings screen, the settings it holds, and how they're kept across restarts and updates of the app.
+
+## ADDED Requirements
+
+### Requirement: Settings screen
+The app SHALL have a Settings screen. It SHALL have a switch for the crossfade between stations, which says that the station playing fades into the next one over 2 seconds.
+
+#### Scenario: Open Settings
+- **WHEN** the user opens Settings
+- **THEN** it shows the crossfade switch and what it does
+
+### Requirement: Crossfade setting
+The crossfade switch SHALL be on until the user turns it off. While it's off, playing a station while another is audible SHALL stop the old one at once, with no crossfade (playback). A change SHALL apply from the next switch between stations; a crossfade under way SHALL finish as it started.
+
+#### Scenario: On by default
+- **WHEN** the app runs for the first time
+- **THEN** the crossfade switch is on
+
+#### Scenario: Turned off
+- **WHEN** the user turns the crossfade switch off, and then plays another station while one plays
+- **THEN** the first station falls silent at once, and the second one starts once it's ready, with no fade
+
+#### Scenario: Turned on again
+- **WHEN** the user turns the crossfade switch off and on again, and then plays another station while one plays
+- **THEN** the two crossfade
+
+### Requirement: Settings are kept
+The settings SHALL be kept as soon as they're changed, and SHALL be the same after the app restarts and after it's updated to a newer version. A setting that the stored settings lack SHALL take its default.
+
+#### Scenario: Restart
+- **WHEN** the user turns the crossfade off and the app restarts
+- **THEN** the crossfade switch is off, and switching stations doesn't fade
+
+#### Scenario: Update
+- **WHEN** the app is updated to a newer build over the installed one
+- **THEN** the settings are as they were
+
+### Requirement: Unreadable settings
+When the app can't read the stored settings, it SHALL use the default of each setting, and SHALL replace the stored settings at the user's next change. The user's groups, names and logos SHALL NOT be affected.
+
+#### Scenario: Damaged settings
+- **WHEN** the stored settings aren't something the app can read
+- **THEN** the crossfade switch is on, and the user's groups are as they were
+
+### Requirement: A setting that can't be saved
+When a changed setting can't be saved, it SHALL go back to what it was, and the app SHALL say that the change couldn't be saved.
+
+#### Scenario: Disk full
+- **WHEN** the user turns the crossfade off while the device's storage is full
+- **THEN** the switch is on again, the crossfade still applies, and the app says that the change couldn't be saved
