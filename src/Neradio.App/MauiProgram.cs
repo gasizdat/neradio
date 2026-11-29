@@ -24,6 +24,7 @@ public static class MauiProgram
         builder.Services.AddNeradioUI();
 #if ANDROID || WINDOWS
         builder.Services.AddSingleton<MediaControls>();
+        builder.Services.AddSingleton<IPicturePicker, PicturePicker>();
 #endif
 
         var app = builder.Build();

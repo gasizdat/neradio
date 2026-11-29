@@ -45,13 +45,13 @@ Every new page in groups 4 and 5 calls `neradio.scrollToTop` on its first render
 ## 6. App
 
 - [x] 6.1 Add the target-size helper to `Neradio.UI`. Verify with user-library's "Large picture" (4000 by 3000 gives 512 by 384) and "Small picture" (200 by 100 stays), a portrait picture (3000 by 4000 gives 384 by 512), and a 5000 by 1 picture, which gives 512 by 1.
-- [ ] 6.2 Implement `IPicturePicker` on both platforms, as design.md describes: `MediaPicker`, then PNG.
+- [x] 6.2 Implement `IPicturePicker` on both platforms, as design.md describes: `MediaPicker`, then PNG.
   - On Windows, the helper's size for the stored frame goes into `BitmapTransform`, and the EXIF orientation is applied after it.
   - On Android, the decode is sampled from the bounds, then scaled and turned.
 
   Register it in `MauiProgram`. Verify by building both apps, and by hand in 7.1.
-- [ ] 6.3 `UserDataFolder.Delete` deletes only a file that exists, `OpenRead` opens with `FileShare.Delete`, and `WriteAtomically` deletes its `.tmp` file when it fails. Update `IUserDataFolder`'s contract comment to say a failed write leaves no partial file. Verify by building both apps, and by hand in 7.1 with a `library.json` that names a picture and no `logos/`.
-- [ ] 6.4 On Android, `Update` posts a notification for an inactive station only while it's still shown, and decodes the user's picture at once. A picture that doesn't decode shows no logo. Verify by building the Android app, and by hand in 7.1.
+- [x] 6.3 `UserDataFolder.Delete` deletes only a file that exists, `OpenRead` opens with `FileShare.Delete`, and `WriteAtomically` deletes its `.tmp` file when it fails. Update `IUserDataFolder`'s contract comment to say a failed write leaves no partial file. Verify by building both apps, and by hand in 7.1 with a `library.json` that names a picture and no `logos/`.
+- [x] 6.4 On Android, `Update` posts a notification for an inactive station only while it's still shown, and decodes the user's picture at once. A picture that doesn't decode shows no logo. Verify by building the Android app, and by hand in 7.1.
 ## 7. Hand checks
 
 - [ ] 7.1 On Windows 11 and the Galaxy A73, check:

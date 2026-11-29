@@ -53,7 +53,7 @@ public sealed class GroupPageTests : ScreenContext
         page.FindAll(".row")[0].QuerySelector(".icon-btn")!.Click();
 
         Assert.Equal([Known("Radio Bremen")], night.Stations);
-        Assert.Contains(Known("Jazz Lounge"), Library.GetStationsAsync().Result);
+        Assert.NotEqual(-1, IndexOf("Jazz Lounge"));
         page.WaitForAssertion(() => Assert.Single(page.FindAll(".row")));
     }
 
@@ -256,7 +256,7 @@ public sealed class GroupPageTests : ScreenContext
         Assert.Equal(["Favorites"], Library.Groups.Select(group => group.Name));
         app.WaitForAssertion(() => Assert.Single(app.FindAll(".group-card")));
         Assert.Equal("Deleted Night drive. Its stations are still in the app.", app.Find(".toast").TextContent);
-        Assert.Contains(Known("Jazz Lounge"), Library.GetStationsAsync().Result);
+        Assert.NotEqual(-1, IndexOf("Jazz Lounge"));
     }
 
     [Fact]
