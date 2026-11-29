@@ -26,6 +26,12 @@ HLS included, and passes the bytes to the audio engine. BASS decodes and mixes t
 Windows' own decoder handles AAC. The reasons are in the playback design,
 `openspec/changes/archive/2026-11-28-playback/design.md`.
 
+**The user's data is one file the core owns.** The user's groups, and their own names and logos for
+stations, are kept in `library.json` in the app's data folder, with their pictures beside it in
+`logos/`. The core reads and writes them through a data-folder interface that each app implements,
+and merges the stored stations with the list's, so the screens see one set of stations. The
+reasons are in the groups design, `openspec/changes/archive/2026-11-29-groups/design.md`.
+
 **The UI is Blazor Hybrid** (Q8): Razor components with the concept demo's HTML and CSS, hosted in
 a MAUI `BlazorWebView`. Audio, the media session and the background service are native code, so
 the WebView never carries playback.
@@ -35,9 +41,9 @@ the WebView never carries playback.
 From the bottom up. Dependencies only point down this list, never up.
 
 - **`Neradio.Core`**, plain `net10.0`: the player logic, the connections (HTTP, ICY titles, HLS),
-  station lists, track titles and the sleep timer, with the interfaces the engine and the platform
-  implement. No MAUI, no Blazor, no BASS, no platform API. That's what lets its tests run anywhere
-  `dotnet test` runs.
+  station lists, the user's groups and names, track titles and the sleep timer, with the interfaces
+  the engine and the platform implement. No MAUI, no Blazor, no BASS, no platform API. That's what
+  lets its tests run anywhere `dotnet test` runs.
 - **`Neradio.UI`**, a Razor class library on `net10.0`: the screens as Razor components, and the
   concept demo's CSS. It knows Blazor and `Neradio.Core`, not MAUI, so its components are tested
   without a device.
@@ -46,8 +52,8 @@ From the bottom up. Dependencies only point down this list, never up.
   fine here; MAUI isn't. BASS is fetched at build time and never committed.
 - **`Neradio.App`**, MAUI Blazor Hybrid for Android and Windows: the host. It registers every
   service (the composition root), and holds what needs MAUI or the platform's UI: the foreground
-  service, the media session, audio focus, Windows' media controls and network changes, each
-  behind an interface the core defines.
+  service, the media session, audio focus, Windows' media controls, network changes and the data
+  folder, each behind an interface the core defines.
 
 The tests mirror the layers: `Neradio.Core.Tests`, `Neradio.UI.Tests` and, on Windows,
 `Neradio.Engine.Bass.Tests`. See
