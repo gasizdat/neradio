@@ -17,7 +17,7 @@ public sealed class RenamedStationTests : ScreenContext
     public void RenamedStationPlaying()
     {
         var station = Known("SomaFM n5MD");
-        Library.Rename(station, "Glitch");
+        Library.Edit(station, "Glitch", null, null);
         Play(station);
 
         var now = Render<NowPlaying>();
@@ -36,7 +36,7 @@ public sealed class RenamedStationTests : ScreenContext
         var now = Render<NowPlaying>();
         var bar = Render<PlayerBar>();
 
-        Library.Rename(station, "Glitch");
+        Library.Edit(station, "Glitch", null, null);
 
         now.WaitForAssertion(() => Assert.Equal("Glitch", now.Find(".now-name").TextContent));
         bar.WaitForAssertion(() => Assert.Equal("Glitch", bar.Find(".now-mini-name span:last-child").TextContent));
@@ -46,7 +46,7 @@ public sealed class RenamedStationTests : ScreenContext
     public void RenamedStationOnNowPlaying()
     {
         var station = Known("SomaFM n5MD");
-        Library.Rename(station, "Glitch");
+        Library.Edit(station, "Glitch", null, null);
         Play(station);
 
         var now = Render<NowPlaying>();
@@ -59,7 +59,7 @@ public sealed class RenamedStationTests : ScreenContext
     public void StationWithTheUsersLogoOnlyHasNoOriginalName()
     {
         var station = Known("SomaFM n5MD");
-        Library.ShowInitials(station);
+        Library.Edit(station, "", Core.Stations.Station.InitialsTile, null);
         Play(station);
 
         var now = Render<NowPlaying>();
@@ -71,7 +71,7 @@ public sealed class RenamedStationTests : ScreenContext
     public void ResetRemovesTheOriginalName()
     {
         var station = Known("SomaFM n5MD");
-        Library.Rename(station, "Glitch");
+        Library.Edit(station, "Glitch", null, null);
         Play(station);
         var now = Render<NowPlaying>();
 

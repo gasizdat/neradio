@@ -17,6 +17,7 @@ public static class ServiceCollectionExtensions
             return new HttpClient(handler);
         });
         services.AddSingleton<Player>();
+        services.AddSingleton<Settings>();
         services.AddSingleton<StationLibrary>();
         services.AddSingleton<UserLibrary>();
         return services;

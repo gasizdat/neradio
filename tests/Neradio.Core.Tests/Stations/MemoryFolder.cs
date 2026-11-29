@@ -12,15 +12,31 @@ internal sealed class MemoryFolder : IUserDataFolder
     // The next write is cut off before the file is replaced.
     public bool FailNextWrite { get; set; }
 
+    // Each write to this file is cut off, as on a full disk.
+    public string? FailWritesTo { get; set; }
+
+    // Each delete throws, as for a file another app holds open.
+    public bool FailDeletes { get; set; }
+
+    // Each open of a file that's there throws it, as for one deleted or locked as it's opened.
+    public Exception? FailOpensWith { get; set; }
+
     public string Text(string name) => Encoding.UTF8.GetString(Files[name]);
 
     public void Put(string name, string text) => Files[name] = Encoding.UTF8.GetBytes(text);
 
-    public Stream? OpenRead(string name) => Files.TryGetValue(name, out var content) ? new MemoryStream(content) : null;
+    public Stream? OpenRead(string name)
+    {
+        if (!Files.TryGetValue(name, out var content))
+            return null;
+        if (FailOpensWith is { } failure)
+            throw failure;
+        return new MemoryStream(content);
+    }
 
     public void WriteAtomically(string name, byte[] content)
     {
-        if (FailNextWrite)
+        if (FailNextWrite || name == FailWritesTo)
         {
             FailNextWrite = false;
             throw new IOException("The write was cut off.");
@@ -29,7 +45,12 @@ internal sealed class MemoryFolder : IUserDataFolder
         Files[name] = content.ToArray();
     }
 
-    public void Delete(string name) => Files.Remove(name);
+    public void Delete(string name)
+    {
+        if (FailDeletes)
+            throw new IOException("The file is in use.");
+        Files.Remove(name);
+    }
 
     public void Rename(string name, string newName)
     {

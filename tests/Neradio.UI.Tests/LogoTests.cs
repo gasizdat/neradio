@@ -86,7 +86,7 @@ public sealed class LogoTests : ScreenContext
     {
         StationList = $$"""{"version": 1, "stations": [{"name": "Jazz Lounge", "streams": ["{{Stream}}"]}]}""";
         var station = Known("Jazz Lounge");
-        Library.Rename(station, "Night Owl");
+        Library.Edit(station, "Night Owl", null, null);
 
         var logo = Render<Logo>(parameters => parameters.Add(p => p.Station, station));
 
@@ -99,14 +99,14 @@ public sealed class LogoTests : ScreenContext
         StationList = ListWithALogo;
         var station = Known("Jazz Lounge");
         byte[] picture = [1, 2, 3];
-        Library.SetPicture(station, picture, "jpg");
+        Library.Edit(station, "", null, picture);
         Play(station);
 
         var bar = Render<PlayerBar>();
         var now = Render<Pages.NowPlaying>();
         var browse = Render<Pages.Browse>();
 
-        var expected = "data:image/jpeg;base64,AQID";
+        var expected = "data:image/png;base64,AQID";
         browse.WaitForElement(".row");
         Assert.Equal(expected, bar.Find(".logo img").GetAttribute("src"));
         Assert.Equal(expected, now.Find(".logo img").GetAttribute("src"));
@@ -118,7 +118,7 @@ public sealed class LogoTests : ScreenContext
     {
         StationList = ListWithALogo;
         var station = Known("Jazz Lounge");
-        Library.ShowInitials(station);
+        Library.Edit(station, "", Core.Stations.Station.InitialsTile, null);
 
         var logo = Render<Logo>(parameters => parameters.Add(p => p.Station, station));
 
@@ -131,7 +131,7 @@ public sealed class LogoTests : ScreenContext
     {
         StationList = ListWithALogo;
         var station = Known("Jazz Lounge");
-        Library.ShowInitials(station);
+        Library.Edit(station, "", Core.Stations.Station.InitialsTile, null);
         Library.ResetLogo(station);
 
         var logo = Render<Logo>(parameters => parameters.Add(p => p.Station, station));

@@ -71,7 +71,7 @@ public sealed class BrowseTests : ScreenContext
     public void RenamedStationInBrowse()
     {
         var bremen = Known("Radio Bremen");
-        Library.Rename(bremen, "Glitch");
+        Library.Edit(bremen, "Glitch", null, null);
 
         var browse = RenderBrowse();
 
@@ -83,7 +83,7 @@ public sealed class BrowseTests : ScreenContext
     public void RenamedStationsRow()
     {
         var bremen = Known("Radio Bremen");
-        Library.Rename(bremen, "Glitch");
+        Library.Edit(bremen, "Glitch", null, null);
 
         var browse = RenderBrowse();
 
@@ -96,7 +96,7 @@ public sealed class BrowseTests : ScreenContext
     public void StationWithTheUsersLogoOnly()
     {
         var bremen = Known("Radio Bremen");
-        Library.ShowInitials(bremen);
+        Library.Edit(bremen, "", Core.Stations.Station.InitialsTile, null);
 
         var browse = RenderBrowse();
 
@@ -115,8 +115,7 @@ public sealed class BrowseTests : ScreenContext
     public void ResetRemovesTheMark()
     {
         var station = Known("Radio Bremen");
-        Library.Rename(station, "Glitch");
-        Library.ShowInitials(station);
+        Library.Edit(station, "Glitch", Core.Stations.Station.InitialsTile, null);
         var browse = RenderBrowse();
 
         Library.ResetName(station);
@@ -132,7 +131,7 @@ public sealed class BrowseTests : ScreenContext
         var browse = RenderBrowse();
 
         var bremen = Known("Radio Bremen");
-        Library.Rename(bremen, "Glitch");
+        Library.Edit(bremen, "Glitch", null, null);
 
         browse.WaitForAssertion(() => Assert.Equal(["Jazz Lounge", "Glitch", "Plain Station"], Names(browse)));
     }
@@ -141,7 +140,7 @@ public sealed class BrowseTests : ScreenContext
     public void PlayButtonNamesTheUsersName()
     {
         var bremen = Known("Radio Bremen");
-        Library.Rename(bremen, "Glitch");
+        Library.Edit(bremen, "Glitch", null, null);
 
         var browse = RenderBrowse();
 
@@ -238,7 +237,7 @@ public sealed class BrowseTests : ScreenContext
     public void SearchByTheUsersName()
     {
         var bremen = Known("Radio Bremen");
-        Library.Rename(bremen, "Glitch");
+        Library.Edit(bremen, "Glitch", null, null);
         var browse = RenderBrowse();
 
         Search(browse, "glitch");
@@ -250,7 +249,7 @@ public sealed class BrowseTests : ScreenContext
     public void RenamedStationsListName()
     {
         var bremen = Known("Radio Bremen");
-        Library.Rename(bremen, "Glitch");
+        Library.Edit(bremen, "Glitch", null, null);
         var browse = RenderBrowse();
 
         Search(browse, "bremen");

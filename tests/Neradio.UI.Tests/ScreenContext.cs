@@ -3,6 +3,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Neradio.Core;
 using Neradio.Core.Playback;
 using Neradio.Core.Stations;
 using Neradio.Core.Tests.Playback;
@@ -20,8 +21,10 @@ public abstract class ScreenContext : BunitContext
     {
         Http = new FakeHttp(Time);
         var client = new HttpClient(Http);
-        Player = new Player(client, Time, Engine);
+        Settings = new Settings(Folder);
+        Player = new Player(client, Time, Engine, Settings);
         Services.AddSingleton(Player);
+        Services.AddSingleton(Settings);
         Services.AddSingleton<TimeProvider>(Time);
         Services.AddSingleton<IStationListFile>(_ => new ListFile(StationList));
         Services.AddSingleton<StationLibrary>();
@@ -38,6 +41,7 @@ public abstract class ScreenContext : BunitContext
 
     protected FakeTimeProvider Time { get; } = new();
     protected Player Player { get; }
+    protected Settings Settings { get; }
     protected UserLibrary Library => Services.GetRequiredService<UserLibrary>();
     private protected FakeEngine Engine { get; } = new();
     private protected FakeHttp Http { get; }
