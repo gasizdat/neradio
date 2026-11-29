@@ -3,7 +3,7 @@
 
 @{
     var active = PlayerStatus.IsActive(Player, Station);
-    var label = (active ? "Stop " : "Play ") + Station.Name;
+    var label = (active ? "Stop " : "Play ") + Station.DisplayName;
 }
 <button class="play-btn @(Big ? "play-btn--big" : null)" aria-label="@label" @onclick="() => PlayerStatus.Toggle(Player, Station)">
     <Icon Name="@(active ? "stop" : "play")" />

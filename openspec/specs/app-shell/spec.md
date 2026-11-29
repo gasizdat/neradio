@@ -102,7 +102,7 @@ Every screen SHALL show the player's current station, state, title and sleep tim
 - **THEN** Now playing and the player bar show the new title
 
 ### Requirement: Station logo
-Wherever a station's logo is shown, it SHALL be the logo from the station list. A tile with the station's initials SHALL replace a logo that's missing, that fails to load, or that is smaller than 48 px in width or height. The tile's color SHALL come from the station's ID, or its primary stream URL when it has no ID, so it's the same on every screen and after a restart.
+Wherever a station's logo is shown, it SHALL be the user's picture for the station when it has one, the initials tile when the user chose it, and otherwise the logo from the station list. A tile with the station's initials SHALL replace a logo that's missing, that fails to load, or that is smaller than 48 px in width or height. The tile's color SHALL come from the station's ID, or its primary stream URL when it has no ID, so it's the same on every screen and after a restart.
 
 #### Scenario: No logo
 - **WHEN** a station named `Jazz Lounge` has no logo
@@ -119,6 +119,10 @@ Wherever a station's logo is shown, it SHALL be the logo from the station list. 
 #### Scenario: Same color everywhere
 - **WHEN** a station without a logo is shown in Browse, in the player bar and in Now playing, and again after the app restarts
 - **THEN** its tile has the same color each time
+
+#### Scenario: The user's picture
+- **WHEN** the user gave a station a picture, and its list gives it a logo
+- **THEN** Browse, the player bar and Now playing show the user's picture
 
 ### Requirement: Screens recover after the renderer is killed
 On Android, when the system ends the screens' renderer while the app is in the background, the station SHALL keep playing. When the user brings the app back, its screens SHALL show the player's current station, state and title.

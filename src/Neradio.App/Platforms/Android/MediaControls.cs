@@ -26,6 +26,7 @@ internal sealed class MediaControls
     private readonly Context _context;
     private readonly Player _player;
     private readonly HttpClient _http;
+    private readonly UserLibrary _library;
     private readonly MediaSession _session;
     private readonly NotificationManager _notifications;
     private readonly PowerManager.WakeLock _wakeLock;
@@ -36,17 +37,19 @@ internal sealed class MediaControls
     private PlaybackService? _service;
     // StartForegroundService was called, and the service hasn't started yet.
     private bool _starting;
-    private Station? _logoStation;
+    // The logo is loaded again when the station or the user's logo for it changes.
+    private (Station Station, string? UserLogo)? _logoKey;
     private Bitmap? _logo;
     // What the notification shows. A StateChanged that changes none of it, such as a sleep timer, posts
     // nothing, so a notification the user swiped away doesn't come back.
-    private (Station Station, string? Title, bool Active, Bitmap? Logo)? _notified;
+    private (Station Station, string Name, string? Title, bool Active, Bitmap? Logo)? _notified;
 
-    public MediaControls(Player player, HttpClient http)
+    public MediaControls(Player player, HttpClient http, UserLibrary library)
     {
         _context = Android.App.Application.Context;
         _player = player;
         _http = http;
+        _library = library;
         _notifications = (NotificationManager)_context.GetSystemService(Context.NotificationService)!;
         var channel = new NotificationChannel(Channel, "Playback", NotificationImportance.Low);
         _notifications.CreateNotificationChannel(channel);
@@ -78,6 +81,8 @@ internal sealed class MediaControls
         _session.Active = true;
         // Also on every change to the shown title.
         player.StateChanged += Update;
+        // And on the user's names and logos, as on the playing station's.
+        library.Changed += Update;
     }
 
     public void Play()
@@ -118,11 +123,12 @@ internal sealed class MediaControls
             var station = _player.Station;
             if (station is null)
                 return;
-            if (station != _logoStation)
+            var logoKey = (station, station.UserLogo);
+            if (logoKey != _logoKey)
             {
-                _logoStation = station;
+                _logoKey = logoKey;
                 _logo = null;
-                _ = LoadLogoAsync(station);
+                _ = LoadLogoAsync(logoKey);
             }
 
             // Focus is kept through an interruption, or it wouldn't come back when the interruption
@@ -152,7 +158,7 @@ internal sealed class MediaControls
                 _service = null;
                 Leave(service);
             }
-            var notified = (station, _player.Title, active, _logo);
+            var notified = (station, station.DisplayName, _player.Title, active, _logo);
             if (!_starting && notified != _notified)
             {
                 _notified = notified;
@@ -198,8 +204,8 @@ internal sealed class MediaControls
     {
         var station = _player.Station!;
         var builder = new MediaMetadata.Builder()
-            .PutString(MediaMetadata.MetadataKeyTitle, _player.Title ?? station.Name)!
-            .PutString(MediaMetadata.MetadataKeyArtist, station.Name)!;
+            .PutString(MediaMetadata.MetadataKeyTitle, _player.Title ?? station.DisplayName)!
+            .PutString(MediaMetadata.MetadataKeyArtist, station.DisplayName)!;
         if (_logo is not null)
             builder.PutBitmap(MediaMetadata.MetadataKeyArt, _logo);
         return builder.Build()!;
@@ -237,7 +243,7 @@ internal sealed class MediaControls
             .SetShowActionsInCompactView(0);
         var builder = new Notification.Builder(_context, Channel)
             .SetSmallIcon(Android.Resource.Drawable.IcMediaPlay)!
-            .SetContentTitle(station.Name)!
+            .SetContentTitle(station.DisplayName)!
             .SetContentText(_player.Title)!
             .SetContentIntent(content)!
             .SetOngoing(active)!
@@ -260,13 +266,13 @@ internal sealed class MediaControls
     }
 
     // A station without a logo, or one that can't be loaded, shows without one.
-    private async Task LoadLogoAsync(Station station)
+    private async Task LoadLogoAsync((Station Station, string? UserLogo) key)
     {
-        if (station.Logo is not { } url)
-            return;
         try
         {
-            var bytes = await _http.GetByteArrayAsync(url).ConfigureAwait(false);
+            var bytes = await LogoBytesAsync(key.Station).ConfigureAwait(false);
+            if (bytes is null)
+                return;
             var decoded = await BitmapFactory.DecodeByteArrayAsync(bytes, 0, bytes.Length).ConfigureAwait(false);
             if (decoded is null)
                 return;
@@ -278,7 +284,7 @@ internal sealed class MediaControls
             var logo = Bitmap.CreateScaledBitmap(decoded, width, height, true);
             lock (_gate)
             {
-                if (station != _logoStation)
+                if (key != _logoKey)
                     return;
                 _logo = logo;
             }
@@ -287,6 +293,16 @@ internal sealed class MediaControls
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
         {
         }
+    }
+
+    // The user's picture, or the list's logo unless the user chose the initials tile.
+    private async Task<byte[]?> LogoBytesAsync(Station station)
+    {
+        if (station.UserPicture is { } picture)
+            return _library.ReadPicture(picture);
+        if (station.DisplayLogo is { } url)
+            return await _http.GetByteArrayAsync(url).ConfigureAwait(false);
+        return null;
     }
 
     private sealed class Callback(MediaControls controls) : MediaSession.Callback

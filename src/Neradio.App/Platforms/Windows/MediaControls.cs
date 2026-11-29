@@ -1,4 +1,6 @@
+using System.Runtime.InteropServices.WindowsRuntime;
 using Neradio.Core.Playback;
+using Neradio.Core.Stations;
 using Windows.Media;
 using Windows.Media.Playback;
 using Windows.Storage.Streams;
@@ -12,15 +14,18 @@ internal sealed class MediaControls
 {
     private readonly Lock _gate = new();
     private readonly Player _player;
+    private readonly UserLibrary _library;
     // Holds the controls: they go when it's collected.
     private readonly MediaPlayer _host;
     private readonly SystemMediaTransportControls _controls;
-    // Windows fetches the logo each time it's set, so it's set only when the station changes.
-    private Neradio.Core.Stations.Station? _shown;
+    // Windows fetches the logo each time it's set, so it's set only when the station or the user's
+    // logo for it changes.
+    private (Station Station, string? UserLogo)? _shown;
 
-    public MediaControls(Player player)
+    public MediaControls(Player player, UserLibrary library)
     {
         _player = player;
+        _library = library;
         _host = new MediaPlayer();
         _host.CommandManager.IsEnabled = false;
         _controls = _host.SystemMediaTransportControls;
@@ -30,6 +35,8 @@ internal sealed class MediaControls
         _controls.ButtonPressed += Pressed;
         // Also on every change to the shown title.
         player.StateChanged += Update;
+        // And on the user's names and logos, as on the playing station's.
+        library.Changed += Update;
     }
 
     // The play/pause key sends Pause while the controls show Playing, and Play otherwise.
@@ -56,15 +63,33 @@ internal sealed class MediaControls
             _controls.PlaybackStatus = Status(_player.State);
             var display = _controls.DisplayUpdater;
             display.Type = MediaPlaybackType.Music;
-            display.MusicProperties.Title = _player.Title ?? station.Name;
-            display.MusicProperties.Artist = station.Name;
-            if (station != _shown)
+            display.MusicProperties.Title = _player.Title ?? station.DisplayName;
+            display.MusicProperties.Artist = station.DisplayName;
+            var shown = (station, station.UserLogo);
+            if (shown != _shown)
             {
-                _shown = station;
-                display.Thumbnail = station.Logo is { } logo ? RandomAccessStreamReference.CreateFromUri(logo) : null;
+                _shown = shown;
+                display.Thumbnail = Thumbnail(station);
             }
             display.Update();
         }
+    }
+
+    private RandomAccessStreamReference? Thumbnail(Station station)
+    {
+        if (station.UserPicture is { } picture)
+        {
+            var bytes = _library.ReadPicture(picture);
+            if (bytes is null)
+                return null;
+            // Windows clones the stream before reading it, which a wrapped .NET stream can't do.
+            var stream = new InMemoryRandomAccessStream();
+            var buffer = bytes.AsBuffer();
+            stream.WriteAsync(buffer).AsTask().GetAwaiter().GetResult();
+            stream.Seek(0);
+            return RandomAccessStreamReference.CreateFromStream(stream);
+        }
+        return station.DisplayLogo is { } logo ? RandomAccessStreamReference.CreateFromUri(logo) : null;
     }
 
     // A station that connects shows as playing, so the key stops it.

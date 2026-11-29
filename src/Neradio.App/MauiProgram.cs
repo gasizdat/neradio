@@ -20,6 +20,7 @@ public static class MauiProgram
         builder.Services.AddNeradioCore();
         builder.Services.AddNeradioEngineBass();
         builder.Services.AddSingleton<IStationListFile, StationListFile>();
+        builder.Services.AddSingleton<IUserDataFolder, UserDataFolder>();
         builder.Services.AddNeradioUI();
 #if ANDROID || WINDOWS
         builder.Services.AddSingleton<MediaControls>();

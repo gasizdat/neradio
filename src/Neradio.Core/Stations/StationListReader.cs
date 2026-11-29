@@ -48,7 +48,7 @@ public static class StationListReader
         }
     }
 
-    private static Station? ReadEntry(JsonElement entry)
+    internal static Station? ReadEntry(JsonElement entry)
     {
         if (entry.ValueKind != JsonValueKind.Object)
             return null;
@@ -96,13 +96,13 @@ public static class StationListReader
     }
 
     // A missing property comes back as an Undefined element, which every reader below turns away.
-    private static JsonElement Property(JsonElement element, string name) =>
+    internal static JsonElement Property(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) ? value : default;
 
-    private static string? ReadString(JsonElement value) =>
+    internal static string? ReadString(JsonElement value) =>
         value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
-    private static IEnumerable<JsonElement> ReadArray(JsonElement value) =>
+    internal static IEnumerable<JsonElement> ReadArray(JsonElement value) =>
         value.ValueKind == JsonValueKind.Array ? value.EnumerateArray() : [];
 
     private static Uri? ReadHttpUrl(JsonElement value)

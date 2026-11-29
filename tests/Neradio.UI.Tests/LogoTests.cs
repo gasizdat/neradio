@@ -81,6 +81,67 @@ public sealed class LogoTests : ScreenContext
         Assert.Equal(expected, now.Find(".logo").GetAttribute("style"));
     }
 
+    [Fact]
+    public void InitialsOfTheUsersName()
+    {
+        StationList = $$"""{"version": 1, "stations": [{"name": "Jazz Lounge", "streams": ["{{Stream}}"]}]}""";
+        var station = Known("Jazz Lounge");
+        Library.Rename(station, "Night Owl");
+
+        var logo = Render<Logo>(parameters => parameters.Add(p => p.Station, station));
+
+        Assert.Equal("NO", logo.Find(".logo").TextContent.Trim());
+    }
+
+    [Fact]
+    public void TheUsersPicture()
+    {
+        StationList = ListWithALogo;
+        var station = Known("Jazz Lounge");
+        byte[] picture = [1, 2, 3];
+        Library.SetPicture(station, picture, "jpg");
+        Play(station);
+
+        var bar = Render<PlayerBar>();
+        var now = Render<Pages.NowPlaying>();
+        var browse = Render<Pages.Browse>();
+
+        var expected = "data:image/jpeg;base64,AQID";
+        browse.WaitForElement(".row");
+        Assert.Equal(expected, bar.Find(".logo img").GetAttribute("src"));
+        Assert.Equal(expected, now.Find(".logo img").GetAttribute("src"));
+        Assert.Equal(expected, browse.Find(".row .logo img").GetAttribute("src"));
+    }
+
+    [Fact]
+    public void InitialsTileInPlaceOfTheListsLogo()
+    {
+        StationList = ListWithALogo;
+        var station = Known("Jazz Lounge");
+        Library.ShowInitials(station);
+
+        var logo = Render<Logo>(parameters => parameters.Add(p => p.Station, station));
+
+        Assert.Empty(logo.FindAll("img"));
+        Assert.Equal("JL", logo.Find(".logo").TextContent.Trim());
+    }
+
+    [Fact]
+    public void ListsLogoAgainAfterAReset()
+    {
+        StationList = ListWithALogo;
+        var station = Known("Jazz Lounge");
+        Library.ShowInitials(station);
+        Library.ResetLogo(station);
+
+        var logo = Render<Logo>(parameters => parameters.Add(p => p.Station, station));
+
+        Assert.Equal("https://a.example/logo.png", logo.Find("img").GetAttribute("src"));
+    }
+
+    private static string ListWithALogo =>
+        $$"""{"version": 1, "stations": [{"name": "Jazz Lounge", "streams": ["{{Stream}}"], "logo": "https://a.example/logo.png"}]}""";
+
     // Only the station list reader gives a station its ID.
     private static Station WithId(string id)
     {

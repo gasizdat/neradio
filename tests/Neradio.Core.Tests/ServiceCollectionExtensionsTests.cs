@@ -19,6 +19,8 @@ public sealed class ServiceCollectionExtensionsTests
         services.AddSingleton<IAudioEngine, FakeEngine>();
         // And the starter list's file.
         services.AddSingleton<IStationListFile>(new ListFile("""{"version": 1, "stations": []}"""));
+        // And its data folder.
+        services.AddSingleton<IUserDataFolder>(new MemoryFolder());
         _provider = services.BuildServiceProvider();
     }
 
@@ -53,6 +55,15 @@ public sealed class ServiceCollectionExtensionsTests
     {
         var first = _provider.GetRequiredService<StationLibrary>();
         var second = _provider.GetRequiredService<StationLibrary>();
+
+        Assert.Same(first, second);
+    }
+
+    [Fact]
+    public void OneUserLibraryForTheWholeApp()
+    {
+        var first = _provider.GetRequiredService<UserLibrary>();
+        var second = _provider.GetRequiredService<UserLibrary>();
 
         Assert.Same(first, second);
     }

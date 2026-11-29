@@ -10,7 +10,13 @@
         <div class="now">
             <div class="now-art"><Logo Station="station" /></div>
             <div class="now-info">
-                <div class="now-name">@station.Name</div>
+                <div>
+                    <div class="now-name">@station.DisplayName</div>
+                    @if (station.UserName is not null)
+                    {
+                        <div class="hint">Original name: @station.Name</div>
+                    }
+                </div>
                 <div class="now-title"><span class="lamp" data-status="@PlayerStatus.Lamp(state)"></span> @PlayerStatus.Line(state, Player.Title)</div>
                 @if (state == PlayerState.Stopped)
                 {
