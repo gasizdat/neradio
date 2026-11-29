@@ -28,12 +28,12 @@ public sealed class StationPageTests : ScreenContext
     {
         var page = RenderPage("SomaFM n5MD");
 
-        Assert.Single(page.FindAll(".station-head .logo"));
-        Assert.Equal("SomaFM n5MD", page.Find(".station-head h1").TextContent);
-        Assert.Equal("electronic, ambient · US", page.Find(".station-head .row-meta").TextContent);
-        Assert.Equal("Play SomaFM n5MD", page.Find(".station-head .play-btn").GetAttribute("aria-label"));
-        Assert.Single(page.FindAll(".station-head .star"));
-        Assert.Contains("Name and logo", page.Find(".station-head .inline .btn").TextContent);
+        Assert.Single(page.FindAll(".now-art .logo"));
+        Assert.Equal("SomaFM n5MD", page.Find(".now-name").TextContent);
+        Assert.Equal("Play SomaFM n5MD", page.Find(".now-controls .play-btn--big").GetAttribute("aria-label"));
+        Assert.Single(page.FindAll(".now-controls .star"));
+        Assert.Single(page.FindAll(".now-controls [aria-label='Sleep timer']"));
+        Assert.Contains("Name and logo", page.Find(".now-controls .btn").TextContent);
         var terms = page.FindAll(".facts dt").Select(term => term.TextContent);
         var values = page.FindAll(".facts dd").Select(value => value.TextContent);
         Assert.Equal(["Genre", "Country", "Language", "Bitrate"], terms);
@@ -45,8 +45,7 @@ public sealed class StationPageTests : ScreenContext
     {
         var page = RenderPage("Plain Station");
 
-        Assert.Equal("Plain Station", page.Find(".station-head h1").TextContent);
-        Assert.Empty(page.FindAll(".station-head .row-meta"));
+        Assert.Equal("Plain Station", page.Find(".now-name").TextContent);
         Assert.Empty(page.FindAll(".facts"));
     }
 
@@ -56,11 +55,51 @@ public sealed class StationPageTests : ScreenContext
         Serve(Plain);
         var page = RenderPage("Plain Station");
 
-        page.Find(".station-head .play-btn").Click();
+        page.Find(".now-controls .play-btn").Click();
 
         Assert.Equal(PlayerState.Connecting, Player.State);
         Assert.Equal("Plain Station", Player.Station!.Name);
-        page.WaitForAssertion(() => Assert.Equal("Stop Plain Station", page.Find(".station-head .play-btn").GetAttribute("aria-label")));
+        page.WaitForAssertion(() => Assert.Equal("Stop Plain Station", page.Find(".now-controls .play-btn").GetAttribute("aria-label")));
+    }
+
+    [Fact]
+    public void PageOfAStationThatIsntPlaying()
+    {
+        var somafm = Known("SomaFM n5MD");
+        Play(somafm);
+        SendTitle(somafm, "Song A");
+        Serve(Plain);
+        var page = RenderPage("Plain Station");
+
+        Assert.Empty(page.FindAll(".now-title"));
+        Assert.DoesNotContain("Song A", page.Markup);
+        page.Find(".now-controls .play-btn").Click();
+        Assert.Equal("Plain Station", Player.Station!.Name);
+    }
+
+    [Fact]
+    public void PageOfThePlayingStation()
+    {
+        var somafm = Known("SomaFM n5MD");
+        Play(somafm);
+        SendTitle(somafm, "Song A");
+
+        var page = RenderPage("SomaFM n5MD");
+
+        Assert.Equal("playing", page.Find(".now-title .lamp").GetAttribute("data-status"));
+        Assert.Equal("Song A", page.Find(".now-title").TextContent.Trim());
+    }
+
+    // The page of a stopped station that isn't the selected one doesn't say to press play.
+    [Fact]
+    public void NoPressPlayHintOnAnotherStationsPage()
+    {
+        Play(Known("SomaFM n5MD"));
+        Player.Stop(StopKind.User);
+
+        var page = RenderPage("Plain Station");
+
+        Assert.DoesNotContain("Press play", page.Markup);
     }
 
     [Fact]
@@ -81,7 +120,7 @@ public sealed class StationPageTests : ScreenContext
 
         Assert.Empty(page.FindAll("button"));
         load.SetResult();
-        page.WaitForAssertion(() => Assert.Equal("Plain Station", page.Find(".station-head h1").TextContent));
+        page.WaitForAssertion(() => Assert.Equal("Plain Station", page.Find(".now-name").TextContent));
         Assert.NotEmpty(page.FindAll("button"));
     }
 
@@ -94,7 +133,7 @@ public sealed class StationPageTests : ScreenContext
 
         var page = RenderPage("SomaFM n5MD");
 
-        Assert.Equal("Glitch", page.Find(".station-head h1").TextContent);
+        Assert.Equal("Glitch", page.Find(".now-name").TextContent);
         var note = page.Find(".original");
         Assert.Equal("Renamed", note.QuerySelector(".tag")!.TextContent);
         Assert.Contains("Original name: SomaFM n5MD", note.TextContent);
@@ -121,7 +160,7 @@ public sealed class StationPageTests : ScreenContext
 
         Note(page, "Renamed").QuerySelector("button")!.Click();
 
-        page.WaitForAssertion(() => Assert.Equal("SomaFM n5MD", page.Find(".station-head h1").TextContent));
+        page.WaitForAssertion(() => Assert.Equal("SomaFM n5MD", page.Find(".now-name").TextContent));
         Assert.Equal(["Your logo"], Notes(page));
         Assert.NotNull(station.UserPicture);
     }
@@ -135,7 +174,7 @@ public sealed class StationPageTests : ScreenContext
 
         Note(page, "Your logo").QuerySelector("button")!.Click();
 
-        page.WaitForAssertion(() => Assert.Equal("https://a.example/logo.png", page.Find(".station-head .logo img").GetAttribute("src")));
+        page.WaitForAssertion(() => Assert.Equal("https://a.example/logo.png", page.Find(".now-art .logo img").GetAttribute("src")));
         Assert.Empty(Notes(page));
     }
 
@@ -164,7 +203,7 @@ public sealed class StationPageTests : ScreenContext
 
         page.WaitForAssertion(() => Assert.Empty(Notes(page)));
         browse.WaitForAssertion(() => Assert.Empty(browse.FindAll(".row .tag")));
-        now.WaitForAssertion(() => Assert.DoesNotContain("Original name", now.Markup));
+        now.WaitForAssertion(() => Assert.Empty(now.FindAll(".original")));
     }
 
     // Groups on the station page
@@ -321,7 +360,7 @@ public sealed class StationPageTests : ScreenContext
 
         Assert.Equal("Glitch", station.DisplayName);
         page.WaitForAssertion(() => Assert.Empty(page.FindAll(".sheet")));
-        Assert.Equal("Glitch", page.Find(".station-head h1").TextContent);
+        Assert.Equal("Glitch", page.Find(".now-name").TextContent);
     }
 
     [Fact]
@@ -366,7 +405,7 @@ public sealed class StationPageTests : ScreenContext
         Assert.Empty(Folder.List("logos"));
         SheetButton(page, "Save").Click();
         Assert.Equal(PictureBytes, Library.ReadPicture(station.UserPicture!));
-        page.WaitForAssertion(() => Assert.Equal("data:image/png;base64,AQID", page.Find(".station-head .logo img").GetAttribute("src")));
+        page.WaitForAssertion(() => Assert.Equal("data:image/png;base64,AQID", page.Find(".now-art .logo img").GetAttribute("src")));
     }
 
     [Fact]
@@ -381,7 +420,7 @@ public sealed class StationPageTests : ScreenContext
         SheetButton(page, "Save").Click();
 
         Assert.Equal(Core.Stations.Station.InitialsTile, station.UserLogo);
-        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".station-head .logo img")));
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".now-art .logo img")));
     }
 
     [Fact]
@@ -496,12 +535,12 @@ public sealed class StationPageTests : ScreenContext
     {
         var index = IndexOf(name);
         var page = Render<StationPage>(parameters => parameters.Add(p => p.Index, index));
-        page.WaitForElement(".station-head");
+        page.WaitForElement(".now");
         return page;
     }
 
     private static void OpenTheSheet(IRenderedComponent<StationPage> page) =>
-        page.FindAll(".station-head .btn").Single(button => button.TextContent.Contains("Name and logo")).Click();
+        page.FindAll(".now-controls .btn").Single(button => button.TextContent.Contains("Name and logo")).Click();
 
     private static AngleSharp.Dom.IElement SheetButton(IRenderedComponent<StationPage> page, string text) =>
         page.FindAll(".sheet button").Single(button => button.TextContent.Trim() == text);

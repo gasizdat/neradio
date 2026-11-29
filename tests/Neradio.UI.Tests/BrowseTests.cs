@@ -90,7 +90,7 @@ public sealed class BrowseTests : ScreenContext
 
         NavigateTo(link.GetAttribute("href")!);
 
-        app.WaitForAssertion(() => Assert.Equal("Jazz Lounge", app.Find(".station-head h1").TextContent));
+        app.WaitForAssertion(() => Assert.Equal("Jazz Lounge", app.Find(".now-name").TextContent));
     }
 
     [Fact]

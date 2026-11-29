@@ -93,28 +93,29 @@ public sealed class NowPlayingTests : ScreenContext
         now.WaitForAssertion(() => Assert.Equal("Favorites", now.Find(".chip--member").FirstChild!.TextContent));
     }
 
-    // Opening a station's page
     [Fact]
-    public void FromNowPlaying()
+    public void NameAndLogoOnNowPlaying()
+    {
+        StationList = ListedStation;
+        Play(Known("Jazz Lounge"));
+        var now = Render<NowPlaying>();
+
+        now.FindAll(".now-controls .btn").Single(button => button.TextContent.Contains("Name and logo")).Click();
+
+        Assert.Equal("Jazz Lounge", now.Find(".sheet #station-name").GetAttribute("placeholder"));
+    }
+
+    // Now playing is the station's page, so it has no link to it.
+    [Fact]
+    public void NoLinkToTheStationPage()
     {
         StationList = ListedStation;
         Play(Known("Jazz Lounge"));
 
         var now = Render<NowPlaying>();
 
-        var link = now.FindAll("a.btn").Single(button => button.TextContent.Contains("Station page"));
-        Assert.Equal(Routes.OfStation(IndexOf("Jazz Lounge")), link.GetAttribute("href"));
-    }
-
-    // A hand check's station is in no list.
-    [Fact]
-    public void NoStationPageForAStationFromNoList()
-    {
-        Play(Station("Hand check", Stream));
-
-        var now = Render<NowPlaying>();
-
         Assert.DoesNotContain("Station page", now.Markup);
+        Assert.Empty(now.FindAll(".page-head"));
     }
 
     // Now playing's status

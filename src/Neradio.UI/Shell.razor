@@ -7,6 +7,7 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject UserLibrary Library
+@inject Player Player
 @inject Messages Messages
 
 @{
@@ -92,10 +93,11 @@
 
     private static string? Current(bool isCurrent) => isCurrent ? "page" : null;
 
-    // A station's or a group's own name on its page, once the library has loaded.
+    // A station's or a group's own name on its page, once the library has loaded. Now playing's
+    // station can't change while it's shown on the phone, which has no list there.
     private string Title(string screen, string? key) => screen switch
     {
-        "now" => "Now playing",
+        "now" => Player.Station?.DisplayName ?? "Now playing",
         "groups" => "Groups",
         "settings" => "Settings",
         "station" => StationAt(key)?.DisplayName ?? "Station",

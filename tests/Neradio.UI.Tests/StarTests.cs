@@ -55,7 +55,7 @@ public sealed class StarTests : ScreenContext
         Assert.Empty(favorites.Stations);
         now.WaitForAssertion(() => Assert.Equal("false", now.Find(".star").GetAttribute("aria-pressed")));
         browse.WaitForAssertion(() => Assert.Equal("false", browse.Find(".row:nth-child(2) .star").GetAttribute("aria-pressed")));
-        page.WaitForAssertion(() => Assert.Equal("false", page.Find(".station-head .star").GetAttribute("aria-pressed")));
+        page.WaitForAssertion(() => Assert.Equal("false", page.Find(".now-controls .star").GetAttribute("aria-pressed")));
         bar.WaitForAssertion(() => Assert.Equal("false", bar.Find(".star").GetAttribute("aria-pressed")));
         Assert.Equal("Add to Favorites", bar.Find(".star").GetAttribute("aria-label"));
     }

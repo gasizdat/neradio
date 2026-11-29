@@ -1,0 +1,83 @@
+@* A station's page, which Now playing shows for the selected station. Only on screens that have
+   waited for the library to load. *@
+@inherits PlayerView
+@inject Messages Messages
+
+@{
+    var facts = StationLook.Facts(Station);
+}
+<div class="now">
+    <div class="now-art"><Logo Station="Station" /></div>
+    <div class="now-info">
+        <div>
+            <h1 class="now-name">@Station.DisplayName</h1>
+            @if (Station.UserName is not null)
+            {
+                <div class="original">
+                    <span class="tag tag--accent">Renamed</span>
+                    <span>Original name: @Station.Name</span>
+                    <button class="btn btn--quiet" @onclick="ResetName"><Icon Name="reset" />Reset name</button>
+                </div>
+            }
+            @if (Station.UserLogo is not null)
+            {
+                <div class="original">
+                    <span class="tag tag--accent">Your logo</span>
+                    <button class="btn btn--quiet" @onclick="ResetLogo"><Icon Name="reset" />Reset logo</button>
+                </div>
+            }
+        </div>
+        @* Another station's page would otherwise show the selected one's title. *@
+        @if (Station == Player.Station)
+        {
+            var state = Player.State;
+            <div class="now-title"><span class="lamp" data-status="@PlayerStatus.Lamp(state)"></span> @PlayerStatus.Line(state, Player.Title)</div>
+            @if (state == PlayerState.Stopped)
+            {
+                <div class="now-title hint">Press play to tune in to the live broadcast.</div>
+            }
+        }
+        <div class="now-controls">
+            <Star Station="Station" />
+            <PlayButton Station="Station" Big="true" />
+            <SleepTimer />
+            <button class="btn" @onclick="Open"><Icon Name="edit" />Name and logo</button>
+        </div>
+        <div class="section">
+            <h2>In your groups</h2>
+            <GroupChips Station="Station" />
+        </div>
+        @if (facts.Length > 0)
+        {
+            <div class="section">
+                <h2>About</h2>
+                <dl class="facts">
+                    @foreach (var (term, value) in facts)
+                    {
+                        <dt>@term</dt>
+                        <dd>@value</dd>
+                    }
+                </dl>
+            </div>
+        }
+    </div>
+</div>
+@if (_isEditing)
+{
+    <StationSheet Station="Station" Close="Close" />
+}
+
+@code {
+    private bool _isEditing;
+
+    [Parameter, EditorRequired]
+    public Station Station { get; set; } = null!;
+
+    private void ResetName() => Messages.Save(() => Library.ResetName(Station));
+
+    private void ResetLogo() => Messages.Save(() => Library.ResetLogo(Station));
+
+    private void Open() => _isEditing = true;
+
+    private void Close() => _isEditing = false;
+}

@@ -452,7 +452,7 @@ p { margin: 0; }
 .player-side .readout { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .timer-chip { font-family: var(--font-readout); font-variant-numeric: tabular-nums; }
 
-/* ---------- Now playing ---------- */
+/* ---------- Now playing and the station page ---------- */
 
 .now { display: grid; gap: 24px; }
 .now .logo { --size: 200px; }
@@ -461,16 +461,15 @@ p { margin: 0; }
 .now-name { font-size: var(--step-3); font-weight: 700; overflow-wrap: anywhere; }
 .now-title { font-size: var(--step-1); font-weight: 550; }
 .now-status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 600; font-size: var(--step--1); }
-.now-controls { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.now-controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 16px; }
+.original { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: var(--step--1); }
 
-/* ---------- Station page and a group's page ---------- */
+/* ---------- A group's page ---------- */
 
 .station-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; }
-.station-head .logo { --size: 88px; }
 .station-head.group-head .logo { --size: 72px; }
 .station-head-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .station-head h1 { overflow-wrap: anywhere; }
-.original { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: var(--step--1); }
 
 /* ---------- Groups ---------- */
 
@@ -581,7 +580,6 @@ p { margin: 0; }
   .now .logo { --size: 280px; }
   .now-art { align-items: stretch; }
   .now-controls { justify-content: flex-start; }
-  .station-head .logo { --size: 112px; }
   .toast { bottom: 96px; }
   .sheet-layer { place-items: center; }
   .sheet { width: min(480px, calc(100% - 32px)); border-radius: 18px; padding: 24px; }

@@ -52,7 +52,9 @@ public sealed class RenamedStationTests : ScreenContext
         var now = Render<NowPlaying>();
 
         Assert.Equal("Glitch", now.Find(".now-name").TextContent);
-        Assert.Equal("Original name: SomaFM n5MD", now.Find(".now-name + .hint").TextContent);
+        var note = now.Find(".now-name + .original");
+        Assert.Equal("Renamed", note.QuerySelector(".tag")!.TextContent);
+        Assert.Contains("Original name: SomaFM n5MD", note.TextContent);
     }
 
     [Fact]

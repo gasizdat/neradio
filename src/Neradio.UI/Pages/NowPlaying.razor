@@ -3,73 +3,29 @@
 @inject IJSRuntime JS
 
 <div class="page">
-    <div class="page-head"><h1>Now playing</h1></div>
     @if (Player.Station is { } station)
     {
-        var state = Player.State;
-        <div class="now">
-            <div class="now-art"><Logo Station="station" /></div>
-            <div class="now-info">
-                <div>
-                    <div class="now-name">@station.DisplayName</div>
-                    @if (station.UserName is not null)
-                    {
-                        <div class="hint">Original name: @station.Name</div>
-                    }
-                </div>
-                <div class="now-title"><span class="lamp" data-status="@PlayerStatus.Lamp(state)"></span> @PlayerStatus.Line(state, Player.Title)</div>
-                @if (state == PlayerState.Stopped)
-                {
-                    <div class="now-title hint">Press play to tune in to the live broadcast.</div>
-                }
-                <div class="now-controls">
-                    <Star Station="station" />
-                    <PlayButton Station="station" Big="true" />
-                    <SleepTimer />
-                </div>
-                @* Nothing that changes the library until it has loaded. *@
-                @if (_stations is not null)
-                {
-                    <div class="section">
-                        <h2>In your groups</h2>
-                        <GroupChips Station="station" />
-                    </div>
-                }
-                @{
-                    var facts = StationLook.Facts(station);
-                    // None for a station from no list, such as a hand check's (DebugPlayback).
-                    var index = _stations is null ? -1 : Array.IndexOf(_stations, station);
-                }
-                @if (facts.Length > 0)
-                {
-                    <div class="section">
-                        <h2>About</h2>
-                        <dl class="facts">
-                            @foreach (var (term, value) in facts)
-                            {
-                                <dt>@term</dt>
-                                <dd>@value</dd>
-                            }
-                        </dl>
-                    </div>
-                }
-                @if (index >= 0)
-                {
-                    <div class="inline"><a class="btn btn--quiet" href="@Routes.OfStation(index)">Station page<Icon Name="next" /></a></div>
-                }
-            </div>
-        </div>
+        @* Nothing that changes the library until it has loaded. *@
+        @if (_isLoaded)
+        {
+            <StationView Station="station" />
+        }
     }
     else
     {
+        <div class="page-head"><h1>Now playing</h1></div>
         <p class="hint">Nothing is playing yet.</p>
     }
 </div>
 
 @code {
-    private Station[]? _stations;
+    private bool _isLoaded;
 
-    protected override async Task OnInitializedAsync() => _stations = await Library.GetStationsAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        await Library.GetStationsAsync();
+        _isLoaded = true;
+    }
 
     // The scroll area is Browse's too, and may still be scrolled down from it.
     protected override async Task OnAfterRenderAsync(bool firstRender)

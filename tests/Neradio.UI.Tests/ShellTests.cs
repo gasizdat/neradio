@@ -47,6 +47,17 @@ public sealed class ShellTests : ScreenContext
         Assert.Single(app.FindAll(".player .player-inner"));
     }
 
+    [Fact]
+    public void StationsNameAsTheHeading()
+    {
+        Play(Known("Jazz Lounge"));
+
+        var app = RenderApp("now");
+
+        app.WaitForAssertion(() => Assert.Equal("Jazz Lounge", app.Find(".page h1").TextContent));
+        Assert.Equal("page", Screens(app)[1].GetAttribute("aria-current"));
+    }
+
     // Without the wait for the library, the side bar would show no group until another screen opened.
     [Fact]
     public void GroupsInTheSideBar()
@@ -83,7 +94,7 @@ public sealed class ShellTests : ScreenContext
         var app = RenderApp(groupPage);
         var row = app.WaitForElement(".row-link");
         NavigateTo(row.GetAttribute("href")!);
-        app.WaitForAssertion(() => Assert.Equal("Jazz Lounge", app.Find(".station-head h1").TextContent));
+        app.WaitForAssertion(() => Assert.Equal("Jazz Lounge", app.Find(".now-name").TextContent));
 
         app.Find(".page .back").Click();
         // history.back is the WebView's: here it only runs as an interop call.
@@ -118,7 +129,7 @@ public sealed class ShellTests : ScreenContext
 
         // The CSS hides the mini-player on Now playing in the phone layout.
         app.WaitForAssertion(() => Assert.Equal("now", app.Find(".app").GetAttribute("data-route")));
-        Assert.Equal("Now playing", app.Find(".topbar h1").TextContent);
+        Assert.Equal("Jazz Lounge", app.Find(".topbar h1").TextContent);
         Assert.Single(app.FindAll(".topbar button[aria-label='Back']"));
     }
 
@@ -180,14 +191,34 @@ public sealed class ShellTests : ScreenContext
     }
 
     [Fact]
-    public void NowPlayingKeepsItsTitle()
+    public void NowPlayingsTitle()
     {
         Play(Known("Jazz Lounge"));
 
         var app = RenderApp("now");
 
-        app.WaitForAssertion(() => Assert.Equal("Jazz Lounge", app.Find(".now-name").TextContent));
+        app.WaitForAssertion(() => Assert.Equal("Jazz Lounge", app.Find(".topbar h1").TextContent));
+        Assert.Single(app.FindAll(".topbar button[aria-label='Back']"));
+    }
+
+    [Fact]
+    public void NowPlayingBeforeAnyStation()
+    {
+        var app = RenderApp("now");
+
         Assert.Equal("Now playing", app.Find(".topbar h1").TextContent);
+    }
+
+    [Fact]
+    public void RenamedWhileNowPlayingIsShown()
+    {
+        var jazz = Known("Jazz Lounge");
+        Play(jazz);
+        var app = RenderApp("now");
+
+        Library.Edit(jazz, "Smooth", null, null);
+
+        app.WaitForAssertion(() => Assert.Equal("Smooth", app.Find(".topbar h1").TextContent));
     }
 
     [Fact]
