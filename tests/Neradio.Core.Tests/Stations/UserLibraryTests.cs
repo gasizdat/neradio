@@ -407,6 +407,24 @@ public sealed class UserLibraryTests
         Assert.Equal("Morning ambient", a2.DisplayName);
     }
 
+    // As by a second press of Delete group, before its sheet goes.
+    [Fact]
+    public async Task DeletedTwice()
+    {
+        var library = await StartAsync();
+        var night = library.CreateGroup("Night drive")!;
+        library.Delete(night);
+        var writes = _folder.Writes;
+        var changes = 0;
+        library.Changed += () => changes++;
+
+        library.Delete(night);
+
+        Assert.Equal(["Favorites"], library.Groups.Select(group => group.Name));
+        Assert.Equal(writes, _folder.Writes);
+        Assert.Equal(0, changes);
+    }
+
     [Fact]
     public async Task AddToAGroup()
     {

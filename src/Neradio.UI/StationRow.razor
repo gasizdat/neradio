@@ -3,9 +3,10 @@
 
 @{
     var details = StationLook.Details(Station);
+    var stationPage = Index >= 0 ? Routes.OfStation(Index) : null;
 }
 <div class="row" data-playing="@(PlayerStatus.IsActive(Player, Station) ? "true" : "false")">
-    <a class="row-link" href="@Routes.OfStation(Index)">
+    <a class="row-link" href="@stationPage">
         <Logo Station="Station" />
         <span class="row-main">
             <span class="row-title">
@@ -28,7 +29,8 @@
     [Parameter, EditorRequired]
     public Station Station { get; set; } = null!;
 
-    // In UserLibrary.GetStationsAsync's whole list.
+    // In UserLibrary.GetStationsAsync's whole list, or -1, with no link, for a station that joined it
+    // since the screen read it, such as a hand check's (DebugPlayback).
     [Parameter, EditorRequired]
     public int Index { get; set; }
 

@@ -111,14 +111,14 @@ Settings are a single switch now, so keeping a damaged file aside, as `library.j
 
 ### Picking a picture
 
-`IPicturePicker` in `Neradio.UI` has one method, `PickAsync()`. It returns PNG bytes, or null when the user cancels, and throws `InvalidDataException` for a file it can't decode. `Neradio.App` implements it:
+`IPicturePicker` in `Neradio.UI` has one method, `PickAsync()`. It returns PNG bytes, or null when the user cancels, and throws `InvalidDataException` for a file it can't read, such as a cloud photo while offline, or can't decode. `Neradio.App` implements it:
 - **Both platforms:** MAUI's `MediaPicker` picks a photo. On Android it's the system photo picker, which needs no storage permission.
 - **Windows:** `Windows.Graphics.Imaging` decodes the picture. `BitmapTransform` scales before it applies the EXIF orientation, so its `ScaledWidth` and `ScaledHeight` are the helper's result for the stored frame's `PixelWidth` and `PixelHeight`, not the oriented size. `GetPixelDataAsync` with `ExifOrientationMode.RespectExifOrientation` then turns the scaled frame upright, and `BitmapEncoder` encodes PNG.
-- **Android:** `BitmapFactory` first reads only the bounds (`InJustDecodeBounds`). It then decodes with the largest power-of-two `InSampleSize` that keeps the longer side at 512 px or more. A 48-megapixel photo then takes tens of megabytes to decode, not hundreds, which would run a phone out of memory. `Bitmap.CreateScaledBitmap` scales the decoded frame to the helper's size, a `Matrix` turns it by `ExifInterface`'s rotation, and `Bitmap.Compress` encodes PNG.
+- **Android:** `BitmapFactory` first reads only the bounds (`InJustDecodeBounds`). It then decodes with the largest power-of-two `InSampleSize` that keeps the longer side at the helper's size or more. A 48-megapixel photo then takes tens of megabytes to decode, not hundreds, which would run a phone out of memory. `Bitmap.CreateScaledBitmap` scales the decoded frame to the helper's size, a `Matrix` turns it, and mirrors it where needed, by `ExifInterface`'s orientation, as Windows does for all eight orientations, and `Bitmap.Compress` encodes PNG.
 
 On both platforms the size is worked out on the stored frame, before the turn. A turn by 90° swaps the sides, and the longer one is still at most 512 px.
 
-The longer side is scaled to at most 512 px and never up. That matches the Android media controls' `LogoSize`, so the notification shows the picture as stored. The target size comes from a pure helper in `Neradio.UI`, shared by both platforms and unit-tested, as `Neradio.App` has no tests. It rounds each side to the nearest pixel, and to at least 1 px.
+The longer side is scaled to at most 512 px and never up. That matches the Android media controls' `LogoSize`, so the notification shows the picture as stored. A logo under 48 px on a side shows as the initials tile, so a picture with 48 px or more on its shorter side keeps 48 px there, and its longer side then stays over 512 px: 1600 by 120 px gives 640 by 48. The media controls scale such a picture to their 512 px themselves. The target size comes from a pure helper in `Neradio.UI`, shared by both platforms and unit-tested, as `Neradio.App` has no tests. It rounds each side to the nearest pixel, and to at least 1 px.
 
 PNG keeps a logo's transparency. A 512 px photo is a few hundred kilobytes as PNG, and a user has a few such pictures at most.
 

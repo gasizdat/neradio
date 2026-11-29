@@ -300,17 +300,16 @@ internal sealed class MediaControls
 
     // The session's metadata crosses to the system in one binder call, which a large bitmap
     // overflows. Null for no picture, or one that doesn't decode.
-    private static Bitmap? Scaled(byte[]? picture)
+    private static Bitmap? Scaled(byte[]? picture) => picture is null ? null : PicturePicker.Decode(picture, LogoSized);
+
+    // CreateScaledBitmap throws for a side of 0 px.
+    private static (int Width, int Height) LogoSized(int width, int height)
     {
-        if (picture is null)
-            return null;
-        var decoded = BitmapFactory.DecodeByteArray(picture, 0, picture.Length);
-        if (decoded is null)
-            return null;
-        var scale = Math.Min(1f, (float)LogoSize / Math.Max(decoded.Width, decoded.Height));
-        var width = (int)(decoded.Width * scale);
-        var height = (int)(decoded.Height * scale);
-        return Bitmap.CreateScaledBitmap(decoded, width, height, true);
+        var longer = Math.Max(width, height);
+        var scale = Math.Min(1f, (float)LogoSize / longer);
+        var scaledWidth = (int)(width * scale);
+        var scaledHeight = (int)(height * scale);
+        return (Math.Max(1, scaledWidth), Math.Max(1, scaledHeight));
     }
 
     private sealed class Callback(MediaControls controls) : MediaSession.Callback

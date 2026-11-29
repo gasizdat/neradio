@@ -16,7 +16,13 @@ public static partial class StationLook
         return Hue(key);
     }
 
-    public static int Hue(Group group) => group.Id is { } id ? Hue(id.ToString("D")) : FavoritesHue;
+    public static int Hue(Group group)
+    {
+        if (group.Id is not { } id)
+            return FavoritesHue;
+        var key = id.ToString("D");
+        return Hue(key);
+    }
 
     // The first letters of the first two words, skipping words such as FM or Radio when others remain,
     // and words that don't start with a letter or digit, such as an emoji, half of which would show.

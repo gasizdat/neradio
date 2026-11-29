@@ -57,12 +57,26 @@
 @code {
     private Station[]? _stations;
     private bool _isEditing;
+    private string? _shownKey;
 
     // "favorites" for Favorites, and the ID of any other group.
     [Parameter]
     public string Key { get; set; } = "";
 
     protected override async Task OnInitializedAsync() => _stations = await Library.GetStationsAsync();
+
+    // Blazor keeps the page for another group's, as from the side bar, which opens at its top too, and
+    // with no sheet: the sheet holds the group it opened for. Any change re-renders the page with the
+    // same key.
+    protected override async Task OnParametersSetAsync()
+    {
+        var isAnotherGroup = _shownKey is not null && Key != _shownKey;
+        _shownKey = Key;
+        if (!isAnotherGroup)
+            return;
+        _isEditing = false;
+        await JS.InvokeVoidAsync("neradio.scrollToTop");
+    }
 
     // The scroll area is Browse's too, and may still be scrolled down from it.
     protected override async Task OnAfterRenderAsync(bool firstRender)

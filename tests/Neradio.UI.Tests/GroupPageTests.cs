@@ -82,6 +82,23 @@ public sealed class GroupPageTests : ScreenContext
         Assert.Empty(page.FindAll(".row-link button"));
     }
 
+    // A station from no list, such as a hand check's (DebugPlayback), joins the known ones when the
+    // user adds it, after the page read them.
+    [Fact]
+    public void StationThatJoinedSinceHasNoPageLink()
+    {
+        var night = NightDrive("Jazz Lounge");
+        var page = RenderPage(night);
+
+        Library.Add(night, Station("Hand check", new Uri("https://c.example/check")));
+
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll(".row").Count));
+        var links = page.FindAll(".row-link");
+        Assert.Equal(Routes.OfStation(IndexOf("Jazz Lounge")), links[0].GetAttribute("href"));
+        Assert.False(links[1].HasAttribute("href"));
+        Assert.DoesNotContain("stations/-1", page.Markup);
+    }
+
     [Fact]
     public void FavoritesPage()
     {
@@ -110,6 +127,42 @@ public sealed class GroupPageTests : ScreenContext
         var page = RenderPage(NightDrive());
 
         page.WaitForAssertion(() => JSInterop.VerifyInvoke("neradio.scrollToTop"));
+    }
+
+    // Blazor keeps the page, as from the side bar or the mouse's Back button. The sheet, left open,
+    // would save its group's name and logo to the other group.
+    [Fact]
+    public void AnotherGroupsPage()
+    {
+        var night = NightDrive();
+        var sunday = Library.CreateGroup("Sunday mornings")!;
+        var app = RenderApp(Routes.OfGroup(sunday));
+        app.WaitForElement(".station-head .btn").Click();
+        app.WaitForElement(".sheet");
+
+        NavigateTo(Routes.OfGroup(night));
+
+        app.WaitForAssertion(() => Assert.Equal("Night drive", app.Find(".station-head h1").TextContent));
+        Assert.Empty(app.FindAll(".sheet"));
+        JSInterop.VerifyInvoke("neradio.scrollToTop", calledTimes: 2);
+        Assert.Equal("Sunday mornings", sunday.Name);
+        Assert.Equal("Night drive", night.Name);
+    }
+
+    // As after any change, which renders the page again.
+    [Fact]
+    public void SameGroupsPageAgain()
+    {
+        var night = NightDrive();
+        var page = RenderPage(night);
+        page.WaitForAssertion(() => JSInterop.VerifyInvoke("neradio.scrollToTop"));
+        OpenTheSheet(page);
+        page.Find("#group-name").Input("Late drive");
+
+        page.Render(parameters => parameters.Add(p => p.Key, page.Instance.Key));
+
+        Assert.Equal("Late drive", page.Find("#group-name").GetAttribute("value"));
+        JSInterop.VerifyInvoke("neradio.scrollToTop", calledTimes: 1);
     }
 
     // A group's name and logo sheet

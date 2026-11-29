@@ -55,10 +55,8 @@
         <a class="tab" href="groups" aria-current="@Current(section == "groups")"><Icon Name="groups" />Groups</a>
         <a class="tab" href="settings" aria-current="@Current(section == "settings")"><Icon Name="prefs" />Settings</a>
     </nav>
-    @if (Messages.Text is { } message)
-    {
-        <div class="toast" role="status">@message</div>
-    }
+    @* Always there: screen readers announce a change to a status, but often not a new status. *@
+    <div class="@(Messages.Text is null ? "sr-only" : "toast")" role="status">@Messages.Text</div>
 </div>
 
 @code {

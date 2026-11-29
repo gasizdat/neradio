@@ -28,6 +28,19 @@ public sealed class PictureSizeTests
         Assert.Equal((512, 1), PictureSize.Scaled(5000, 1));
     }
 
+    // Its shorter side keeps the 48 px it needs to show.
+    [Fact]
+    public void LongThinPicture()
+    {
+        Assert.Equal((640, 48), PictureSize.Scaled(1600, 120));
+    }
+
+    [Fact]
+    public void TallThinPicture()
+    {
+        Assert.Equal((48, 640), PictureSize.Scaled(120, 1600));
+    }
+
     [Fact]
     public void PictureOfTheLimitsSize()
     {

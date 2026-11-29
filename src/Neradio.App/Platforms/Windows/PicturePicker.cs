@@ -19,9 +19,9 @@ internal sealed class PicturePicker : IPicturePicker
 #pragma warning restore CS0618
         if (file is null)
             return null;
-        using var picked = await CopyAsync(file);
         try
         {
+            using var picked = await CopyAsync(file);
             var decoder = await BitmapDecoder.CreateAsync(picked);
             var (width, height) = PictureSize.Scaled((int)decoder.PixelWidth, (int)decoder.PixelHeight);
             var transform = new BitmapTransform
@@ -42,7 +42,8 @@ internal sealed class PicturePicker : IPicturePicker
             var bytes = pixels.DetachPixelData();
             return await EncodeAsync(bytes, shownWidth, shownHeight);
         }
-        catch (COMException e)
+        // A file that can't be read, as a cloud file while offline, throws IOException.
+        catch (Exception e) when (e is COMException or IOException)
         {
             throw new InvalidDataException("The file isn't a picture Windows can read.", e);
         }
@@ -68,9 +69,10 @@ internal sealed class PicturePicker : IPicturePicker
         var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, png);
         encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Straight, (uint)width, (uint)height, 96, 96, pixels);
         await encoder.FlushAsync();
-        var bytes = new byte[png.Size];
         png.Seek(0);
-        await png.ReadAsync(bytes.AsBuffer(), (uint)bytes.Length, InputStreamOptions.None);
-        return bytes;
+        using var encoded = png.AsStreamForRead();
+        using var copy = new MemoryStream();
+        await encoded.CopyToAsync(copy);
+        return copy.ToArray();
     }
 }

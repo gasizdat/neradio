@@ -33,6 +33,21 @@ public sealed class MessagesTests : ScreenContext
         app.WaitForAssertion(() => Assert.Empty(app.FindAll(".toast")));
     }
 
+    // Screen readers announce a change to a status, but often not a new status.
+    [Fact]
+    public void StatusIsThereBeforeAMessage()
+    {
+        var app = RenderApp();
+
+        var status = app.WaitForElement("[role=status]");
+
+        Assert.Equal("", status.TextContent);
+        Assert.Empty(app.FindAll(".toast"));
+        Messages.Show("Saved");
+        app.WaitForAssertion(() => Assert.Equal("Saved", app.Find("[role=status]").TextContent));
+        Assert.Single(app.FindAll("[role=status]"));
+    }
+
     // Each message is shown for its own 4 seconds.
     [Fact]
     public void NewMessageReplacesTheOneShown()

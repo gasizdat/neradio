@@ -82,12 +82,14 @@ public sealed class UserLibrary
             DeletePicture(oldPicture);
     }
 
-    // Favorites can't be deleted.
+    // Favorites can't be deleted. A group already deleted, as by a second press, stays deleted.
     public void Delete(Group group)
     {
         if (group.IsFavorites)
             return;
         var index = _groups.IndexOf(group);
+        if (index < 0)
+            return;
         _groups.RemoveAt(index);
         Save(() => _groups.Insert(index, group));
         DeletePicture(group.Picture);
