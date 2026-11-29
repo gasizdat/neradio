@@ -45,7 +45,9 @@
 - **The normalized primary stream URL** as the station key. It survives a restart, but nothing needs that, and it's long and has to be escaped.
 - **Group indexes.** After a delete, Back would open another group's page.
 
-`Shell` takes the title for the phone's top bar from the route: the station's name or the group's name. It re-renders on `Changed`, so a rename shows in the top bar at once. Back goes back in the WebView's history, as from Now playing, and the desktop pages' Back link does the same.
+Every link to a station page takes its index from the full list, never from a position in a filtered one, so a Browse row under a search or a genre opens its own station.
+
+`Shell` takes the title for the phone's top bar from the route: the station's name or the group's name. The side bar's "Your groups" reads `Library.Groups`. Both need the loaded library, and `Shell` isn't a `PlayerView`, so it awaits `GetStationsAsync()` itself and re-renders on `Changed`. A rename then shows in the top bar and the side bar at once. Without the await, the side bar would start empty and stay so until the user moved to another screen, as the load raises no `Changed`. Back goes back in the WebView's history, as from Now playing, and the desktop pages' Back link does the same.
 
 ### The controls appear once the library has loaded (note 1)
 
@@ -100,7 +102,7 @@ Settings are a single switch now, so keeping a damaged file aside, as `library.j
 - **Windows:** `Windows.Graphics.Imaging` decodes the picture with its EXIF orientation applied, scales it with `BitmapTransform`, and encodes PNG.
 - **Android:** `BitmapFactory` decodes it, `ExifInterface` gives the rotation, and `Bitmap.Compress` encodes PNG.
 
-The longer side is scaled to at most 512 px and never up. That matches the Android media controls' `LogoSize`, so the notification shows the picture as stored.
+The longer side is scaled to at most 512 px and never up. That matches the Android media controls' `LogoSize`, so the notification shows the picture as stored. The target size comes from a pure helper in `Neradio.UI`, shared by both platforms and unit-tested, as `Neradio.App` has no tests. It rounds each side to the nearest pixel, and to at least 1 px.
 
 PNG keeps a logo's transparency. A 512 px photo is a few hundred kilobytes as PNG, and a user has a few such pictures at most.
 
@@ -142,7 +144,7 @@ A group's initials tile takes its hue from the group's ID, as a station's does, 
 
 ### Screens and components
 
-- **New pages:** `Groups.razor`, `Group.razor`, `StationPage.razor` and `Settings.razor`.
+- **New pages:** `Groups.razor`, `GroupPage.razor`, `StationPage.razor` and `SettingsPage.razor`. A page named `Group` or `Settings` would generate a class of that name, and hide Core's `Group` and `Settings` from the components in its namespace.
 - **New components:** `Star.razor`, `GroupChips.razor` (a station's groups with "Add to group", shared by the station page and Now playing) and `GroupLogo.razor`.
 - **New sheets:** `AddToGroupSheet`, `NewGroupSheet`, `StationSheet` and `GroupSheet`. They follow `SleepTimer.razor`'s pattern: a sheet layer owned by the component that opens it.
 - **The concept demo's CSS** for `.group-grid`, `.group-card`, `.station-head`, `.original`, `.chip--member`, `.chip--add`, `.check-row`, `.field`, `.switch`, `.tabs`, `.toast`, `.back` and `.nav-label` is copied into `neradio.css`, as the earlier screens' CSS was.
