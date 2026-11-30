@@ -12,10 +12,7 @@ namespace Neradio.App;
 //   Windows: Neradio.App.exe --url <URL> [--logo <URL>]
 internal static class DebugPlayback
 {
-    private static readonly TimeSpan StatePoll = TimeSpan.FromMilliseconds(250);
-
     private static Player? _player;
-    private static ITimer? _statePoll;
 
     public static void Play(string url, string? logo = null, int? sleep = null)
     {
@@ -38,14 +35,19 @@ internal static class DebugPlayback
         var player = IPlatformApplication.Current!.Services.GetRequiredService<Player>();
         _player = player;
         player.TitleChanged += title => Log($"title change: {title}");
+        // From StateChanged, so a rebuffer that ends within milliseconds still shows. It comes for
+        // titles too, which aren't state changes.
         var state = player.State;
-        _statePoll = TimeProvider.System.CreateTimer(_ =>
+        player.StateChanged += () =>
         {
-            if (player.State == state)
+            var now = player.State;
+            if (now == state)
                 return;
-            state = player.State;
-            Log($"state: {state}");
-        }, null, StatePoll, StatePoll);
+            state = now;
+            var waiting = player.WaitingFor is { } level ? $", waits for {level.TotalSeconds} s" : "";
+            var buffered = player.Buffered is { } audio ? $", buffered {audio.TotalSeconds:0.0} s" : "";
+            Log($"state: {now}{waiting}{buffered}");
+        };
     }
 
     private static void Log(string line) => Console.WriteLine($"neradio {DateTime.Now:HH:mm:ss.fff} {line}");
