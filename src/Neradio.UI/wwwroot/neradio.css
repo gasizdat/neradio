@@ -566,7 +566,8 @@ p { margin: 0; }
   }
   .side { display: flex; }
   .topbar, .tabs { display: none; }
-  .page { padding-left: 32px; padding-right: 32px; padding-block: 28px 40px; }
+  /* On the left, the side bar keeps a phone's cutout clear. */
+  .page { padding-left: 32px; padding-right: max(32px, env(safe-area-inset-right, 0px)); padding-block: 28px 40px; }
   .player .logo { --size: 48px; }
   .player-inner {
     grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr);

@@ -94,7 +94,8 @@
     private static string? Current(bool isCurrent) => isCurrent ? "page" : null;
 
     // A station's or a group's own name on its page, once the library has loaded. Now playing's
-    // station can't change while it's shown on the phone, which has no list there.
+    // station can't change while it's shown on the phone, which has no list there; only a debug
+    // build's hand-check intent changes it.
     private string Title(string screen, string? key) => screen switch
     {
         "now" => Player.Station?.DisplayName ?? "Now playing",
