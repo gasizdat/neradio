@@ -105,7 +105,8 @@ Once the connection has ended, the stream may have nothing left to play. BASSmix
 sync for a channel unpaused while it's still empty, so a stream marked playing would block `TakeOver`
 for good. So on that path the claim takes the stream to a fourth state, playing out, which `TakeOver`
 can't claim. After the unpause the stream goes back to run out, unless the `data == 1` sync has
-moved it to playing as its audio flowed, and calls `TakeOver`.
+moved it to playing as its audio flowed, and calls `TakeOver`. That move counts as another stall, so
+a check that read the state before the claim can't claim the stream again.
 
 The 0.1 seconds are converted to bytes in the mixer's format, as the crossfade's 2 seconds are
 (`_fadeBytes`): the engine works them out once with `ChannelSeconds2Bytes(_mixer, 0.1)` and the

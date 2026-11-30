@@ -184,7 +184,8 @@ internal abstract class MixerSource : IAudioStream
     // a claim, so if TakeOver hands the stream back, the next check plays it on. The channel stays
     // paused until the claim's done, so no new stall can set another level in between. Once its
     // connection has ended, it may have nothing left to play, and then no sync comes: it counts as
-    // run out again unless audio has flowed, so the next stream can still replace it.
+    // run out again unless audio has flowed, so the next stream can still replace it, and as another
+    // stall, so no check that read this one can claim it.
     private void CheckRebuffered()
     {
         var state = Volatile.Read(ref _state);
@@ -201,12 +202,12 @@ internal abstract class MixerSource : IAudioStream
         Interlocked.Exchange(ref _waitingTicks, 0);
         FadeIn(_engine.ResumeFadeBytes);
         BassMix.ChannelFlags(Channel, BassFlags.Default, BassFlags.MixerChanPause);
-        if (hasEnded && Move(PlaysOut, RunOut))
+        if (hasEnded && Move(PlaysOut, States + RunOut))
             _engine.TakeOver();
         Raise(() => Resumed?.Invoke());
     }
 
-    // Keeps the count of stalls, which only a stall adds to.
+    // Keeps the count of stalls, unless `to` adds States to it.
     private bool Move(int from, int to)
     {
         while (true)
