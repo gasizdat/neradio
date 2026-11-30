@@ -65,6 +65,7 @@ The player bar, and the mini-player in the phone layout, SHALL show the selected
 The player bar's status line SHALL show the track title while the station plays and reports one. Otherwise it SHALL say which of these applies:
 - the station is connecting;
 - it's reconnecting;
+- it's buffering after its audio ran out, with the whole seconds buffered out of those it waits for, such as `Buffering… 5 / 8 s`;
 - it's stopped;
 - it plays but sends no track titles;
 - playback waits for a call or another interruption to end;
@@ -81,6 +82,26 @@ The player bar's status line SHALL show the track title while the station plays 
 #### Scenario: Reconnecting
 - **WHEN** the connection is lost and the app reconnects
 - **THEN** the status line says it's reconnecting, and the player bar still shows the same station
+
+#### Scenario: Buffering
+- **WHEN** a station that shows the title `Artist A - Song 1` runs out of audio, waits for 8 seconds of it, and has 5 seconds buffered
+- **THEN** the status line shows `Buffering… 5 / 8 s`, not the title
+
+#### Scenario: Buffering counts up
+- **WHEN** the status line shows `Buffering… 5 / 8 s` and another 2 seconds of audio arrive
+- **THEN** within a second it shows `Buffering… 7 / 8 s`, without any other change to the player
+
+#### Scenario: Title after buffering
+- **WHEN** a station that showed `Artist A - Song 1` plays on after buffering
+- **THEN** the status line shows `Artist A - Song 1` again
+
+#### Scenario: Connection lost while buffering
+- **WHEN** a station is buffering and its connection is lost
+- **THEN** the status line says it's reconnecting, not buffering
+
+#### Scenario: Network change while buffering
+- **WHEN** a station is buffering and the network changes
+- **THEN** the status line says it's reconnecting, not buffering
 
 #### Scenario: Unsupported format
 - **WHEN** playback stops because no stream of the station is in a format the app can play
