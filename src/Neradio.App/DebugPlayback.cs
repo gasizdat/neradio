@@ -35,15 +35,14 @@ internal static class DebugPlayback
         var player = IPlatformApplication.Current!.Services.GetRequiredService<Player>();
         _player = player;
         player.TitleChanged += title => Log($"title change: {title}");
-        // From StateChanged, so a rebuffer that ends within milliseconds still shows. It comes for
-        // titles too, which aren't state changes.
-        var state = player.State;
+        // StateChanged comes for titles too, which aren't state changes, and on threads at once. Each
+        // reads the state as it is by then, so a rebuffer over within milliseconds may not show.
+        var state = (int)player.State;
         player.StateChanged += () =>
         {
             var now = player.State;
-            if (now == state)
+            if (Interlocked.Exchange(ref state, (int)now) == (int)now)
                 return;
-            state = now;
             var waiting = player.WaitingFor is { } level ? $", waits for {level.TotalSeconds} s" : "";
             var buffered = player.Buffered is { } audio ? $", buffered {audio.TotalSeconds:0.0} s" : "";
             Log($"state: {now}{waiting}{buffered}");
