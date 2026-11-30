@@ -807,6 +807,32 @@ public sealed class PlayerTests
         Assert.Equal(TimeSpan.FromSeconds(4), _player.WaitingFor);
     }
 
+    // An HLS station's next connection waits for its playlist, while the dropped one's read may not
+    // have ended yet.
+    [Fact]
+    public void DroppedHlsConnectionStallsWhileThePlaylistDownloads()
+    {
+        var held = new Uri("https://lists.example/101.ts");
+        _http.Text(Hls, "#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXT-X-MEDIA-SEQUENCE:100\n#EXTINF:10,\n100.ts\n#EXTINF:10,\n101.ts\n");
+        _http.Bytes(new Uri("https://lists.example/100.ts"), MpegTsWriter.Segment([100]));
+        _http.Stream(held, "video/mp2t");
+        _player.Play(Station(Hls));
+        var old = _engine.Streams[0];
+        old.Play();
+        _http.LastBody(held).IgnoresCancellation = true;
+        _http.Hang(Hls);
+
+        _player.NetworkChanged();
+        old.Stall();
+        old.Resume();
+        old.Stall();
+        old.Play();
+
+        Assert.Equal(PlayerState.Reconnecting, _player.State);
+        Assert.Null(_player.WaitingFor);
+        Assert.Equal(TimeSpan.FromSeconds(4), old.RebufferLevel);
+    }
+
     [Fact]
     public void PlayingTheStationAgainStartsTheLevelOver()
     {
