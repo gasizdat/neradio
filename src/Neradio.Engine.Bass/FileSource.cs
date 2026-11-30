@@ -54,7 +54,7 @@ internal sealed class FileSource : MixerSource
         {
             var buffered = ManagedBass.Bass.StreamGetFilePosition(Channel, FileStreamPosition.Buffer);
             var size = ManagedBass.Bass.StreamGetFilePosition(Channel, FileStreamPosition.End);
-            return (double)buffered / size * BufferSeconds;
+            return size <= 0 ? 0 : (double)buffered / size * BufferSeconds;
         }
     }
 
