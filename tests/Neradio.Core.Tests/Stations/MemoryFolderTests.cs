@@ -15,6 +15,17 @@ public sealed class MemoryFolderTests
         Assert.Equal(0, folder.Writes);
     }
 
+    [Fact]
+    public void FailedWriteToAFileLeavesTheOthers()
+    {
+        var folder = new MemoryFolder { FailWritesTo = "library.json" };
+
+        folder.WriteAtomically("logos/a.png", [1]);
+        Assert.Throws<IOException>(() => folder.WriteAtomically("library.json", [1, 2, 3]));
+
+        Assert.Equal(["logos/a.png"], folder.Files.Keys);
+    }
+
     // As Directory.GetFiles, which doesn't look into folders.
     [Fact]
     public void ListLeavesOutTheFilesOfFolders()

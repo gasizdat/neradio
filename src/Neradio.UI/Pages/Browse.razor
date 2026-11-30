@@ -33,24 +33,11 @@
             <div class="list">
                 @foreach (var station in matching)
                 {
-                    var details = StationLook.Details(station);
-                    <div @key="station" class="row" data-playing="@(PlayerStatus.IsActive(Player, station) ? "true" : "false")">
-                        <Logo Station="station" />
-                        <span class="row-main">
-                            <span class="row-title">
-                                <span>@station.DisplayName</span>
-                                @if (station.IsEdited)
-                                {
-                                    <span class="tag tag--accent">Edited</span>
-                                }
-                            </span>
-                            @if (details.Length > 0)
-                            {
-                                <span class="row-meta">@details</span>
-                            }
-                        </span>
-                        <span class="row-actions"><PlayButton Station="station" /></span>
-                    </div>
+                    var index = Array.IndexOf(_stations, station);
+                    <StationRow @key="station" Station="station" Index="index">
+                        <Star Station="station" />
+                        <PlayButton Station="station" />
+                    </StationRow>
                 }
             </div>
         }

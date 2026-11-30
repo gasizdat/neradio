@@ -1,0 +1,103 @@
+@* A group's name and logo, and its deletion. The choices are the sheet's until Save, which keeps both
+   or, when they can't be saved, neither, and leaves the sheet open with them. *@
+@inject UserLibrary Library
+@inject Messages Messages
+@inject PictureUrls Pictures
+@inject IPicturePicker Picker
+@inject NavigationManager Navigation
+
+@{
+    var shownName = string.IsNullOrWhiteSpace(_name) ? Group.Name : _name.Trim();
+}
+<div class="sheet-layer">
+    <div class="sheet" role="dialog" aria-label="Group name and logo">
+        <div class="sheet-head">
+            <h2>Group name and logo</h2>
+            <button class="icon-btn" aria-label="Close" @onclick="Close"><Icon Name="x" /></button>
+        </div>
+        <div class="field">
+            <label for="group-name">Name</label>
+            <input id="group-name" type="text" @bind="_name" @bind:event="oninput" />
+        </div>
+        <div class="field">
+            <span class="field-label">Logo</span>
+            <div class="inline">
+                <LogoTile Hue="StationLook.Hue(Group)" Initials="@StationLook.Initials(shownName)" Source="@Preview()" />
+                <button class="btn" @onclick="PickAsync"><Icon Name="image" />Choose image…</button>
+                @if (_logo is not null || _picture is not null)
+                {
+                    <button class="btn" @onclick="ShowInitials">Initials</button>
+                }
+            </div>
+        </div>
+        <div class="sheet-actions">
+            @if (!Group.IsFavorites)
+            {
+                <button class="btn btn--quiet" @onclick="Delete"><Icon Name="trash" />Delete group</button>
+            }
+            <button class="btn" @onclick="Close">Cancel</button>
+            <button class="btn btn--primary" @onclick="SaveAsync">Save</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _name = "";
+    // The group's picture to keep, or null for the initials tile; _picture, once picked, takes its place.
+    private string? _logo;
+    private byte[]? _picture;
+
+    [Parameter, EditorRequired]
+    public Group Group { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public EventCallback Close { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _name = Group.Name;
+        _logo = Group.Picture;
+    }
+
+    private string? Preview() => (_picture, _logo) switch
+    {
+        ({ } picture, _) => PictureUrls.Png(picture),
+        (null, { } name) => Pictures.Of(name),
+        _ => null,
+    };
+
+    private async Task PickAsync()
+    {
+        try
+        {
+            var picture = await Picker.PickAsync();
+            if (picture is not null)
+                _picture = picture;
+        }
+        catch (InvalidDataException)
+        {
+            Messages.Show(Messages.PictureUnreadable);
+        }
+    }
+
+    private void ShowInitials()
+    {
+        _logo = null;
+        _picture = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Messages.Save(() => Library.Edit(Group, _name, _logo, _picture)))
+            await Close.InvokeAsync();
+    }
+
+    // At once, as the concept demo does: the stations stay in the app, and the message says so.
+    private void Delete()
+    {
+        if (!Messages.Save(() => Library.Delete(Group)))
+            return;
+        Messages.Show($"Deleted {Group.Name}. Its stations are still in the app.");
+        Navigation.NavigateTo("groups");
+    }
+}

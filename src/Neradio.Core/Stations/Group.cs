@@ -9,6 +9,9 @@ public sealed class Group
         GivenName = name;
     }
 
+    // Null for Favorites.
+    public Guid? Id { get; }
+
     public bool IsFavorites => Id is null;
 
     // Favorites shows as "Favorites" until the user names it, so a later translation can name it.
@@ -19,8 +22,6 @@ public sealed class Group
 
     public IEnumerable<Station> Stations => Members;
 
-    // Null for Favorites.
-    internal Guid? Id { get; }
     internal string? GivenName { get; set; }
     internal List<Station> Members { get; } = [];
 }

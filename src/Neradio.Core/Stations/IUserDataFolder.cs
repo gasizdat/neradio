@@ -7,7 +7,8 @@ public interface IUserDataFolder
     // Null when there's no such file.
     Stream? OpenRead(string name);
 
-    // The file has either its old content or the new one, even if the write is cut off.
+    // The file has either its old content or the new one, even if the write is cut off. A write that
+    // fails leaves no partial file.
     void WriteAtomically(string name, byte[] content);
 
     void Delete(string name);

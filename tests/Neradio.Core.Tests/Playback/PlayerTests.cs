@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Extensions.Time.Testing;
 using Neradio.Core.Playback;
 using Neradio.Core.Stations;
+using Neradio.Core.Tests.Stations;
 
 namespace Neradio.Core.Tests.Playback;
 
@@ -19,6 +20,7 @@ public sealed class PlayerTests
     private readonly SettableClock _clock;
     private readonly FakeEngine _engine = new();
     private readonly FakeHttp _http;
+    private readonly Settings _settings = new(new MemoryFolder());
     private readonly Player _player;
     private readonly DateTimeOffset _start;
     private readonly List<string> _titleChanges = [];
@@ -29,7 +31,7 @@ public sealed class PlayerTests
         _clock = new SettableClock(_time);
         _http = new FakeHttp(_time);
         var client = new HttpClient(_http);
-        _player = new Player(client, _clock, _engine);
+        _player = new Player(client, _clock, _engine, _settings);
         _player.TitleChanged += _titleChanges.Add;
         _player.StateChanged += () => _stateChanges.Add(_player.State);
         _start = _time.GetUtcNow();
@@ -55,6 +57,25 @@ public sealed class PlayerTests
         Assert.False(first.IsStopped);
         Assert.False(_engine.Streams[1].IsStopped);
         Assert.False(_engine.Streams[1].IsLeaving);
+        Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
+    [Fact]
+    public void PlayingAnotherStationWithTheCrossfadeOff()
+    {
+        _settings.SetCrossfade(false);
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+
+        var second = Station(Other);
+        _player.Play(second);
+        Assert.Same(second, _player.Station);
+        Assert.True(_engine.Streams[0].IsStopped);
+        Plays(Other);
+
+        Assert.False(_engine.Streams[1].IsStopped);
         Assert.Equal(PlayerState.Playing, _player.State);
     }
 
@@ -290,6 +311,60 @@ public sealed class PlayerTests
 
         Assert.True(_engine.Streams[0].IsStopped);
         Assert.Equal(PlayerState.Unsupported, _player.State);
+    }
+
+    // The crossfade setting
+
+    // Without a leaving stream, the engine has nothing to fade from.
+    [Fact]
+    public void CrossfadeOff()
+    {
+        _settings.SetCrossfade(false);
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+
+        _player.Play(Station(Other));
+
+        var first = _engine.Streams[0];
+        Assert.True(first.IsStopped);
+        Plays(Other);
+        Assert.All(_engine.Streams, stream => Assert.False(stream.IsLeaving));
+    }
+
+    [Fact]
+    public void SettingTurnedOffDuringACrossfade()
+    {
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        _player.Play(Station(Other));
+        Plays(Other);
+
+        _settings.SetCrossfade(false);
+
+        var first = _engine.Streams[0];
+        Assert.True(first.IsLeaving);
+        Assert.False(first.IsStopped);
+    }
+
+    [Fact]
+    public void CrossfadeTurnedOnAgain()
+    {
+        _settings.SetCrossfade(false);
+        _settings.SetCrossfade(true);
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+
+        _player.Play(Station(Other));
+
+        var first = _engine.Streams[0];
+        Assert.True(first.IsLeaving);
+        Assert.False(first.IsStopped);
     }
 
     // Stopping a live stream

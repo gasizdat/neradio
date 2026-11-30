@@ -86,7 +86,7 @@ public sealed class LogoTests : ScreenContext
     {
         StationList = $$"""{"version": 1, "stations": [{"name": "Jazz Lounge", "streams": ["{{Stream}}"]}]}""";
         var station = Known("Jazz Lounge");
-        Library.Rename(station, "Night Owl");
+        Library.Edit(station, "Night Owl", null, null);
 
         var logo = Render<Logo>(parameters => parameters.Add(p => p.Station, station));
 
@@ -99,14 +99,14 @@ public sealed class LogoTests : ScreenContext
         StationList = ListWithALogo;
         var station = Known("Jazz Lounge");
         byte[] picture = [1, 2, 3];
-        Library.SetPicture(station, picture, "jpg");
+        Library.Edit(station, "", null, picture);
         Play(station);
 
         var bar = Render<PlayerBar>();
         var now = Render<Pages.NowPlaying>();
         var browse = Render<Pages.Browse>();
 
-        var expected = "data:image/jpeg;base64,AQID";
+        var expected = "data:image/png;base64,AQID";
         browse.WaitForElement(".row");
         Assert.Equal(expected, bar.Find(".logo img").GetAttribute("src"));
         Assert.Equal(expected, now.Find(".logo img").GetAttribute("src"));
@@ -118,7 +118,7 @@ public sealed class LogoTests : ScreenContext
     {
         StationList = ListWithALogo;
         var station = Known("Jazz Lounge");
-        Library.ShowInitials(station);
+        Library.Edit(station, "", Core.Stations.Station.InitialsTile, null);
 
         var logo = Render<Logo>(parameters => parameters.Add(p => p.Station, station));
 
@@ -131,7 +131,7 @@ public sealed class LogoTests : ScreenContext
     {
         StationList = ListWithALogo;
         var station = Known("Jazz Lounge");
-        Library.ShowInitials(station);
+        Library.Edit(station, "", Core.Stations.Station.InitialsTile, null);
         Library.ResetLogo(station);
 
         var logo = Render<Logo>(parameters => parameters.Add(p => p.Station, station));
@@ -139,8 +139,103 @@ public sealed class LogoTests : ScreenContext
         Assert.Equal("https://a.example/logo.png", logo.Find("img").GetAttribute("src"));
     }
 
+    // The user's pictures, as the screens show them
+
+    [Fact]
+    public void ReplacedPictureReadAgainAfterAChange()
+    {
+        StoredPicture("a.png", [1, 2, 3]);
+        var station = Known("Jazz Lounge");
+        Render<Logo>(parameters => parameters.Add(p => p.Station, station));
+        Folder.Files["logos/a.png"] = [4, 5, 6];
+
+        Library.CreateGroup("Night drive");
+
+        var logo = Render<Logo>(parameters => parameters.Add(p => p.Station, station));
+        Assert.Equal("data:image/png;base64,BAUG", logo.Find("img").GetAttribute("src"));
+    }
+
+    // Pictures named by hand in library.json; the app itself writes only PNG.
+    [Theory]
+    [InlineData("PHOTO.JPG", "image/jpeg")]
+    [InlineData("logo.svg", "image/svg+xml")]
+    [InlineData("cover.BMP", "image/bmp")]
+    public void PictureTypeFromItsName(string name, string type)
+    {
+        StoredPicture(name, [1, 2, 3]);
+        var station = Known("Jazz Lounge");
+
+        var logo = Render<Logo>(parameters => parameters.Add(p => p.Station, station));
+
+        Assert.Equal($"data:{type};base64,AQID", logo.Find("img").GetAttribute("src"));
+    }
+
+    [Fact]
+    public void PictureWithoutAnExtension()
+    {
+        StoredPicture("picture", [1, 2, 3]);
+        var station = Known("Jazz Lounge");
+
+        var logo = Render<Logo>(parameters => parameters.Add(p => p.Station, station));
+
+        Assert.Empty(logo.FindAll("img"));
+        Assert.Equal("JL", logo.Find(".logo").TextContent.Trim());
+    }
+
+    [Fact]
+    public void PictureThatCantBeRead()
+    {
+        StoredPicture("a.png", [1, 2, 3]);
+        var station = Known("Jazz Lounge");
+        Folder.FailOpensWith = new IOException("The file is in use.");
+
+        var logo = Render<Logo>(parameters => parameters.Add(p => p.Station, station));
+
+        Assert.Empty(logo.FindAll("img"));
+        Assert.Equal("JL", logo.Find(".logo").TextContent.Trim());
+    }
+
+    [Fact]
+    public void GroupWithoutAPicture()
+    {
+        Load();
+        var night = Library.CreateGroup("Night drive")!;
+
+        var logo = Render<GroupLogo>(parameters => parameters.Add(p => p.Group, night));
+        var favorites = Render<GroupLogo>(parameters => parameters.Add(p => p.Group, Library.Groups.First()));
+
+        Assert.Equal("ND", logo.Find(".logo").TextContent.Trim());
+        Assert.Empty(logo.FindAll("img"));
+        Assert.Equal($"--h: {StationLook.Hue(night)}", logo.Find(".logo").GetAttribute("style"));
+        Assert.Equal("F", favorites.Find(".logo").TextContent.Trim());
+        Assert.Equal("--h: 81", favorites.Find(".logo").GetAttribute("style"));
+    }
+
+    [Fact]
+    public void GroupsPicture()
+    {
+        Load();
+        var night = Library.CreateGroup("Night drive")!;
+        Library.Edit(night, "Night drive", null, [1, 2, 3]);
+
+        var logo = Render<GroupLogo>(parameters => parameters.Add(p => p.Group, night));
+
+        Assert.Equal("data:image/png;base64,AQID", logo.Find("img").GetAttribute("src"));
+    }
+
     private static string ListWithALogo =>
         $$"""{"version": 1, "stations": [{"name": "Jazz Lounge", "streams": ["{{Stream}}"], "logo": "https://a.example/logo.png"}]}""";
+
+    // Jazz Lounge with the user's picture of that name, as after editing library.json by hand.
+    private void StoredPicture(string name, byte[] picture)
+    {
+        StationList = ListWithALogo;
+        Folder.Put("library.json", $$"""
+            {"version": 1, "stations": [{"name": "Jazz Lounge", "streams": ["{{Stream}}"], "userLogo": "{{name}}"}],
+             "favorites": {"stations": []}, "groups": []}
+            """);
+        Folder.Files[$"logos/{name}"] = picture;
+    }
 
     // Only the station list reader gives a station its ID.
     private static Station WithId(string id)

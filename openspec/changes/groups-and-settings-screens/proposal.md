@@ -7,17 +7,18 @@ The groups change (#65) built Favorites, the user's own groups and the user's ow
 ## What Changes
 
 - **The star.** A star on a station's row in Browse, on its page, in Now playing, and in the desktop player bar adds it to Favorites, or removes it (Q36). It's pressed while the station is in Favorites.
-- **The station page.** Tapping a station's row opens its page, and Now playing links to it. The page shows:
-  - the station's logo, name and details, with play and the star;
+- **The station page.** Tapping a station's row opens its page. The page shows:
+  - the station's logo, large, its name and details, with the star, play and the sleep timer, and its status and track title while it's the selected station;
   - the "Renamed" and "Your logo" notes, with "Reset name" and "Reset logo" (Q36);
   - the groups that contain the station, each with a button that removes the station from it (UC 3.3);
   - "Add to group", which lists every group with a checkbox, and has a field to create a new group and add the station to it (UC 3.3, Q36);
   - "Name and logo", where the user types a name and picks a picture, the initials tile, or the station's own logo (UC4).
 - **The Groups screen and a group's page** (UC3). Groups lists Favorites and the user's groups, and creates a new one. A group's page lists its stations, plays them, and removes them. Its "Name and logo" sheet renames the group, gives it a picture or takes it away, and deletes it, except Favorites (UC 3.1, 3.4). The desktop side bar lists the groups under Groups, as the concept demo does.
-- **Now playing** gets the star, the groups that contain the station with "Add to group", and a link to the station page, as the concept demo's Now playing has.
-- **Picking a picture.** "Choose image…" opens the system's picker for pictures, on both platforms. The app scales the picture down to at most 512 px on its longer side and keeps it as PNG. A file it can't read as a picture changes nothing, and the app says so.
+- **Now playing is the selected station's page.** Two near-identical pages each lacked what the other had: the station page the sleep timer, and Now playing "Name and logo". So one view shows both, with the station's name as its heading, also in the phone's top bar. This departs from the concept demo, which has two pages. The demo's stream readout, visualizer, equalizer link and history wait for their own changes.
+- **Picking a picture.** "Choose image…" opens the system's picker for pictures, on both platforms. The app scales the picture down to at most 512 px on its longer side, but not under the 48 px a logo needs to show, and keeps it as PNG. A file it can't read as a picture changes nothing, and the app says so.
 - **Settings**, with one switch: the crossfade between stations, on by default (Feature 13, Q42). When it's off, playing another station stops the old one at once, as before #62. Settings are kept across restarts and updates, in a file of their own. Where the switch goes is for review: the concept demo's Settings has no crossfade, as the demo came before it.
 - **The phone layout gets its tab bar.** Browse, Groups and Settings are tab screens now. The station page and a group's page have Back, in both layouts.
+- **The desktop layout starts at 850 px, not 900 px.** The Galaxy A73 in landscape is 853 px wide, and gets the side bar with the user's groups.
 - **A change that can't be saved is undone**, as when the disk is full, and the app says so in a short message. Today it would stay in memory, unsaved, until the next change saved it without the user knowing.
 - **Fixes from #65's review**, which were left for this change, as only these controls can reach them ([a comment on #10](https://github.com/gasizdat/neradio/issues/10#issuecomment-7247077330)):
   - The controls appear only once the user's data has loaded, so a change can't overwrite `library.json` before it's read.
@@ -43,13 +44,14 @@ Recorded tracks in groups (Q19) wait on recording (#13), and the prompt volume s
 
 ### Modified Capabilities
 - `app-shell`:
+  - "Layout follows the window's width": the layouts switch at 850 px, not 900 px.
   - "Desktop layout": the side bar links to Groups and Settings too, and lists the user's groups.
   - "Phone layout" is replaced by "Phone layout with tabs": the tab bar always shows Browse, Groups and Settings, and the station page and a group's page have Back. The old requirement's "Only one tab screen" scenario no longer applies, and OpenSpec can't drop a scenario from a modified requirement.
-  - A new requirement, "Top bar's title": the station's or group's name on their pages, and the screen's name elsewhere.
+  - A new requirement, "Top bar's title": the station's name on its page and on Now playing, the group's name on its page, and the screen's name elsewhere.
   - A new requirement, "Short messages", for what the app says after a change, such as one that couldn't be saved.
 - `browse`: "Station list": each row has the star, and tapping it opens the station's page.
-- `now-playing`: "Selected station's details" adds the star, the groups that contain the station, and a link to its page.
-- `station-overrides`: "The user's changes are marked" adds the station page's "Renamed" and "Your logo" notes.
+- `now-playing`: "Selected station's details": Now playing is the selected station's page, with its star, groups, notes and "Name and logo".
+- `station-overrides`: "The user's changes are marked" adds the station page's "Renamed" and "Your logo" notes, which Now playing shows in place of its original name line.
 - `user-library`:
   - "Saved at each change": a change that can't be saved is undone, and the app says so.
   - "The user's pictures are copied": a picture is picked from the device, scaled down and kept as PNG.
@@ -64,7 +66,7 @@ Recorded tracks in groups (Q19) wait on recording (#13), and the prompt volume s
   - `Player` reads the crossfade setting at each switch.
   - `Group`'s ID becomes public, so a group's page has an address.
 - **`Neradio.UI`:**
-  - New screens: Groups, a group's page, the station page and Settings.
+  - New screens: Groups, a group's page, the station page, which Now playing shares, and Settings.
   - New sheets: "Add to group", "New group" and the two "Name and logo" sheets.
   - The star, short messages, the tab bar, and a picture cache that's cleared on each change.
   - A picture-picker interface, which the app implements.

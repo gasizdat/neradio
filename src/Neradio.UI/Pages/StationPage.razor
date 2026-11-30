@@ -1,0 +1,28 @@
+@page "/stations/{Index:int}"
+@inject UserLibrary Library
+@inject IJSRuntime JS
+
+<div class="page">
+    @* Nothing that changes the library until it has loaded. *@
+    @if (_stations is not null)
+    {
+        <BackLink />
+        <StationView Station="_stations[Index]" />
+    }
+</div>
+
+@code {
+    private Station[]? _stations;
+
+    [Parameter]
+    public int Index { get; set; }
+
+    protected override async Task OnInitializedAsync() => _stations = await Library.GetStationsAsync();
+
+    // The scroll area is Browse's too, and may still be scrolled down from it.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await JS.InvokeVoidAsync("neradio.scrollToTop");
+    }
+}

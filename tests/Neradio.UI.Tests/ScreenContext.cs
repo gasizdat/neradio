@@ -3,6 +3,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Neradio.Core;
 using Neradio.Core.Playback;
 using Neradio.Core.Stations;
 using Neradio.Core.Tests.Playback;
@@ -20,14 +21,17 @@ public abstract class ScreenContext : BunitContext
     {
         Http = new FakeHttp(Time);
         var client = new HttpClient(Http);
-        Player = new Player(client, Time, Engine);
+        Settings = new Settings(Folder);
+        Player = new Player(client, Time, Engine, Settings);
         Services.AddSingleton(Player);
+        Services.AddSingleton(Settings);
         Services.AddSingleton<TimeProvider>(Time);
         Services.AddSingleton<IStationListFile>(_ => new ListFile(StationList));
         Services.AddSingleton<StationLibrary>();
         Services.AddSingleton<IUserDataFolder>(Folder);
         Services.AddSingleton<UserLibrary>();
         Services.AddNeradioUI();
+        Services.AddSingleton<IPicturePicker>(Picker);
         JSInterop.SetupVoid("history.back");
         JSInterop.SetupVoid("neradio.restoreBrowseScroll");
         JSInterop.SetupVoid("neradio.scrollToTop");
@@ -38,12 +42,35 @@ public abstract class ScreenContext : BunitContext
 
     protected FakeTimeProvider Time { get; } = new();
     protected Player Player { get; }
+    protected Settings Settings { get; }
     protected UserLibrary Library => Services.GetRequiredService<UserLibrary>();
     private protected FakeEngine Engine { get; } = new();
     private protected FakeHttp Http { get; }
     private protected MemoryFolder Folder { get; } = new();
+    private protected FakePicker Picker { get; } = new();
+    private protected Messages Messages => Services.GetRequiredService<Messages>();
 
     protected static Station Station(string name, Uri stream) => new() { Name = name, PrimaryStream = stream };
+
+    // The library's load waits for the station list until the returned source is set. Called before
+    // anything uses the services.
+    protected TaskCompletionSource HoldTheLoad()
+    {
+        var opened = new TaskCompletionSource();
+        Services.AddSingleton<IStationListFile>(_ => new HeldListFile(StationList, opened.Task));
+        return opened;
+    }
+
+    // Where the station list's station of that name is in the screens' list, as a station page's
+    // address names it.
+    protected int IndexOf(string name)
+    {
+        var stations = Library.GetStationsAsync().GetAwaiter().GetResult();
+        return Array.FindIndex(stations, station => station.Name == name);
+    }
+
+    // Before a test changes the library itself, as the screens wait for the load too.
+    protected void Load() => Library.GetStationsAsync().GetAwaiter().GetResult();
 
     // The station list's station of that name, as the screens hold it.
     protected Station Known(string name)
@@ -114,5 +141,15 @@ public abstract class ScreenContext : BunitContext
     {
         var step = TimeSpan.FromSeconds(seconds);
         Time.Advance(step);
+    }
+
+    private sealed class HeldListFile(string json, Task opened) : IStationListFile
+    {
+        public async Task<Stream> OpenAsync()
+        {
+            await opened;
+            var bytes = Encoding.UTF8.GetBytes(json);
+            return new MemoryStream(bytes);
+        }
     }
 }

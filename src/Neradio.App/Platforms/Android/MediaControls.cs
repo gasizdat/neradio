@@ -127,8 +127,11 @@ internal sealed class MediaControls
             if (logoKey != _logoKey)
             {
                 _logoKey = logoKey;
-                _logo = null;
-                _ = LoadLogoAsync(logoKey);
+                // The user's picture is a file of the app's own, so a change to it posts once, with it.
+                var picture = station.UserPicture is { } name ? _library.ReadPicture(name) : null;
+                _logo = Scaled(picture);
+                if (station.UserPicture is null && station.DisplayLogo is { } url)
+                    _ = LoadLogoAsync(logoKey, url);
             }
 
             // Focus is kept through an interruption, or it wouldn't come back when the interruption
@@ -158,13 +161,21 @@ internal sealed class MediaControls
                 _service = null;
                 Leave(service);
             }
+            // A stopped station's notification is posted again only while it's shown, so a rename
+            // doesn't bring back one the user swiped away. The session's metadata above still changes.
             var notified = (station, station.DisplayName, _player.Title, active, _logo);
-            if (!_starting && notified != _notified)
+            if (!_starting && notified != _notified && (active || IsShown()))
             {
                 _notified = notified;
                 _notifications.Notify(NotificationId, Notice(state));
             }
         }
+    }
+
+    private bool IsShown()
+    {
+        var shown = _notifications.GetActiveNotifications() ?? [];
+        return shown.Any(notification => notification.Id == NotificationId);
     }
 
     // Android ignores the request from an app in the background until its service is in the
@@ -265,23 +276,15 @@ internal sealed class MediaControls
         return builder.Build()!;
     }
 
-    // A station without a logo, or one that can't be loaded, shows without one.
-    private async Task LoadLogoAsync((Station Station, string? UserLogo) key)
+    // The list's logo, from the network. One that can't be loaded shows no logo.
+    private async Task LoadLogoAsync((Station Station, string? UserLogo) key, Uri url)
     {
         try
         {
-            var bytes = await LogoBytesAsync(key.Station).ConfigureAwait(false);
-            if (bytes is null)
+            var bytes = await _http.GetByteArrayAsync(url).ConfigureAwait(false);
+            var logo = Scaled(bytes);
+            if (logo is null)
                 return;
-            var decoded = await BitmapFactory.DecodeByteArrayAsync(bytes, 0, bytes.Length).ConfigureAwait(false);
-            if (decoded is null)
-                return;
-            // The session's metadata crosses to the system in one binder call, which a large bitmap
-            // overflows.
-            var scale = Math.Min(1f, (float)LogoSize / Math.Max(decoded.Width, decoded.Height));
-            var width = (int)(decoded.Width * scale);
-            var height = (int)(decoded.Height * scale);
-            var logo = Bitmap.CreateScaledBitmap(decoded, width, height, true);
             lock (_gate)
             {
                 if (key != _logoKey)
@@ -295,14 +298,18 @@ internal sealed class MediaControls
         }
     }
 
-    // The user's picture, or the list's logo unless the user chose the initials tile.
-    private async Task<byte[]?> LogoBytesAsync(Station station)
+    // The session's metadata crosses to the system in one binder call, which a large bitmap
+    // overflows. Null for no picture, or one that doesn't decode.
+    private static Bitmap? Scaled(byte[]? picture) => picture is null ? null : PicturePicker.Decode(picture, LogoSized);
+
+    // CreateScaledBitmap throws for a side of 0 px.
+    private static (int Width, int Height) LogoSized(int width, int height)
     {
-        if (station.UserPicture is { } picture)
-            return _library.ReadPicture(picture);
-        if (station.DisplayLogo is { } url)
-            return await _http.GetByteArrayAsync(url).ConfigureAwait(false);
-        return null;
+        var longer = Math.Max(width, height);
+        var scale = Math.Min(1f, (float)LogoSize / longer);
+        var scaledWidth = (int)(width * scale);
+        var scaledHeight = (int)(height * scale);
+        return (Math.Max(1, scaledWidth), Math.Max(1, scaledHeight));
     }
 
     private sealed class Callback(MediaControls controls) : MediaSession.Callback

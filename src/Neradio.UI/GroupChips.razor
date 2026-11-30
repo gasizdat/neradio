@@ -1,0 +1,32 @@
+@* The groups that hold the station, each with a button that takes it out, and "Add to group". Only
+   on screens that have waited for the library to load. *@
+@inject UserLibrary Library
+@inject Messages Messages
+
+@{
+    var groups = Library.GroupsOf(Station).ToArray();
+}
+<div class="chips">
+    @foreach (var group in groups)
+    {
+        <span @key="group" class="chip chip--member">@group.Name<button class="icon-btn" aria-label="Remove from @group.Name" @onclick="() => Remove(group)"><Icon Name="x" /></button></span>
+    }
+    <button class="chip chip--add" @onclick="Open"><Icon Name="plus" />@(groups.Length > 0 ? "Add to group" : "Add to a group")</button>
+</div>
+@if (_isOpen)
+{
+    <AddToGroupSheet Station="Station" Close="Close" />
+}
+
+@code {
+    private bool _isOpen;
+
+    [Parameter, EditorRequired]
+    public Station Station { get; set; } = null!;
+
+    private void Remove(Group group) => Messages.Save(() => Library.Remove(group, Station));
+
+    private void Open() => _isOpen = true;
+
+    private void Close() => _isOpen = false;
+}

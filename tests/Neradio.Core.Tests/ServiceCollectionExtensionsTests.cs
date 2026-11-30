@@ -51,6 +51,15 @@ public sealed class ServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void OneSettingsForTheWholeApp()
+    {
+        var first = _provider.GetRequiredService<Settings>();
+        var second = _provider.GetRequiredService<Settings>();
+
+        Assert.Same(first, second);
+    }
+
+    [Fact]
     public void OneStationLibraryForTheWholeApp()
     {
         var first = _provider.GetRequiredService<StationLibrary>();

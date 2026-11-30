@@ -1,0 +1,25 @@
+@* Puts the station in Favorites, or takes it out. Only once the library has loaded, as a station can
+   play before then, such as a hand check's (DebugPlayback). *@
+@inject UserLibrary Library
+@inject Messages Messages
+
+@if (Library.Groups.FirstOrDefault() is { } favorites)
+{
+    var starred = favorites.Stations.Contains(Station);
+    var label = (starred ? "Remove from " : "Add to ") + favorites.Name;
+    <button class="icon-btn star" aria-pressed="@(starred ? "true" : "false")" aria-label="@label" title="@label" @onclick="() => Toggle(favorites, starred)"><Icon Name="star" /></button>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public Station Station { get; set; } = null!;
+
+    private void Toggle(Group favorites, bool starred) =>
+        Messages.Save(() =>
+        {
+            if (starred)
+                Library.Remove(favorites, Station);
+            else
+                Library.Add(favorites, Station);
+        });
+}

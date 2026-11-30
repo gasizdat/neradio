@@ -7,6 +7,7 @@ namespace Neradio.Core.Tests.Stations;
 public sealed class UserLibraryTests
 {
     private const string IdC = "5f0c2b7e-3d4a-4c1b-9e8f-0a1b2c3d4e5f";
+    private const string IdNight = "0b6f3a52-8c1d-4e7a-9f20-6d5e4c3b2a19";
 
     private const string StationA = """{"name": "SomaFM Groove Salad Classic", "streams": ["https://a.example/live"], "logo": "https://a.example/logo.png", "genres": ["ambient"]}""";
     private const string StationB = """{"name": "SomaFM n5MD", "streams": ["https://b.example/live"], "genres": ["jazz"]}""";
@@ -27,15 +28,15 @@ public sealed class UserLibraryTests
         var favorites = library.Groups.First();
         var night = library.CreateGroup("Night drive")!;
         var sunday = library.CreateGroup("Sunday mornings")!;
-        library.Rename(favorites, "Best");
-        library.SetPicture(night, PictureBytes, "png");
+        library.Edit(favorites, "Best", null, null);
+        library.Edit(night, "Night drive", null, PictureBytes);
         library.Add(night, c);
         library.Add(night, a);
         library.Add(favorites, b);
         library.Add(sunday, a);
-        library.Rename(a, "Morning ambient");
-        library.SetPicture(b, PictureBytes, "jpg");
-        library.ShowInitials(c);
+        library.Edit(a, "Morning ambient", null, null);
+        library.Edit(b, "", null, PictureBytes);
+        library.Edit(c, "", Station.InitialsTile, null);
         // In the station list's form, which StationId.Parse takes.
         Assert.Contains($"\"id\": \"{IdC}\"", _folder.Text("library.json"), StringComparison.Ordinal);
 
@@ -47,6 +48,7 @@ public sealed class UserLibraryTests
         Assert.Equal([c2, a2], restarted.Groups.ElementAt(1).Stations);
         Assert.Equal([a2], restarted.Groups.ElementAt(2).Stations);
         Assert.Equal(night.Picture, restarted.Groups.ElementAt(1).Picture);
+        Assert.Equal(night.Id, restarted.Groups.ElementAt(1).Id);
         Assert.Equal("Morning ambient", a2.DisplayName);
         Assert.Equal(b.UserPicture, b2.UserPicture);
         Assert.Equal(Station.InitialsTile, c2.UserLogo);
@@ -180,7 +182,7 @@ public sealed class UserLibraryTests
         _folder.Files["logos/kept.png"] = PictureBytes;
         var library = await StartAsync();
         var favorites = library.Groups.First();
-        library.Rename(favorites, "Best");
+        library.Edit(favorites, "Best", null, null);
 
         await StartAsync();
 
@@ -262,11 +264,28 @@ public sealed class UserLibraryTests
     }
 
     [Fact]
+    public async Task NewGroupWithAStation()
+    {
+        var library = await StartAsync();
+        var (a, _, _) = await StationsAsync(library);
+        var writes = _folder.Writes;
+
+        var night = library.CreateGroup("Night drive", a);
+
+        Assert.Equal([a], night!.Stations);
+        Assert.Equal(writes + 1, _folder.Writes);
+        var restarted = await StartAsync();
+        var (a2, _, _) = await StationsAsync(restarted);
+        Assert.Equal([a2], restarted.Groups.ElementAt(1).Stations);
+    }
+
+    [Fact]
     public async Task GroupNameOfSpacesOnly()
     {
         var library = await StartAsync();
+        var (a, _, _) = await StationsAsync(library);
 
-        var group = library.CreateGroup("   ");
+        var group = library.CreateGroup("   ", a);
 
         Assert.Null(group);
         Assert.Single(library.Groups);
@@ -290,10 +309,25 @@ public sealed class UserLibraryTests
         var library = await StartAsync();
         var favorites = library.Groups.First();
 
-        library.Rename(favorites, "Best");
+        library.Edit(favorites, "Best", null, null);
         library.Delete(favorites);
 
         Assert.Equal("Best", library.Groups.Single().Name);
+    }
+
+    // A later translation can then still name it.
+    [Theory]
+    [InlineData("Favorites")]
+    [InlineData("  Favorites ")]
+    public async Task FavoritesKeptUnnamed(string name)
+    {
+        var library = await StartAsync();
+        var favorites = library.Groups.First();
+
+        library.Edit(favorites, name, null, PictureBytes);
+
+        Assert.Null(favorites.GivenName);
+        Assert.NotNull(favorites.Picture);
     }
 
     [Fact]
@@ -302,20 +336,42 @@ public sealed class UserLibraryTests
         var library = await StartAsync();
         var night = library.CreateGroup("Night drive")!;
 
-        library.Rename(night, " ");
+        library.Edit(night, " ", null, null);
 
         Assert.Equal("Night drive", night.Name);
     }
 
     [Fact]
-    public async Task PictureForAGroup()
+    public async Task RenameAndPictureForAGroup()
     {
         var library = await StartAsync();
         var night = library.CreateGroup("Night drive")!;
+        var writes = _folder.Writes;
+        var changes = 0;
+        library.Changed += () => changes++;
 
-        library.SetPicture(night, PictureBytes, "png");
+        library.Edit(night, " Late drive ", null, PictureBytes);
 
+        Assert.Equal("Late drive", night.Name);
         Assert.Equal(PictureBytes, library.ReadPicture(night.Picture!));
+        Assert.EndsWith(".png", night.Picture, StringComparison.Ordinal);
+        // The picture, then library.json once.
+        Assert.Equal(writes + 2, _folder.Writes);
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
+    public async Task GroupPictureKept()
+    {
+        var library = await StartAsync();
+        var night = library.CreateGroup("Night drive")!;
+        library.Edit(night, "Night drive", null, PictureBytes);
+        var picture = night.Picture;
+
+        library.Edit(night, "Late drive", picture, null);
+
+        Assert.Equal(picture, night.Picture);
+        Assert.Equal([picture!], _folder.List("logos"));
     }
 
     [Fact]
@@ -323,9 +379,9 @@ public sealed class UserLibraryTests
     {
         var library = await StartAsync();
         var night = library.CreateGroup("Night drive")!;
-        library.SetPicture(night, PictureBytes, "png");
+        library.Edit(night, "Night drive", null, PictureBytes);
 
-        library.RemovePicture(night);
+        library.Edit(night, "Night drive", null, null);
 
         Assert.Null(night.Picture);
         Assert.Empty(_folder.List("logos"));
@@ -338,7 +394,7 @@ public sealed class UserLibraryTests
         var (a, _, _) = await StationsAsync(library);
         var favorites = library.Groups.First();
         var night = library.CreateGroup("Night drive")!;
-        library.Rename(a, "Morning ambient");
+        library.Edit(a, "Morning ambient", null, null);
         library.Add(night, a);
         library.Add(favorites, a);
 
@@ -349,6 +405,24 @@ public sealed class UserLibraryTests
         Assert.Equal(["Favorites"], restarted.Groups.Select(group => group.Name));
         Assert.Equal([a2], restarted.Groups.Single().Stations);
         Assert.Equal("Morning ambient", a2.DisplayName);
+    }
+
+    // As by a second press of Delete group, before its sheet goes.
+    [Fact]
+    public async Task DeletedTwice()
+    {
+        var library = await StartAsync();
+        var night = library.CreateGroup("Night drive")!;
+        library.Delete(night);
+        var writes = _folder.Writes;
+        var changes = 0;
+        library.Changed += () => changes++;
+
+        library.Delete(night);
+
+        Assert.Equal(["Favorites"], library.Groups.Select(group => group.Name));
+        Assert.Equal(writes, _folder.Writes);
+        Assert.Equal(0, changes);
     }
 
     [Fact]
@@ -424,6 +498,33 @@ public sealed class UserLibraryTests
         var (_, _, c) = await StationsAsync(library);
         Assert.Equal([c], library.Groups.Single().Stations);
         Assert.Equal(new Guid(IdC), c.Id);
+    }
+
+    // As when a group's block is copied by hand: the second one could otherwise never be opened.
+    [Fact]
+    public async Task TwoGroupsWithOneId()
+    {
+        _folder.Put("library.json", $$"""
+            {"version": 1, "stations": [{{StationA}}, {{StationB}}],
+             "favorites": {"stations": []},
+             "groups": [{"id": "{{IdNight}}", "name": "Night drive", "stations": [0]},
+                        {"id": "{{IdNight}}", "name": "Night drive copy", "stations": [1]}]}
+            """);
+
+        var library = await StartAsync();
+        var (a, _, _) = await StationsAsync(library);
+        var (night, copy) = (library.Groups.ElementAt(1), library.Groups.ElementAt(2));
+        library.Add(library.Groups.First(), a);
+
+        Assert.Equal(new Guid(IdNight), night.Id);
+        Assert.NotEqual(night.Id, copy.Id);
+        Assert.NotNull(copy.Id);
+        var restarted = await StartAsync();
+        var (a2, b2, _) = await StationsAsync(restarted);
+        Assert.Equal([night.Id, copy.Id], restarted.Groups.Skip(1).Select(group => group.Id));
+        Assert.Equal(["Night drive", "Night drive copy"], restarted.Groups.Skip(1).Select(group => group.Name));
+        Assert.Equal([a2], restarted.Groups.ElementAt(1).Stations);
+        Assert.Equal([b2], restarted.Groups.ElementAt(2).Stations);
     }
 
     [Fact]
@@ -537,10 +638,10 @@ public sealed class UserLibraryTests
     {
         var library = await StartAsync();
         var night = library.CreateGroup("Night drive")!;
-        library.SetPicture(night, PictureBytes, "png");
+        library.Edit(night, "Night drive", null, PictureBytes);
         var first = night.Picture;
 
-        library.SetPicture(night, [5, 6], "png");
+        library.Edit(night, "Night drive", null, [5, 6]);
 
         Assert.Equal([night.Picture!], _folder.List("logos"));
         Assert.NotEqual(first, night.Picture);
@@ -551,7 +652,7 @@ public sealed class UserLibraryTests
     {
         var library = await StartAsync();
         var night = library.CreateGroup("Night drive")!;
-        library.SetPicture(night, PictureBytes, "png");
+        library.Edit(night, "Night drive", null, PictureBytes);
 
         library.Delete(night);
 
@@ -563,7 +664,7 @@ public sealed class UserLibraryTests
     {
         var library = await StartAsync();
         var night = library.CreateGroup("Night drive")!;
-        library.SetPicture(night, PictureBytes, "png");
+        library.Edit(night, "Night drive", null, PictureBytes);
         _folder.Files["logos/left-by-a-crash.png"] = PictureBytes;
 
         await StartAsync();
@@ -592,9 +693,34 @@ public sealed class UserLibraryTests
         var pictureWhenChanged = false;
         library.Changed += () => pictureWhenChanged = library.ReadPicture(a.UserPicture!) is not null;
 
-        library.SetPicture(a, PictureBytes, "png");
+        library.Edit(a, "", null, PictureBytes);
 
         Assert.True(pictureWhenChanged);
+    }
+
+    // A picture's file can be deleted between the check and the open, or locked by another app.
+    [Theory]
+    [InlineData(typeof(FileNotFoundException))]
+    [InlineData(typeof(IOException))]
+    [InlineData(typeof(UnauthorizedAccessException))]
+    public async Task PictureThatCantBeRead(Type failure)
+    {
+        var library = await StartAsync();
+        var (a, _, _) = await StationsAsync(library);
+        library.Edit(a, "", null, PictureBytes);
+        _folder.FailOpensWith = (Exception)Activator.CreateInstance(failure)!;
+
+        var picture = library.ReadPicture(a.UserPicture!);
+
+        Assert.Null(picture);
+    }
+
+    [Fact]
+    public async Task PictureThatsGone()
+    {
+        var library = await StartAsync();
+
+        Assert.Null(library.ReadPicture("gone.png"));
     }
 
     // Station overrides
@@ -605,7 +731,7 @@ public sealed class UserLibraryTests
         var library = await StartAsync();
         var (a, _, _) = await StationsAsync(library);
 
-        library.Rename(a, " Morning ambient ");
+        library.Edit(a, " Morning ambient ", null, null);
 
         Assert.Equal("Morning ambient", a.DisplayName);
         Assert.Equal("SomaFM Groove Salad Classic", a.Name);
@@ -617,7 +743,7 @@ public sealed class UserLibraryTests
         var library = await StartAsync();
         var (a, _, _) = await StationsAsync(library);
 
-        library.Rename(a, "Morning ambient");
+        library.Edit(a, "Morning ambient", null, null);
 
         var restarted = await StartAsync();
         var (a2, _, _) = await StationsAsync(restarted);
@@ -630,24 +756,46 @@ public sealed class UserLibraryTests
     {
         var library = await StartAsync();
         var (a, _, _) = await StationsAsync(library);
-        library.Rename(a, "Morning ambient");
+        library.Edit(a, "Morning ambient", null, null);
 
-        library.Rename(a, "  ");
+        library.Edit(a, "  ", null, null);
 
         Assert.Null(a.UserName);
         Assert.Equal("SomaFM Groove Salad Classic", a.DisplayName);
     }
 
     [Fact]
-    public async Task PictureForAStation()
+    public async Task RenameAndPictureForAStation()
     {
         var library = await StartAsync();
         var (a, _, _) = await StationsAsync(library);
+        var writes = _folder.Writes;
+        var changes = 0;
+        library.Changed += () => changes++;
 
-        library.SetPicture(a, PictureBytes, "png");
+        library.Edit(a, "Morning ambient", null, PictureBytes);
 
+        Assert.Equal("Morning ambient", a.DisplayName);
         Assert.Equal(PictureBytes, library.ReadPicture(a.UserPicture!));
+        Assert.EndsWith(".png", a.UserPicture, StringComparison.Ordinal);
         Assert.Null(a.DisplayLogo);
+        // The picture, then library.json once.
+        Assert.Equal(writes + 2, _folder.Writes);
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
+    public async Task StationPictureKept()
+    {
+        var library = await StartAsync();
+        var (a, _, _) = await StationsAsync(library);
+        library.Edit(a, "", null, PictureBytes);
+        var picture = a.UserPicture;
+
+        library.Edit(a, "Morning ambient", picture, null);
+
+        Assert.Equal(picture, a.UserPicture);
+        Assert.Equal([picture!], _folder.List("logos"));
     }
 
     [Fact]
@@ -657,7 +805,7 @@ public sealed class UserLibraryTests
         var (a, _, _) = await StationsAsync(library);
         byte[] original = [1, 2, 3, 4];
 
-        library.SetPicture(a, original, "png");
+        library.Edit(a, "", null, original);
         Array.Clear(original);
 
         Assert.Equal(PictureBytes, library.ReadPicture(a.UserPicture!));
@@ -669,7 +817,7 @@ public sealed class UserLibraryTests
         var library = await StartAsync();
         var (a, _, _) = await StationsAsync(library);
 
-        library.ShowInitials(a);
+        library.Edit(a, "", Station.InitialsTile, null);
 
         Assert.Null(a.DisplayLogo);
         Assert.Null(a.UserPicture);
@@ -680,8 +828,7 @@ public sealed class UserLibraryTests
     {
         var library = await StartAsync();
         var (a, _, _) = await StationsAsync(library);
-        library.Rename(a, "Morning ambient");
-        library.SetPicture(a, PictureBytes, "png");
+        library.Edit(a, "Morning ambient", null, PictureBytes);
 
         library.ResetName(a);
 
@@ -694,11 +841,12 @@ public sealed class UserLibraryTests
     {
         var library = await StartAsync();
         var (a, _, _) = await StationsAsync(library);
-        library.ShowInitials(a);
+        library.Edit(a, "Morning ambient", Station.InitialsTile, null);
 
         library.ResetLogo(a);
 
         Assert.Equal(new Uri("https://a.example/logo.png"), a.DisplayLogo);
+        Assert.Equal("Morning ambient", a.DisplayName);
     }
 
     [Fact]
@@ -706,8 +854,8 @@ public sealed class UserLibraryTests
     {
         var library = await StartAsync();
         var (a, _, _) = await StationsAsync(library);
-        library.SetPicture(a, PictureBytes, "png");
-        library.SetPicture(a, [5, 6], "png");
+        library.Edit(a, "", null, PictureBytes);
+        library.Edit(a, "", null, [5, 6]);
 
         library.ResetLogo(a);
 
@@ -719,7 +867,7 @@ public sealed class UserLibraryTests
     {
         var library = await StartAsync();
         var (a, _, _) = await StationsAsync(library);
-        library.Rename(a, "Morning ambient");
+        library.Edit(a, "Morning ambient", null, null);
 
         library.ResetName(a);
 
@@ -736,7 +884,7 @@ public sealed class UserLibraryTests
         var night = library.CreateGroup("Night drive")!;
         library.Add(night, b);
         library.Add(night, a);
-        library.Rename(a, "Morning ambient");
+        library.Edit(a, "Morning ambient", null, null);
 
         var restarted = await StartAsync();
 
@@ -769,11 +917,161 @@ public sealed class UserLibraryTests
         library.Add(favorites, a);
         _folder.FailNextWrite = true;
 
-        Assert.Throws<IOException>(() => library.Add(favorites, b));
+        Assert.Throws<SaveFailedException>(() => library.Add(favorites, b));
 
+        Assert.Equal([a], favorites.Stations);
         var restarted = await StartAsync();
         var (a2, _, _) = await StationsAsync(restarted);
         Assert.Equal([a2], restarted.Groups.First().Stations);
+    }
+
+    // A change that can't be saved
+
+    [Fact]
+    public async Task SaveFails()
+    {
+        var library = await StartAsync();
+        var (a, b, _) = await StationsAsync(library);
+        var changes = 0;
+        library.Changed += () => changes++;
+        _folder.FailWritesTo = "library.json";
+
+        var failure = Assert.Throws<SaveFailedException>(() => library.Edit(a, "Glitch", null, null));
+
+        Assert.IsType<IOException>(failure.InnerException);
+        Assert.Equal("SomaFM Groove Salad Classic", a.DisplayName);
+        Assert.Equal(0, changes);
+        _folder.FailWritesTo = null;
+        library.Add(library.Groups.First(), b);
+        var restarted = await StartAsync();
+        var (a2, _, _) = await StationsAsync(restarted);
+        Assert.Null(a2.UserName);
+    }
+
+    [Fact]
+    public async Task PictureThatCantBeSaved()
+    {
+        var library = await StartAsync();
+        var (a, _, _) = await StationsAsync(library);
+        var changes = 0;
+        library.Changed += () => changes++;
+        // The picture is written first.
+        _folder.FailNextWrite = true;
+
+        Assert.Throws<SaveFailedException>(() => library.Edit(a, "Glitch", null, PictureBytes));
+
+        Assert.Null(a.UserLogo);
+        Assert.Null(a.UserName);
+        Assert.Empty(_folder.List("logos"));
+        Assert.Equal(0, _folder.Writes);
+        Assert.Equal(0, changes);
+    }
+
+    // Each change, undone whole when library.json can't be written: the in-memory library is as before,
+    // so the next save writes it as it was, and no picture the change stored is kept.
+    [Theory]
+    [InlineData("create a group")]
+    [InlineData("create a group with a station")]
+    [InlineData("rename a group and give it a picture")]
+    [InlineData("take a group's picture away")]
+    [InlineData("delete a group")]
+    [InlineData("add to a group")]
+    [InlineData("remove from a group")]
+    [InlineData("rename a station and give it a picture")]
+    [InlineData("show a station's initials")]
+    [InlineData("reset a station's name")]
+    [InlineData("reset a station's logo")]
+    public async Task EachChangeUndoneWhenItCantBeSaved(string change)
+    {
+        var library = await StartAsync();
+        var (a, b, c) = await StationsAsync(library);
+        var favorites = library.Groups.First();
+        var night = library.CreateGroup("Night drive")!;
+        var sunday = library.CreateGroup("Sunday mornings")!;
+        library.Edit(night, "Night drive", null, PictureBytes);
+        library.Add(night, a);
+        library.Add(night, c);
+        library.Add(favorites, b);
+        library.Edit(a, "Morning ambient", null, [5, 6]);
+        var file = _folder.Text("library.json");
+        var pictures = _folder.List("logos");
+        var groups = library.Groups.ToArray();
+        var changes = 0;
+        library.Changed += () => changes++;
+        _folder.FailWritesTo = "library.json";
+        Action run = change switch
+        {
+            "create a group" => () => library.CreateGroup("Late drive"),
+            "create a group with a station" => () => library.CreateGroup("Late drive", b),
+            "rename a group and give it a picture" => () => library.Edit(night, "Late drive", null, [7, 8]),
+            "take a group's picture away" => () => library.Edit(night, "Night drive", null, null),
+            "delete a group" => () => library.Delete(night),
+            "add to a group" => () => library.Add(sunday, b),
+            "remove from a group" => () => library.Remove(night, a),
+            "rename a station and give it a picture" => () => library.Edit(b, "Glitch", null, [7, 8]),
+            "show a station's initials" => () => library.Edit(a, "Morning ambient", Station.InitialsTile, null),
+            "reset a station's name" => () => library.ResetName(a),
+            "reset a station's logo" => () => library.ResetLogo(a),
+            _ => throw new ArgumentOutOfRangeException(nameof(change)),
+        };
+
+        Assert.Throws<SaveFailedException>(run);
+
+        Assert.Equal(0, changes);
+        Assert.Equal(groups, library.Groups);
+        Assert.Equal(pictures.Order(), _folder.List("logos").Order());
+        _folder.FailWritesTo = null;
+        library.Edit(c, "", null, null);
+        Assert.Equal(file, _folder.Text("library.json"));
+    }
+
+    // The change is saved, so it isn't undone.
+    [Fact]
+    public async Task ChangedHandlerThatThrows()
+    {
+        var library = await StartAsync();
+        var (a, _, _) = await StationsAsync(library);
+        var favorites = library.Groups.First();
+        library.Changed += () => throw new InvalidOperationException("A screen failed.");
+
+        Assert.Throws<InvalidOperationException>(() => library.Add(favorites, a));
+
+        Assert.Equal([a], favorites.Stations);
+        var restarted = await StartAsync();
+        var (a2, _, _) = await StationsAsync(restarted);
+        Assert.Equal([a2], restarted.Groups.First().Stations);
+    }
+
+    // The old picture is left to the next start's sweep.
+    [Fact]
+    public async Task OldPictureThatCantBeDeleted()
+    {
+        var library = await StartAsync();
+        var (a, _, _) = await StationsAsync(library);
+        library.Edit(a, "", null, PictureBytes);
+        var old = a.UserPicture!;
+        _folder.FailDeletes = true;
+
+        library.Edit(a, "", null, [5, 6]);
+
+        Assert.NotEqual(old, a.UserPicture);
+        Assert.Contains(old, _folder.List("logos"));
+        _folder.FailDeletes = false;
+        await StartAsync();
+        Assert.Equal([a.UserPicture!], _folder.List("logos"));
+    }
+
+    [Fact]
+    public async Task DeletedGroupsPictureThatCantBeDeleted()
+    {
+        var library = await StartAsync();
+        var night = library.CreateGroup("Night drive")!;
+        library.Edit(night, "Night drive", null, PictureBytes);
+        _folder.FailDeletes = true;
+
+        library.Delete(night);
+
+        Assert.Single(library.Groups);
     }
 
     // Overrides survive list updates
@@ -783,7 +1081,7 @@ public sealed class UserLibraryTests
     {
         var library = await StartAsync();
         var (_, b, _) = await StationsAsync(library);
-        library.Rename(b, "Glitch");
+        library.Edit(b, "Glitch", null, null);
         var renamed = StationB.Replace("SomaFM n5MD", "SomaFM n5MD (32k)", StringComparison.Ordinal);
 
         var updated = await StartAsync($$"""{"version": 1, "stations": [{{renamed}}]}""");

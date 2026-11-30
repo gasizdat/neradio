@@ -1,0 +1,10 @@
+@inject PictureUrls Pictures
+
+<LogoTile Hue="StationLook.Hue(Group)" Initials="@StationLook.Initials(Group.Name)" Source="@Source()" />
+
+@code {
+    [Parameter, EditorRequired]
+    public Group Group { get; set; } = null!;
+
+    private string? Source() => Group.Picture is { } picture ? Pictures.Of(picture) : null;
+}

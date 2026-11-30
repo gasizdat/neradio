@@ -62,9 +62,10 @@ internal static class UserLibraryFile
                 .Select(entry => ReadStation(entry, known))
                 .ToArray();
             var favorites = ReadFavorites(favoritesValue, stations);
+            var ids = new HashSet<Guid>();
             var own = groupValues
                 .EnumerateArray()
-                .Select(group => ReadOwnGroup(group, stations))
+                .Select(group => ReadOwnGroup(group, stations, ids))
                 .OfType<Group>();
             groups = own.Prepend(favorites).ToArray();
             return true;
@@ -138,7 +139,9 @@ internal static class UserLibraryFile
         return favorites;
     }
 
-    private static Group? ReadOwnGroup(JsonElement element, Station?[] stations)
+    // A group copied by hand repeats an earlier one's ID, which would make its page the other's, so it
+    // gets a new one.
+    private static Group? ReadOwnGroup(JsonElement element, Station?[] stations, HashSet<Guid> ids)
     {
         if (element.ValueKind != JsonValueKind.Object)
             return null;
@@ -149,7 +152,7 @@ internal static class UserLibraryFile
 
         var idValue = Property(element, "id");
         var idText = ReadString(idValue);
-        var id = Guid.TryParseExact(idText, "D", out var parsed) ? parsed : Guid.NewGuid();
+        var id = Guid.TryParseExact(idText, "D", out var parsed) && ids.Add(parsed) ? parsed : Guid.NewGuid();
         var group = new Group(id, name);
         Fill(group, element, stations);
         return group;

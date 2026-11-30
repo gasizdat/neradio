@@ -22,7 +22,7 @@ Each change the user makes SHALL be kept as soon as it's made. A save that's cut
 - **THEN** the stored groups are kept, and Favorites holds the station too
 
 ### Requirement: The user's pictures are copied
-A picture the user gives a station or a group SHALL be picked from the device with the system's picker for pictures. It SHALL be copied into the app's own data, scaled down to at most 512 px on its longer side, and never scaled up. It SHALL still show after the original file is deleted or moved. A copy that nothing uses any more SHALL be deleted. A file that the app can't read as a picture SHALL change nothing, and the app SHALL say so.
+A picture the user gives a station or a group SHALL be picked from the device with the system's picker for pictures. It SHALL be copied into the app's own data, scaled down to at most 512 px on its longer side, and never scaled up. A picture at least 48 px on its shorter side SHALL keep 48 px on it, so that it still shows, even when its longer side then stays over 512 px. It SHALL still show after the original file is deleted or moved. A copy that nothing uses any more SHALL be deleted. A file that the app can't read as a picture SHALL change nothing, and the app SHALL say so.
 
 #### Scenario: Original deleted
 - **WHEN** the user gave a station a picture and then deleted the original file from the device
@@ -39,6 +39,10 @@ A picture the user gives a station or a group SHALL be picked from the device wi
 #### Scenario: Small picture
 - **WHEN** the user picks a picture 200 by 100 px
 - **THEN** the app keeps a copy 200 by 100 px
+
+#### Scenario: Long, thin picture
+- **WHEN** the user picks a picture 1600 by 120 px
+- **THEN** the app keeps a copy 640 by 48 px, and shows it
 
 #### Scenario: Picker cancelled
 - **WHEN** the user opens the picker and closes it without picking

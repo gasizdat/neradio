@@ -1,0 +1,59 @@
+@* Each box puts the station in its group, at the end, or takes it out, at once. "Create and add"
+   makes a group that holds it. *@
+@inject UserLibrary Library
+@inject Messages Messages
+
+<div class="sheet-layer">
+    <div class="sheet" role="dialog" aria-label="Groups for @Station.DisplayName">
+        <div class="sheet-head">
+            <h2>Groups for @Station.DisplayName</h2>
+            <button class="icon-btn" aria-label="Close" @onclick="Close"><Icon Name="x" /></button>
+        </div>
+        <div>
+            @foreach (var group in Library.Groups)
+            {
+                <label @key="group" class="check-row">
+                    <input type="checkbox" @bind:get="group.Stations.Contains(Station)" @bind:set="(bool on) => Tick(group, on)" />
+                    <GroupLogo Group="group" />
+                    <span class="check-name">@group.Name</span>
+                    <span class="row-meta">@StationLook.Count(group)</span>
+                </label>
+            }
+        </div>
+        <div class="field">
+            <label for="new-group-name">New group</label>
+            <div class="inline">
+                <input id="new-group-name" type="text" placeholder="Name" @bind="_name" @bind:event="oninput" />
+                <button class="btn" @onclick="Create">Create and add</button>
+            </div>
+        </div>
+        <div class="sheet-actions"><button class="btn btn--primary" @onclick="Close">Done</button></div>
+    </div>
+</div>
+
+@code {
+    private string _name = "";
+
+    [Parameter, EditorRequired]
+    public Station Station { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public EventCallback Close { get; set; }
+
+    private void Tick(Group group, bool on) =>
+        Messages.Save(() =>
+        {
+            if (on)
+                Library.Add(group, Station);
+            else
+                Library.Remove(group, Station);
+        });
+
+    private void Create()
+    {
+        if (string.IsNullOrWhiteSpace(_name))
+            Messages.Show(Messages.NameNeeded);
+        else if (Messages.Save(() => Library.CreateGroup(_name, Station)))
+            _name = "";
+    }
+}

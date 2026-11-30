@@ -5,7 +5,7 @@ namespace Neradio.Core.Playback;
 
 // Plays one station at a time and keeps it playing: it connects in rounds over the station's
 // streams, with longer and longer waits between them, until playback stops.
-public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engine)
+public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engine, Settings settings)
 {
     // Before the second round and each one after it. The last wait repeats.
     private static readonly TimeSpan[] Waits =
@@ -54,13 +54,15 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     // again by the time a handler reads it.
     public event Action? StateChanged;
 
+    // With the crossfade off, the station before stops at once. A crossfade under way finishes, as
+    // its leaving audio is the engine's already.
     public void Play(Station station)
     {
         CancellationTokenSource? previous;
         Session session;
         lock (_gate)
         {
-            previous = End(_audible);
+            previous = settings.Crossfade ? End(_audible) : End();
             _lastTitle = null;
             session = Start(station);
         }

@@ -3,7 +3,8 @@ using System.Globalization;
 namespace Neradio.Core.Stations;
 
 // The user's groups, and their names and logos for stations, over every station the app knows. It
-// saves after each change, and nothing else writes them. Every change comes on the UI's thread.
+// saves once for each change, and nothing else writes them. A change that can't be saved is undone,
+// and throws SaveFailedException. Every change comes on the UI's thread.
 public sealed class UserLibrary
 {
     private const string FileName = "library.json";
@@ -43,50 +44,54 @@ public sealed class UserLibrary
     // In the order the groups are listed.
     public IEnumerable<Group> GroupsOf(Station station) => _groups.Where(group => group.Members.Contains(station));
 
-    // Null when the name is empty after trimming.
-    public Group? CreateGroup(string name)
+    // Null when the name is empty after trimming. The station, when given, is the group's first.
+    public Group? CreateGroup(string name, Station? station = null)
     {
         var trimmed = name.Trim();
         if (trimmed.Length == 0)
             return null;
         var group = new Group(Guid.NewGuid(), trimmed);
+        if (station is not null)
+        {
+            var known = _known.Add(station);
+            group.Members.Add(known);
+        }
         _groups.Add(group);
-        Save();
+        Save(() => _groups.Remove(group));
         return group;
     }
 
-    public void Rename(Group group, string name)
+    // A name that's empty after trimming, or the one the group shows, keeps the group's own name, so
+    // Favorites stays unnamed until the user renames it. The logo is the group's picture to keep, or
+    // null for the initials tile; a picture, as PNG, takes its place.
+    public void Edit(Group group, string name, string? logo, byte[]? picture)
     {
+        var stored = picture is null ? null : StorePicture(picture);
+        var oldName = group.GivenName;
+        var oldPicture = group.Picture;
         var trimmed = name.Trim();
-        if (trimmed.Length == 0)
-            return;
-        group.GivenName = trimmed;
-        Save();
+        if (trimmed.Length > 0 && trimmed != group.Name)
+            group.GivenName = trimmed;
+        group.Picture = stored ?? logo;
+        Save(() =>
+        {
+            group.GivenName = oldName;
+            group.Picture = oldPicture;
+        }, stored);
+        if (group.Picture != oldPicture)
+            DeletePicture(oldPicture);
     }
 
-    public void SetPicture(Group group, byte[] picture, string extension)
-    {
-        var old = group.Picture;
-        group.Picture = StorePicture(picture, extension);
-        Save();
-        DeletePicture(old);
-    }
-
-    public void RemovePicture(Group group)
-    {
-        var old = group.Picture;
-        group.Picture = null;
-        Save();
-        DeletePicture(old);
-    }
-
-    // Favorites can't be deleted.
+    // Favorites can't be deleted. A group already deleted, as by a second press, stays deleted.
     public void Delete(Group group)
     {
         if (group.IsFavorites)
             return;
-        _groups.Remove(group);
-        Save();
+        var index = _groups.IndexOf(group);
+        if (index < 0)
+            return;
+        _groups.RemoveAt(index);
+        Save(() => _groups.Insert(index, group));
         DeletePicture(group.Picture);
     }
 
@@ -97,44 +102,59 @@ public sealed class UserLibrary
         if (group.Members.Contains(known))
             return;
         group.Members.Add(known);
-        Save();
+        Save(() => group.Members.Remove(known));
     }
 
     public void Remove(Group group, Station station)
     {
-        if (group.Members.Remove(station))
-            Save();
+        var index = group.Members.IndexOf(station);
+        if (index < 0)
+            return;
+        group.Members.RemoveAt(index);
+        Save(() => group.Members.Insert(index, station));
     }
 
-    // A name that's empty after trimming resets it.
-    public void Rename(Station station, string name)
+    // A name that's empty after trimming resets it. The logo is the user's logo to keep: null for the
+    // list's, InitialsTile, or their picture; a picture, as PNG, takes its place.
+    public void Edit(Station station, string name, string? logo, byte[]? picture)
     {
+        var stored = picture is null ? null : StorePicture(picture);
+        var oldName = station.UserName;
+        var oldLogo = station.UserLogo;
+        var oldPicture = station.UserPicture;
         var trimmed = name.Trim();
         station.UserName = trimmed.Length == 0 ? null : trimmed;
-        Save();
+        station.UserLogo = stored ?? logo;
+        Save(() =>
+        {
+            station.UserName = oldName;
+            station.UserLogo = oldLogo;
+        }, stored);
+        if (station.UserPicture != oldPicture)
+            DeletePicture(oldPicture);
     }
 
-    public void ResetName(Station station) => Rename(station, "");
+    public void ResetName(Station station) => Edit(station, "", station.UserLogo, null);
 
-    public void SetPicture(Station station, byte[] picture, string extension)
-    {
-        var name = StorePicture(picture, extension);
-        SetLogo(station, name);
-    }
+    public void ResetLogo(Station station) => Edit(station, station.UserName ?? "", null, null);
 
-    public void ShowInitials(Station station) => SetLogo(station, Station.InitialsTile);
-
-    public void ResetLogo(Station station) => SetLogo(station, null);
-
-    // Null when the file is gone, as after editing library.json by hand.
+    // Null when the picture can't be read: gone, as after editing library.json by hand, or deleted or
+    // locked while it's read. The media controls read it on any thread, so it never throws.
     public byte[]? ReadPicture(string name)
     {
-        using var stream = _folder.OpenRead($"{Pictures}/{name}");
-        if (stream is null)
+        try
+        {
+            using var stream = _folder.OpenRead($"{Pictures}/{name}");
+            if (stream is null)
+                return null;
+            using var copy = new MemoryStream();
+            stream.CopyTo(copy);
+            return copy.ToArray();
+        }
+        catch (Exception e) when (IsDiskFailure(e))
+        {
             return null;
-        using var copy = new MemoryStream();
-        stream.CopyTo(copy);
-        return copy.ToArray();
+        }
     }
 
     private async Task LoadAsync()
@@ -195,33 +215,54 @@ public sealed class UserLibrary
             DeletePicture(name);
     }
 
-    private void SetLogo(Station station, string? logo)
-    {
-        var old = station.UserPicture;
-        station.UserLogo = logo;
-        Save();
-        DeletePicture(old);
-    }
+    // What a full or read-only disk throws, or a file another app holds.
+    private static bool IsDiskFailure(Exception e) => e is IOException or UnauthorizedAccessException;
 
-    // Written before the save that names it, so library.json never names a missing file.
-    private string StorePicture(byte[] picture, string extension)
+    // Written before the change that names it, so library.json never names a missing file.
+    private string StorePicture(byte[] picture)
     {
-        var name = $"{Guid.NewGuid():N}.{extension}";
-        _folder.WriteAtomically($"{Pictures}/{name}", picture);
+        var name = $"{Guid.NewGuid():N}.png";
+        try
+        {
+            _folder.WriteAtomically($"{Pictures}/{name}", picture);
+        }
+        catch (Exception e) when (IsDiskFailure(e))
+        {
+            throw new SaveFailedException(e);
+        }
         return name;
     }
 
+    // One that can't be deleted is left to the next start's sweep.
     private void DeletePicture(string? name)
     {
-        if (name is not null)
+        if (name is null)
+            return;
+        try
+        {
             _folder.Delete($"{Pictures}/{name}");
+        }
+        catch (Exception e) when (IsDiskFailure(e))
+        {
+        }
     }
 
-    private void Save()
+    // When library.json can't be written, undoes the change and deletes the picture it stored. Once
+    // it's written, the change is saved, whatever a Changed handler does.
+    private void Save(Action undo, string? stored = null)
     {
         var groups = _groups.ToArray();
         var content = UserLibraryFile.Write(groups, _known.Stations);
-        _folder.WriteAtomically(FileName, content);
+        try
+        {
+            _folder.WriteAtomically(FileName, content);
+        }
+        catch (Exception e) when (IsDiskFailure(e))
+        {
+            undo();
+            DeletePicture(stored);
+            throw new SaveFailedException(e);
+        }
         Changed?.Invoke();
     }
 }

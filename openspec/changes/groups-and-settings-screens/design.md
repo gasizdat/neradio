@@ -19,6 +19,7 @@
 
 **Non-Goals:**
 - Reordering groups or a group's stations. The demo has no control for it.
+- An animation on the play button while its station plays, which could show on other stations' pages what their missing status line doesn't.
 - The demo's station page sections that need other changes: history (UC6), "No longer in the catalog" (#4), "From your own list" (#5), and the live stream readout.
 - Settings' other rows: Background (Q34), Equalizer (#14), Station lists (#5).
 - Confirming a delete. The demo deletes a group at once, and says that its stations stay in the app.
@@ -50,6 +51,16 @@ The app gives each group a new UUID, but `library.json` can be edited by hand, a
 Every link to a station page takes its index from the full list, never from a position in a filtered one, so a Browse row under a search or a genre opens its own station.
 
 `Shell` takes the title for the phone's top bar from the route: the station's name or the group's name. The side bar's "Your groups" reads `Library.Groups`. Both need the loaded library, and `Shell` isn't a `PlayerView`, so it awaits `GetStationsAsync()` itself and re-renders on `Changed`. A rename then shows in the top bar and the side bar at once. Without the await, the side bar would start empty and stay so until the user moved to another screen, as the load raises no `Changed`. Back goes back in the WebView's history, as from Now playing, and the desktop pages' Back link does the same.
+
+### One view for Now playing and the station page
+
+`StationView.razor` is the page for one station: the large logo, the name, the notes with their resets, the controls with "Name and logo" and its sheet, the groups and the details. It shows the status and track title only for `Player.Station`, or the page of station B would show station A's title. `StationPage` finds its station by index and adds the desktop's Back link. `NowPlaying` passes `Player.Station`, or says that nothing is playing yet.
+
+`Shell` takes Now playing's title in the phone's top bar from `Player.Station`. It needs no player event for it: Now playing on the phone has no list and no mini-player, so the selected station can't change while it's shown, and a rename raises `Changed`, which `Shell` follows already.
+
+*Alternatives:*
+- **Two pages, as the concept demo has.** Each lacked what the other had, and later changes would add to both.
+- **`/now` redirecting to `/stations/{index}`.** A station from no list, such as a hand check's (`DebugPlayback`), has no index, and in the demo Now playing plays recordings too (#13).
 
 ### The controls appear once the library has loaded (note 1)
 
@@ -111,14 +122,14 @@ Settings are a single switch now, so keeping a damaged file aside, as `library.j
 
 ### Picking a picture
 
-`IPicturePicker` in `Neradio.UI` has one method, `PickAsync()`. It returns PNG bytes, or null when the user cancels, and throws `InvalidDataException` for a file it can't decode. `Neradio.App` implements it:
+`IPicturePicker` in `Neradio.UI` has one method, `PickAsync()`. It returns PNG bytes, or null when the user cancels, and throws `InvalidDataException` for a file it can't read, such as a cloud photo while offline, or can't decode. `Neradio.App` implements it:
 - **Both platforms:** MAUI's `MediaPicker` picks a photo. On Android it's the system photo picker, which needs no storage permission.
 - **Windows:** `Windows.Graphics.Imaging` decodes the picture. `BitmapTransform` scales before it applies the EXIF orientation, so its `ScaledWidth` and `ScaledHeight` are the helper's result for the stored frame's `PixelWidth` and `PixelHeight`, not the oriented size. `GetPixelDataAsync` with `ExifOrientationMode.RespectExifOrientation` then turns the scaled frame upright, and `BitmapEncoder` encodes PNG.
-- **Android:** `BitmapFactory` first reads only the bounds (`InJustDecodeBounds`). It then decodes with the largest power-of-two `InSampleSize` that keeps the longer side at 512 px or more. A 48-megapixel photo then takes tens of megabytes to decode, not hundreds, which would run a phone out of memory. `Bitmap.CreateScaledBitmap` scales the decoded frame to the helper's size, a `Matrix` turns it by `ExifInterface`'s rotation, and `Bitmap.Compress` encodes PNG.
+- **Android:** `BitmapFactory` first reads only the bounds (`InJustDecodeBounds`). It then decodes with the largest power-of-two `InSampleSize` that keeps the longer side at the helper's size or more. A 48-megapixel photo then takes tens of megabytes to decode, not hundreds, which would run a phone out of memory. `Bitmap.CreateScaledBitmap` scales the decoded frame to the helper's size, a `Matrix` turns it, and mirrors it where needed, by `ExifInterface`'s orientation, as Windows does for all eight orientations, and `Bitmap.Compress` encodes PNG.
 
 On both platforms the size is worked out on the stored frame, before the turn. A turn by 90° swaps the sides, and the longer one is still at most 512 px.
 
-The longer side is scaled to at most 512 px and never up. That matches the Android media controls' `LogoSize`, so the notification shows the picture as stored. The target size comes from a pure helper in `Neradio.UI`, shared by both platforms and unit-tested, as `Neradio.App` has no tests. It rounds each side to the nearest pixel, and to at least 1 px.
+The longer side is scaled to at most 512 px and never up. That matches the Android media controls' `LogoSize`, so the notification shows the picture as stored. A logo under 48 px on a side shows as the initials tile, so a picture with 48 px or more on its shorter side keeps 48 px there, and its longer side then stays over 512 px: 1600 by 120 px gives 640 by 48. The media controls scale such a picture to their 512 px themselves. The target size comes from a pure helper in `Neradio.UI`, shared by both platforms and unit-tested, as `Neradio.App` has no tests. It rounds each side to the nearest pixel, and to at least 1 px.
 
 PNG keeps a logo's transparency. A 512 px photo is a few hundred kilobytes as PNG, and a user has a few such pictures at most.
 
@@ -165,11 +176,12 @@ A group's initials tile takes its hue from the group's ID, as a station's does, 
 ### Screens and components
 
 - **New pages:** `Groups.razor`, `GroupPage.razor`, `StationPage.razor` and `SettingsPage.razor`. A page named `Group` or `Settings` would generate a class of that name, and hide Core's `Group` and `Settings` from the components in its namespace.
-- **New components:** `Star.razor`, `GroupChips.razor` (a station's groups with "Add to group", shared by the station page and Now playing) and `GroupLogo.razor`.
+- **New components:** `StationView.razor`, `Star.razor`, `GroupChips.razor` (a station's groups with "Add to group") and `GroupLogo.razor`.
 - **New sheets:** `AddToGroupSheet`, `NewGroupSheet`, `StationSheet` and `GroupSheet`. They follow `SleepTimer.razor`'s pattern: a sheet layer owned by the component that opens it.
 - **The concept demo's CSS** is copied into `neradio.css`, as the earlier screens' CSS was:
   - The classes: `.group-grid`, `.group-card`, `.station-head`, `.station-head-text`, `.original`, `.section-head`, `.inline`, `.chip--member`, `.chip--add`, `.check-row`, `.field`, `.switch`, `.btn--quiet`, `.tabs`, `.tab`, `.toast`, `.back` and `.nav-label`.
-  - The demo picks a layout with `.app[data-layout=…]`, and the app with its 900 px media queries, so those selectors are rewritten as the app's media queries, `.toast`'s desktop offset among them.
+  - The demo picks a layout with `.app[data-layout=…]`, and the app with its media queries, so those selectors are rewritten as the app's media queries, `.toast`'s desktop offset among them.
+  - The media queries switch at 850 px, not 900 px. The A73 in landscape is 853 px wide, so a phone turned sideways gets the side bar and its groups.
   - In the phone layout, `.app`'s grid gains a `tabs` row under the player, as the demo's has. `.tabs` gets three columns, not the demo's five.
   - The bottom safe-area inset moves from the mini-player's padding to the tab bar's, so a gesture bar isn't padded twice.
 - **Rows that open a station page,** in Browse and on a group's page: the link wraps the logo with the name and details, so only the buttons are outside it. The star goes before the play button.
