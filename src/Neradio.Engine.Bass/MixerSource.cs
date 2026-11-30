@@ -176,7 +176,9 @@ internal abstract class MixerSource : IAudioStream
     }
 
     // Plays on once the level is buffered, or once its connection has ended, with a short fade-in
-    // where the channel would otherwise start mid-wave. Not if TakeOver has replaced it meanwhile.
+    // where the channel would otherwise start mid-wave. Not if TakeOver is replacing it: the level
+    // stays, so if TakeOver hands it back, the next check plays it on. Only one check can claim it,
+    // and the channel stays paused until then, so no new stall can set another level in between.
     private void CheckRebuffered()
     {
         var waiting = Interlocked.Read(ref _waitingTicks);
@@ -185,10 +187,9 @@ internal abstract class MixerSource : IAudioStream
         var level = TimeSpan.FromTicks(waiting);
         if (!_hasEnded && BufferedSeconds < level.TotalSeconds)
             return;
-        if (Interlocked.CompareExchange(ref _waitingTicks, 0, waiting) != waiting)
-            return;
         if (Interlocked.CompareExchange(ref _runOut, Plays, RunOut) != RunOut)
             return;
+        Interlocked.Exchange(ref _waitingTicks, 0);
         FadeIn(_engine.ResumeFadeBytes);
         BassMix.ChannelFlags(Channel, BassFlags.Default, BassFlags.MixerChanPause);
         Raise(() => Resumed?.Invoke());
