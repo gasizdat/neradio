@@ -90,6 +90,17 @@ public sealed class StationPageTests : ScreenContext
         Assert.Equal("Song A", page.Find(".now-title").TextContent.Trim());
     }
 
+    [Fact]
+    public void NoBufferOnAnotherStationsPage()
+    {
+        Play(Known("SomaFM n5MD"));
+        Buffers(23);
+
+        var page = RenderPage("Plain Station");
+
+        Assert.Empty(page.FindAll(".buffer"));
+    }
+
     // The page of a stopped station that isn't the selected one doesn't say to press play.
     [Fact]
     public void NoPressPlayHintOnAnotherStationsPage()

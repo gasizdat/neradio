@@ -339,7 +339,7 @@ p { margin: 0; }
   background: var(--line);
 }
 .lamp[data-status="playing"] { background: var(--live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 25%, transparent); }
-.lamp[data-status="connecting"], .lamp[data-status="reconnecting"] { background: var(--warn); animation: blink 1s steps(2, start) infinite; }
+.lamp[data-status="connecting"], .lamp[data-status="reconnecting"], .lamp[data-status="buffering"] { background: var(--warn); animation: blink 1s steps(2, start) infinite; }
 @keyframes blink { to { visibility: hidden; } }
 
 .readout { font-family: var(--font-readout); font-variant-numeric: tabular-nums; font-size: var(--step--1); color: var(--muted); letter-spacing: 0.01em; }

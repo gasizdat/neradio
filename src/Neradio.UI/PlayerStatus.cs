@@ -6,13 +6,16 @@ namespace Neradio.UI;
 // The player bar and Now playing say the same, from this one place.
 public static class PlayerStatus
 {
-    public static string Line(PlayerState state, string? title) => state switch
+    // The buffered audio and the level it waits for, while Buffering. The screens read them after the
+    // state, so a station that has just played on can come with no level: its StateChanged follows.
+    public static string Line(PlayerState state, string? title, TimeSpan? buffered, TimeSpan? waitingFor) => (state, buffered, waitingFor) switch
     {
-        PlayerState.Playing => title ?? "No track titles from this station",
-        PlayerState.Connecting => "Connecting…",
-        PlayerState.Reconnecting => "Reconnecting…",
-        PlayerState.Interrupted => "Waiting for the call or alarm to end",
-        PlayerState.Unsupported => "This station's format isn't supported",
+        (PlayerState.Buffering, { } audio, { } level) => Buffering(audio, level),
+        (PlayerState.Playing or PlayerState.Buffering, _, _) => title ?? "No track titles from this station",
+        (PlayerState.Connecting, _, _) => "Connecting…",
+        (PlayerState.Reconnecting, _, _) => "Reconnecting…",
+        (PlayerState.Interrupted, _, _) => "Waiting for the call or alarm to end",
+        (PlayerState.Unsupported, _, _) => "This station's format isn't supported",
         _ => "Stopped",
     };
 
@@ -30,5 +33,12 @@ public static class PlayerStatus
             player.Stop(StopKind.User);
         else
             player.Play(station);
+    }
+
+    // In whole seconds, rounded down. The level is reached as the stream plays on.
+    private static string Buffering(TimeSpan audio, TimeSpan level)
+    {
+        var seconds = (int)Math.Min(audio.TotalSeconds, level.TotalSeconds);
+        return $"Buffering… {seconds} / {(int)level.TotalSeconds} s";
     }
 }

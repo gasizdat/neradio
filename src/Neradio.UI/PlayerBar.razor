@@ -10,7 +10,7 @@
             <Logo Station="station" />
             <span class="now-mini-text">
                 <span class="now-mini-name"><span class="lamp" data-status="@PlayerStatus.Lamp(state)"></span><span>@station.DisplayName</span></span>
-                <span class="now-mini-title">@PlayerStatus.Line(state, Player.Title)</span>
+                <span class="now-mini-title">@PlayerStatus.Line(state, Player.Title, Player.Buffered, Player.WaitingFor)</span>
             </span>
         </a>
         <div class="player-controls">
@@ -29,6 +29,8 @@ else
 }
 
 @code {
+    protected override bool Ticks => Player.State == PlayerState.Buffering;
+
     private static string Readout(Station station)
     {
         var bitrate = station.Bitrate is { } kbps ? $"{kbps} kbps" : null;

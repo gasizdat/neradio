@@ -1,7 +1,6 @@
 @* The sleep timer's button, with the time left while it runs, and its sheet. The countdown ticks
    only while a timer runs and the button is on screen. *@
 @inherits PlayerView
-@inject TimeProvider Time
 
 @{
     var left = Player.SleepTimeLeft;
@@ -47,10 +46,10 @@ else
 
 @code {
     private static readonly int[] Choices = [15, 30, 45, 60, 90];
-    private static readonly TimeSpan Tick = TimeSpan.FromSeconds(1);
 
     private bool _isOpen;
-    private ITimer? _tick;
+
+    protected override bool Ticks => Player.SleepTimeLeft is not null;
 
     // Minutes and seconds, rounded up, so the last second shows 00:01.
     public static string Countdown(TimeSpan left)
@@ -58,26 +57,6 @@ else
         var seconds = Math.Max(0, left.TotalSeconds);
         var total = (int)Math.Ceiling(seconds);
         return $"{total / 60:00}:{total % 60:00}";
-    }
-
-    public override void Dispose()
-    {
-        base.Dispose();
-        StopTicking();
-    }
-
-    protected override void OnAfterRender(bool firstRender)
-    {
-        var running = Player.SleepTimeLeft is not null;
-        switch (running, _tick)
-        {
-            case (true, null):
-                _tick = Time.CreateTimer(_ => InvokeAsync(StateHasChanged), null, Tick, Tick);
-                break;
-            case (false, not null):
-                StopTicking();
-                break;
-        }
     }
 
     private void Open() => _isOpen = true;
@@ -92,10 +71,4 @@ else
     }
 
     private void Cancel() => Player.CancelSleepTimer();
-
-    private void StopTicking()
-    {
-        _tick?.Dispose();
-        _tick = null;
-    }
 }

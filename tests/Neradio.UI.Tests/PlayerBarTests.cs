@@ -96,6 +96,73 @@ public sealed class PlayerBarTests : ScreenContext
     }
 
     [Fact]
+    public void Buffering()
+    {
+        Play(_station);
+        SendTitle(_station, "Artist A - Song 1");
+        StallWaitingFor8Seconds();
+        var bar = Render<PlayerBar>();
+
+        Buffers(5);
+        Stalls();
+
+        bar.WaitForAssertion(() => Assert.Equal("Buffering… 5 / 8 s", Line(bar)));
+        Assert.Equal("buffering", bar.Find(".lamp").GetAttribute("data-status"));
+    }
+
+    [Fact]
+    public void BufferingCountsUp()
+    {
+        Play(_station);
+        StallWaitingFor8Seconds();
+        Buffers(5);
+        Stalls();
+        var bar = Render<PlayerBar>();
+
+        Buffers(7);
+        Advance(1);
+
+        bar.WaitForAssertion(() => Assert.Equal("Buffering… 7 / 8 s", Line(bar)));
+    }
+
+    [Fact]
+    public void TitleAfterBuffering()
+    {
+        Play(_station);
+        SendTitle(_station, "Artist A - Song 1");
+        Stalls();
+        var bar = Render<PlayerBar>();
+
+        Resumes();
+
+        bar.WaitForAssertion(() => Assert.Equal("Artist A - Song 1", Line(bar)));
+    }
+
+    [Fact]
+    public void ConnectionLostWhileBuffering()
+    {
+        Play(_station);
+        Stalls();
+        var bar = Render<PlayerBar>();
+
+        Drops(_station);
+
+        bar.WaitForAssertion(() => Assert.Equal("Reconnecting…", Line(bar)));
+    }
+
+    [Fact]
+    public void NetworkChangeWhileBuffering()
+    {
+        Play(_station);
+        Stalls();
+        var bar = Render<PlayerBar>();
+
+        Player.NetworkChanged();
+
+        bar.WaitForAssertion(() => Assert.Equal("Reconnecting…", Line(bar)));
+    }
+
+    [Fact]
     public void UnsupportedFormat()
     {
         Serve(Stream);
@@ -144,6 +211,13 @@ public sealed class PlayerBarTests : ScreenContext
         Player.Stop(StopKind.User);
 
         bar.WaitForAssertion(() => Assert.Equal("Stopped", Line(bar)));
+    }
+
+    // The first stall waits for 4 seconds, so the next one waits for 8.
+    private void StallWaitingFor8Seconds()
+    {
+        Stalls();
+        Resumes();
     }
 
     private static string Line(IRenderedComponent<PlayerBar> bar) => bar.Find(".now-mini-title").TextContent;
