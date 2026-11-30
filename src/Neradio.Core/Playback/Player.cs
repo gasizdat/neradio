@@ -456,8 +456,6 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
                 session.Level = doubled < LastRebuffer ? doubled : LastRebuffer;
                 audio.RebufferLevel = session.Level;
             }
-            if (State is not (PlayerState.Playing or PlayerState.Buffering))
-                return;
             var before = State;
             _waitingFor = audio.WaitingFor;
             State = _waitingFor is null ? PlayerState.Playing : PlayerState.Buffering;
