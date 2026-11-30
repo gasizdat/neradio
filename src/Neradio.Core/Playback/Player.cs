@@ -15,6 +15,9 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     ];
     // Audio that plays this long starts the waits over.
     private static readonly TimeSpan Settled = TimeSpan.FromSeconds(60);
+    // How much audio a stall waits for: the first one, and the most any waits for.
+    private static readonly TimeSpan FirstRebuffer = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan LastRebuffer = TimeSpan.FromSeconds(16);
     // How often decoding is checked on, for the ICY titles waiting for their audio.
     private static readonly TimeSpan TitlePoll = TimeSpan.FromMilliseconds(250);
     private const float DuckedVolume = 0.2f;
@@ -33,10 +36,32 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     private int _sleepTimers;
     private long _sleepStarted;
     private TimeSpan _sleepDuration;
+    // While Buffering. The stream's own clears as it resumes, before the state changes.
+    private TimeSpan? _waitingFor;
 
     public PlayerState State { get; private set; }
     public Station? Station { get; private set; }
     public string? Title { get; private set; }
+
+    // The audio buffered ahead of what's heard.
+    public TimeSpan? Buffered
+    {
+        get
+        {
+            lock (_gate)
+                return _audible?.Audio?.Buffered;
+        }
+    }
+
+    // How much audio the station waits for while it's Buffering.
+    public TimeSpan? WaitingFor
+    {
+        get
+        {
+            lock (_gate)
+                return State == PlayerState.Buffering ? _waitingFor : null;
+        }
+    }
 
     public TimeSpan? SleepTimeLeft
     {
@@ -126,8 +151,11 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
                 return;
             if (session.Attempt != _audible)
                 session.Attempt?.Audio?.Dispose();
+            // Its read ends only once the run is cancelled: until then, its stalls would count
+            // toward the level that starts over here.
+            session.Attempt = null;
             old = session.Restart();
-            changed = State == PlayerState.Playing;
+            changed = State is PlayerState.Playing or PlayerState.Buffering;
             if (changed)
                 State = PlayerState.Reconnecting;
         }
@@ -346,6 +374,8 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     {
         using var connection = new Connection(engine, time, token);
         connection.Playing += () => OnPlaying(session, url, connection);
+        connection.Stalled += () => OnRebuffer(session, connection, stalled: true);
+        connection.Resumed += () => OnRebuffer(session, connection, stalled: false);
         connection.TitleChanged += title => OnOggTitle(connection, title);
         lock (_gate)
         {
@@ -365,7 +395,9 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
             if (session.Attempt == connection)
                 session.Attempt = null;
             // Lost while it played, its audio plays on from the buffer until another connection's plays.
-            if (connection != _audible && connection != _leaving)
+            if (connection == _audible)
+                connection.Audio!.PlayOut();
+            else if (connection != _leaving)
             {
                 connection.Audio?.Dispose();
                 rewind?.Invoke();
@@ -398,12 +430,41 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
             changes = Show([.. rest, .. waiting]);
             _audible?.Audio?.Dispose();
             _audible = connection;
+            // A reconnect's stream waits for the level the lost one reached.
+            connection.Audio!.RebufferLevel = session.Level;
             State = PlayerState.Playing;
             changed |= Title != shown;
         }
         if (changed)
             StateChanged?.Invoke();
         RaiseTitleChanged(changes);
+    }
+
+    // A stall and its resume can arrive in either order, so the state comes from the stream, and only
+    // the level from which event this is. Only the audible connection's count, while it's open.
+    private void OnRebuffer(Session session, Connection connection, bool stalled)
+    {
+        bool changed;
+        lock (_gate)
+        {
+            if (_session != session || session.Attempt != connection || _audible != connection)
+                return;
+            var audio = connection.Audio!;
+            if (stalled)
+            {
+                var doubled = session.Level * 2;
+                session.Level = doubled < LastRebuffer ? doubled : LastRebuffer;
+                audio.RebufferLevel = session.Level;
+            }
+            if (State is not (PlayerState.Playing or PlayerState.Buffering))
+                return;
+            var before = State;
+            _waitingFor = audio.WaitingFor;
+            State = _waitingFor is null ? PlayerState.Playing : PlayerState.Buffering;
+            changed = State != before;
+        }
+        if (changed)
+            StateChanged?.Invoke();
     }
 
     // Shows each title in turn. Returns those that count as title changes.
@@ -477,6 +538,8 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         // Rounds since the waits started over.
         public int Rounds { get; set; }
         public Connection? Attempt { get; set; }
+        // How much audio the next stall waits for. A reconnect keeps it.
+        public TimeSpan Level { get; set; } = FirstRebuffer;
 
         // The stream that played last first, even one a playlist listed, then the others in the
         // station's order.
@@ -494,12 +557,13 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
             return hls;
         }
 
-        // Starts the waits over, in a new run. Returns the old run, to cancel.
+        // Starts the waits and the stalls' level over, in a new run. Returns the old run, to cancel.
         public CancellationTokenSource Restart()
         {
             var old = Run;
             Run = new CancellationTokenSource();
             Rounds = 0;
+            Level = FirstRebuffer;
             return old;
         }
     }

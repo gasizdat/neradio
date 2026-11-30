@@ -649,6 +649,357 @@ public sealed class PlayerTests
         Assert.True(_engine.Streams[1].IsStopped);
     }
 
+    // Rebuffering
+
+    [Fact]
+    public void RepeatedStalls()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var stream = _engine.Streams[0];
+
+        foreach (var seconds in new[] { 4, 8, 16, 16 })
+        {
+            stream.Stall();
+            var level = TimeSpan.FromSeconds(seconds);
+            Assert.Equal(level, stream.WaitingFor);
+            Assert.Equal(level, _player.WaitingFor);
+            Assert.Equal(PlayerState.Buffering, _player.State);
+            stream.Resume();
+            Assert.Equal(PlayerState.Playing, _player.State);
+        }
+    }
+
+    [Fact]
+    public void ManyStalls()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var stream = _engine.Streams[0];
+
+        for (var stall = 0; stall < 50; stall++)
+        {
+            stream.Stall();
+            stream.Resume();
+        }
+        stream.Stall();
+
+        Assert.Equal(TimeSpan.FromSeconds(16), _player.WaitingFor);
+        Assert.Equal(TimeSpan.FromSeconds(16), stream.RebufferLevel);
+    }
+
+    [Fact]
+    public void StateChangesThroughARebuffer()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+
+        _engine.Streams[0].Stall();
+        _engine.Streams[0].Resume();
+
+        PlayerState[] states = [PlayerState.Connecting, PlayerState.Playing, PlayerState.Buffering, PlayerState.Playing];
+        Assert.Equal(states, _stateChanges);
+    }
+
+    [Fact]
+    public void ResumedArrivesBeforeStalled()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var stream = _engine.Streams[0];
+
+        stream.Stall(raise: false);
+        stream.Resume(raise: false);
+        stream.RaiseResumed();
+        stream.RaiseStalled();
+
+        Assert.Equal(PlayerState.Playing, _player.State);
+        Assert.Null(_player.WaitingFor);
+        Assert.Equal(TimeSpan.FromSeconds(8), stream.RebufferLevel);
+        Assert.Equal([PlayerState.Connecting, PlayerState.Playing], _stateChanges);
+    }
+
+    [Fact]
+    public void WaitingForOnlyWhileBuffering()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var stream = _engine.Streams[0];
+        stream.Stall();
+
+        stream.Resume(raise: false);
+        Assert.Equal(TimeSpan.FromSeconds(4), _player.WaitingFor);
+        stream.RaiseResumed();
+        Assert.Null(_player.WaitingFor);
+
+        stream.Stall();
+        _http.LastBody(Primary).End();
+        Assert.Equal(PlayerState.Reconnecting, _player.State);
+        Assert.Null(_player.WaitingFor);
+    }
+
+    [Fact]
+    public void LevelKeptAcrossAReconnect()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        StallTimes(2);
+
+        _http.LastBody(Primary).End();
+        Advance(1);
+        Plays(Primary);
+        _engine.Streams[1].Stall();
+
+        Assert.Equal(TimeSpan.FromSeconds(16), _engine.Streams[1].WaitingFor);
+    }
+
+    [Fact]
+    public void LevelKeptAfterALongStretchWithoutStalls()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        StallTimes(2);
+
+        Listen(Primary, 3600);
+        _engine.Streams[0].Stall();
+
+        Assert.Equal(TimeSpan.FromSeconds(16), _player.WaitingFor);
+    }
+
+    [Fact]
+    public void NetworkChangeStartsTheLevelOver()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        StallTimes(3);
+
+        _player.NetworkChanged();
+        Plays(Primary);
+        _engine.Streams[1].Stall();
+
+        Assert.Equal(TimeSpan.FromSeconds(4), _player.WaitingFor);
+    }
+
+    [Fact]
+    public void StallAsTheNetworkChanges()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        StallTimes(3);
+        var old = _engine.Streams[0];
+
+        old.Stall(raise: false);
+        _player.NetworkChanged();
+        old.RaiseStalled();
+        Assert.Equal(PlayerState.Reconnecting, _player.State);
+        Plays(Primary);
+        _engine.Streams[1].Stall();
+
+        Assert.Equal(TimeSpan.FromSeconds(4), _player.WaitingFor);
+    }
+
+    [Fact]
+    public void PlayingTheStationAgainStartsTheLevelOver()
+    {
+        _http.Stream(Primary);
+        var station = Station(Primary);
+        _player.Play(station);
+        Plays(Primary);
+        StallTimes(3);
+
+        _player.Stop(StopKind.User);
+        _player.Play(station);
+        Plays(Primary);
+        _engine.Streams[1].Stall();
+
+        Assert.Equal(TimeSpan.FromSeconds(4), _player.WaitingFor);
+    }
+
+    [Fact]
+    public void InterruptionStartsTheLevelOver()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        StallTimes(3);
+
+        _player.Stop(StopKind.Interruption);
+        _player.EndInterruption();
+        Plays(Primary);
+        _engine.Streams[1].Stall();
+
+        Assert.Equal(TimeSpan.FromSeconds(4), _player.WaitingFor);
+    }
+
+    [Fact]
+    public void ConnectionLostWhileRebuffering()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        _engine.Streams[0].Stall();
+
+        _http.LastBody(Primary).End();
+        Assert.Equal(1, _engine.Streams[0].PlayOuts);
+        Assert.Equal(PlayerState.Reconnecting, _player.State);
+        Advance(1);
+        Plays(Primary);
+
+        Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
+    [Fact]
+    public void NetworkChangeWhileRebuffering()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        _engine.Streams[0].Stall();
+        _stateChanges.Clear();
+
+        _player.NetworkChanged();
+
+        Assert.Equal(PlayerState.Reconnecting, _player.State);
+        Assert.Equal([PlayerState.Reconnecting], _stateChanges);
+        Assert.Equal(1, _engine.Streams[0].PlayOuts);
+    }
+
+    [Fact]
+    public void OnlyTheAudibleConnectionPlaysOut()
+    {
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        _player.Play(Station(Primary));
+        _http.LastBody(Primary).Send([1]);
+        _http.LastBody(Primary).End();
+        Advance(1);
+        Plays(Primary);
+
+        _player.Play(Station(Other));
+
+        Assert.Equal(0, _engine.Streams[0].PlayOuts);
+        Assert.True(_engine.Streams[0].IsStopped);
+        Assert.Equal(0, _engine.Streams[1].PlayOuts);
+        Assert.True(_engine.Streams[1].IsLeaving);
+    }
+
+    [Fact]
+    public void StallFromALostConnectionIsIgnored()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        _http.LastBody(Primary).End();
+        _stateChanges.Clear();
+
+        _engine.Streams[0].Stall();
+
+        Assert.Equal(PlayerState.Reconnecting, _player.State);
+        Assert.Empty(_stateChanges);
+        Assert.Equal(TimeSpan.FromSeconds(4), _engine.Streams[0].RebufferLevel);
+    }
+
+    [Fact]
+    public void StallFromTheStreamLeftAtASwitchIsIgnored()
+    {
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        _player.Play(Station(Other));
+        _stateChanges.Clear();
+
+        _engine.Streams[0].Stall();
+        Plays(Other);
+        _engine.Streams[1].Stall();
+
+        Assert.Equal([PlayerState.Playing, PlayerState.Buffering], _stateChanges);
+        Assert.Equal(TimeSpan.FromSeconds(4), _player.WaitingFor);
+    }
+
+    [Fact]
+    public void BufferedAudio()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Assert.Null(_player.Buffered);
+        Plays(Primary);
+        _engine.Streams[0].Buffered = TimeSpan.FromSeconds(23);
+        Assert.Equal(TimeSpan.FromSeconds(23), _player.Buffered);
+
+        _engine.Streams[0].Stall();
+        Assert.Equal(TimeSpan.FromSeconds(23), _player.Buffered);
+        _http.LastBody(Primary).End();
+        Assert.Equal(TimeSpan.FromSeconds(23), _player.Buffered);
+        _player.Stop(StopKind.User);
+
+        Assert.Null(_player.Buffered);
+    }
+
+    [Fact]
+    public void NoBufferedAudioBeforeAnyPlayed()
+    {
+        _player.Play(Station(Primary));
+        Advance(1);
+
+        Assert.Equal(PlayerState.Reconnecting, _player.State);
+        Assert.Null(_player.Buffered);
+    }
+
+    [Fact]
+    public void RebufferingCountsTowardThe60Seconds()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        Listen(Primary, 10);
+        _engine.Streams[0].Stall();
+        Listen(Primary, 50);
+
+        _http.LastBody(Primary).End();
+
+        Assert.Equal([0, 60], RequestTimes());
+    }
+
+    [Fact]
+    public void StopWhileRebuffering()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        _engine.Streams[0].Stall();
+
+        _player.Stop(StopKind.User);
+
+        Assert.True(_engine.Streams[0].IsStopped);
+        Assert.Equal(PlayerState.Stopped, _player.State);
+    }
+
+    [Fact]
+    public void SwitchWhileRebuffering()
+    {
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        _engine.Streams[0].Stall();
+
+        _player.Play(Station(Other));
+
+        Assert.True(_engine.Streams[0].IsLeaving);
+        Assert.False(_engine.Streams[0].IsStopped);
+        Assert.Equal(PlayerState.Connecting, _player.State);
+    }
+
     // Waits between rounds
 
     [Fact]
@@ -1849,6 +2200,17 @@ public sealed class PlayerTests
         {
             Advance(1);
             _http.LastBody(url).Send([1]);
+        }
+    }
+
+    // The newest stream stalls and plays on, that many times.
+    private void StallTimes(int count)
+    {
+        var stream = _engine.Streams[^1];
+        for (var stall = 0; stall < count; stall++)
+        {
+            stream.Stall();
+            stream.Resume();
         }
     }
 

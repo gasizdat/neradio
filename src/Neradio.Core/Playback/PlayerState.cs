@@ -5,6 +5,8 @@ public enum PlayerState
     Stopped,
     Connecting,
     Playing,
+    // Silent after its audio ran out, until enough is buffered to play on. Counts as playing.
+    Buffering,
     Reconnecting,
     // Stopped by an interruption, and plays again when it ends.
     Interrupted,
