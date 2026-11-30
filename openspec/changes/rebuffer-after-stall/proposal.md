@@ -58,7 +58,7 @@ too: it rests on how Android 13 and later draw a buffering session, which hand c
 
 A headset press while the station connects or reconnects on Android plays it again instead of
 stopping it, as Android counts only a playing session as playing. That bug is older than this
-change and stays out of it; showing a rebuffer as playing keeps it from reaching rebuffering.
+change and stays out of it (#73); showing a rebuffer as playing keeps it from reaching rebuffering.
 
 A link slower than the stream can only be heard in full on a lower-bitrate stream. That's Q41,
 which stays open, with its default of not in the first version.

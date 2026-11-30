@@ -240,7 +240,7 @@ Windows' `MediaControls` maps it to `Playing`, with `Connecting` and `Reconnecti
 
 The headset press while connecting or reconnecting already plays the station again instead of
 stopping it, for the reason above. That's a bug of its own, older than this change, and stays out
-of it.
+of it (#73).
 
 ### Testing the engine
 The strategy (`doc/dev/principles/testing-strategy.md`) plans an engine tier,
