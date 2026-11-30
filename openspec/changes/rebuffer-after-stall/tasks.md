@@ -45,7 +45,7 @@ hand on Windows 11 and the Galaxy A73, and the PR lists each check with its resu
 
 ## 4. Hand checks
 
-- [ ] 4.1 On Windows, play a station through a throttling proxy run from the scratchpad, not committed, that relays its stream at 70% and then 50% of its bitrate, with the app's `--url` hand-check launch. Verify:
+- [x] 4.1 On Windows, play a station through a throttling proxy run from the scratchpad, not committed, that relays its stream at 70% and then 50% of its bitrate, with the app's `--url` hand-check launch. Verify:
   - "Link slower than the stream": no stutter; silences of about level ÷ rate, and the states in the console log `Playing`, `Buffering`, `Playing`;
   - "Repeated stalls": the silences grow with the levels 4, 8, 16, 16;
   - "Fade-in after rebuffering": no click at a resume, sampling the app's audio-session peak every 20 ms;
