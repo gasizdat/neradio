@@ -71,7 +71,7 @@ Every new page in groups 4 and 5 calls `neradio.scrollToTop` on its first render
   - the media controls show a renamed station's new name and picture while it plays. On the A73, a swiped-away notification stays gone after renaming the stopped station and changing its picture;
   - a `library.json` that names a picture with no `logos/` folder: resetting that logo works, with no error;
   - everything is the same after a restart, and after installing a newer build over the installed one.
-- [ ] 7.2 The CI run: `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf`, and `dotnet format whitespace` with `--verify-no-changes`, all clean.
+- [x] 7.2 The CI run: `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf`, and `dotnet format whitespace` with `--verify-no-changes`, all clean.
 
 ## Workflow follow-up
 
