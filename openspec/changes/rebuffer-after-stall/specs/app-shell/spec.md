@@ -1,0 +1,51 @@
+## MODIFIED Requirements
+
+### Requirement: Status line
+The player bar's status line SHALL show the track title while the station plays and reports one. Otherwise it SHALL say which of these applies:
+- the station is connecting;
+- it's reconnecting;
+- it's buffering after its audio ran out, with how many whole seconds of audio are buffered out of how many it waits for, such as `Buffering… 5 / 8 s`, counting up at least once a second while it's on screen;
+- it's stopped;
+- it plays but sends no track titles;
+- playback waits for a call or another interruption to end;
+- the station's format isn't supported.
+
+#### Scenario: Title while playing
+- **WHEN** a station plays and its stream reports the title `Artist A - Song 1`
+- **THEN** the status line shows `Artist A - Song 1`
+
+#### Scenario: Empty title
+- **WHEN** a station plays, its stream reported `Artist A - Song 1`, and then reports an empty title
+- **THEN** the status line says that the station sends no track titles, not `Artist A - Song 1`
+
+#### Scenario: Reconnecting
+- **WHEN** the connection is lost and the app reconnects
+- **THEN** the status line says it's reconnecting, and the player bar still shows the same station
+
+#### Scenario: Buffering
+- **WHEN** a station that shows the title `Artist A - Song 1` runs out of audio, waits for 8 seconds of it, and has 5 seconds buffered
+- **THEN** the status line shows `Buffering… 5 / 8 s`, not the title
+
+#### Scenario: Buffering counts up
+- **WHEN** the status line shows `Buffering… 5 / 8 s` and another 2 seconds of audio arrive
+- **THEN** within a second it shows `Buffering… 7 / 8 s`, without any other change to the player
+
+#### Scenario: Title after buffering
+- **WHEN** a station that showed `Artist A - Song 1` plays on after buffering
+- **THEN** the status line shows `Artist A - Song 1` again
+
+#### Scenario: Connection lost while buffering
+- **WHEN** a station is buffering and its connection is lost
+- **THEN** the status line says it's reconnecting, not buffering
+
+#### Scenario: Network change while buffering
+- **WHEN** a station is buffering and the network changes
+- **THEN** the status line says it's reconnecting, not buffering
+
+#### Scenario: Unsupported format
+- **WHEN** playback stops because no stream of the station is in a format the app can play
+- **THEN** the status line says that the station's format isn't supported
+
+#### Scenario: Interrupted by a call
+- **WHEN** a phone call stops playback on Android
+- **THEN** the status line says playback waits for the call to end, and the button stops the station, so it doesn't play when the call ends
