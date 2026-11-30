@@ -38,6 +38,10 @@ The player bar's status line SHALL show the track title while the station plays 
 - **WHEN** a station is buffering and its connection is lost
 - **THEN** the status line says it's reconnecting, not buffering
 
+#### Scenario: Network change while buffering
+- **WHEN** a station is buffering and the network changes
+- **THEN** the status line says it's reconnecting, not buffering
+
 #### Scenario: Unsupported format
 - **WHEN** playback stops because no stream of the station is in a format the app can play
 - **THEN** the status line says that the station's format isn't supported

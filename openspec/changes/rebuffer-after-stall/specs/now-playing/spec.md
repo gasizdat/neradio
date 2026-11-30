@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Buffered audio
-While the selected station plays, buffers or reconnects, Now playing SHALL show how many whole seconds of its audio are buffered ahead of what's heard, such as `Buffer: 23 s`, and SHALL update it at least once a second while it's on screen. It SHALL count the audio that's heard, which while reconnecting is the lost connection's. It SHALL NOT show it while the station connects, is stopped, is interrupted or isn't supported.
+While the selected station plays, buffers or reconnects, once some of its audio has played, Now playing SHALL show how many whole seconds of the audio that's heard are buffered ahead, such as `Buffer: 23 s`, updated at least once a second while it's on screen. While reconnecting, that's the lost connection's audio. It SHALL NOT show it at any other time.
 
 #### Scenario: Playing
 - **WHEN** the selected station plays with 23 seconds of audio buffered
@@ -14,6 +14,10 @@ While the selected station plays, buffers or reconnects, Now playing SHALL show 
 #### Scenario: Reconnecting
 - **WHEN** the selected station's connection is lost, and the app reconnects while 12 seconds of its audio are buffered
 - **THEN** Now playing shows `Buffer: 12 s`, and the number falls as that audio plays
+
+#### Scenario: Reconnecting before any audio played
+- **WHEN** the user plays a station, and its first round fails before any of its audio plays
+- **THEN** Now playing shows no buffer while the app reconnects
 
 #### Scenario: Stopped
 - **WHEN** the selected station is stopped
