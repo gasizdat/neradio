@@ -36,9 +36,9 @@ hand on Windows 11 and the Galaxy A73, and the PR lists each check with its resu
 ## 3. Engine
 
 - [x] 3.1 In `MixerSource` and `BassEngine`, as in design.md:
-  - the run-out flag's three states, with `TakeOver` claiming a run-out current stream by compare-exchange before its exchange on `_next`, and handing the claim back if that exchange fails; replaced counts as run out in its guard; the `data == 1` sync moves only from run out to playing;
-  - the stall: pause a stream that stalls while it's current and its connection hasn't ended, set `WaitingFor` (as ticks, by `Interlocked.Exchange`) from its `RebufferLevel`, raise `Stalled`, and queue a resume check;
-  - the resume check, from `CheckReady`, the queued check, `PlayOut` and `Leave`: once `BufferedSeconds` reaches `WaitingFor`, or at once when the connection has ended, clear `WaitingFor` by exchange, claim the stream back by compare-exchange, fade it in over 0.1 seconds in the mixer's bytes (worked out by the engine), unpause it and raise `Resumed`;
+  - the run-out state's four values (playing, run out, replaced, playing out) with a count of stalls in the same field, with `TakeOver` claiming a run-out current stream by compare-exchange before its exchange on `_next`, and handing the claim back if that exchange fails; replaced and playing out count as run out in its guard; the `data == 1` sync moves only from run out or playing out to playing;
+  - the stall: count it, pause a stream that stalls while it's current and its connection hasn't ended, set `WaitingFor` (as ticks, by `Interlocked.Exchange`) from its `RebufferLevel`, raise `Stalled`, and queue a resume check;
+  - the resume check, from `CheckReady`, the queued check, `PlayOut` and `Leave`: once `BufferedSeconds` reaches `WaitingFor`, or at once when the connection has ended, claim the stall it read by compare-exchange, then clear `WaitingFor`, fade it in over 0.1 seconds in the mixer's bytes (worked out by the engine), unpause it and raise `Resumed`; once the connection has ended, claim it as playing out, and after the unpause set it back to run out unless its audio flowed, and call `TakeOver`;
   - `PlayOut` and `Leave` mark the connection ended, so the stream doesn't rebuffer again.
 
   Verify that both apps build and the tests pass.

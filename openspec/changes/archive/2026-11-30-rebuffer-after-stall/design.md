@@ -65,9 +65,9 @@ next stall.
 over, against the spec's "Level kept across a reconnect", and the rule would sit where no test runs.
 
 ### Stalling, in `MixerSource`
-In the stall sync, with `data == 0`, it marks the stream run out and calls `TakeOver` as now. If
-the stream is then still the current one, and its connection hasn't ended (`PlayOut` or `Leave`),
-it:
+In the stall sync, with `data == 0`, it marks the stream run out, counts the stall, and calls
+`TakeOver` as now. If the stream is then still the current one, and its connection hasn't ended
+(`PlayOut` or `Leave`), it:
 - pauses the channel in the mixer (`MixerChanPause`);
 - sets `WaitingFor` from `RebufferLevel`, read once, in that sync;
 - raises `Stalled`;
@@ -91,12 +91,21 @@ with `Volatile.Read`. A `TimeSpan?` can't be exchanged atomically and could be r
 The resume check runs after each write (`CheckReady`, outside the gate, in both sources), from the
 queued check above, and from `PlayOut` and `Leave`. It resumes a rebuffering stream once
 `BufferedSeconds` reaches `WaitingFor`, or at once when the connection has ended:
-- it clears `WaitingFor` with `Interlocked.Exchange`, and goes on only if it was set, so one stall
-  gets one resume;
-- it takes the stream back from run out with a compare-exchange, and goes on only if `TakeOver`
-  hasn't claimed it first (below);
+- it reads the stream's state, then `WaitingFor`, and goes on only if the stream has run out and
+  waits;
+- it takes the stream back from the state it read with a compare-exchange, and goes on only if
+  that succeeds. The state counts the stream's stalls, so the claim fails if another check resumed
+  this stall, if the stream stalled again since, or if `TakeOver` claimed it first (below);
+- only then it clears `WaitingFor`. Cleared before the claim, the level would be lost when `TakeOver`
+  hands the stream back, and the stream would stay paused;
 - it sets a volume envelope from 0 to 1 over 0.1 seconds, unpauses the channel and raises
   `Resumed`.
+
+Once the connection has ended, the stream may have nothing left to play. BASSmix raises no stall
+sync for a channel unpaused while it's still empty, so a stream marked playing would block `TakeOver`
+for good. So on that path the claim takes the stream to a fourth state, playing out, which `TakeOver`
+can't claim. After the unpause the stream goes back to run out, unless the `data == 1` sync has
+moved it to playing as its audio flowed, and calls `TakeOver`.
 
 The 0.1 seconds are converted to bytes in the mixer's format, as the crossfade's 2 seconds are
 (`_fadeBytes`): the engine works them out once with `ChannelSeconds2Bytes(_mixer, 0.1)` and the
@@ -127,7 +136,7 @@ replaced to run out, so a later `TakeOver` or a resume can still claim it. The o
 leave `next` in neither slot when the resume wins, and it would never play. For the guard at the
 top of `TakeOver`, replaced counts as run out. A leaving stream that hasn't run out needs no claim: it fades
 into the next one as now. The `data == 1` sync, for a channel that wasn't paused, moves only from
-run out to playing, by the same compare-exchange.
+run out or playing out to playing, by the same compare-exchange.
 
 ### The connection's end
 A stream that rebuffers when its connection ends would never write again, so it would never reach

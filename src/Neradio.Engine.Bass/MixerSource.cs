@@ -10,10 +10,14 @@ internal abstract class MixerSource : IAudioStream
     // Q30: playback starts once this much audio is buffered.
     private const double StartSeconds = 4;
     // Whether its audio has run out: a stream that plays on after rebuffering and one that TakeOver
-    // replaces each take it from RunOut by compare-exchange, so only one of them can.
+    // replaces each take it from RunOut by compare-exchange, so only one of them can. PlaysOut holds
+    // it while it's unpaused after its connection ended, maybe with nothing left to play.
     private const int Plays = 0;
     private const int RunOut = 1;
     private const int Replaced = 2;
+    private const int PlaysOut = 3;
+    // The state takes the low bits, and the count of its stalls the rest.
+    private const int States = 4;
     protected const double BufferSeconds = 60;
     // How often a write waiting for room in the buffer tries again.
     protected static readonly TimeSpan Retry = TimeSpan.FromMilliseconds(100);
@@ -24,13 +28,12 @@ internal abstract class MixerSource : IAudioStream
     private readonly SyncProcedure _fadedOut;
     private readonly BassEngine _engine;
     private volatile bool _isReady;
-    private int _runOut;
+    private int _state;
     private volatile bool _isLeaving;
     // Its connection has ended, so it doesn't rebuffer.
     private volatile bool _hasEnded;
     private volatile bool _isDisposed;
-    // While it rebuffers, the ticks of audio it waits for; 0 otherwise. Set by the stall sync, and
-    // cleared by exchange, so each stall resumes once.
+    // While it rebuffers, the ticks of audio it waits for; 0 otherwise.
     private long _waitingTicks;
 
     protected MixerSource(BassEngine engine)
@@ -40,9 +43,9 @@ internal abstract class MixerSource : IAudioStream
         {
             if (data == 0)
                 Stall();
-            else
-                // Audio again, for a channel that wasn't paused when it ran out.
-                Interlocked.CompareExchange(ref _runOut, Plays, RunOut);
+            // Audio again. Unpausing a channel that's still empty raises neither.
+            else if (!Move(RunOut, Plays))
+                Move(PlaysOut, Plays);
         };
         _fadedOut = (_, _, _, _) => ThreadPool.QueueUserWorkItem(_ => Dispose());
     }
@@ -61,8 +64,8 @@ internal abstract class MixerSource : IAudioStream
     }
 
     public bool IsReady => _isReady;
-    // Replaced counts too: TakeOver is replacing it.
-    public bool HasRunOut => Volatile.Read(ref _runOut) != Plays;
+    // Replaced and PlaysOut count too.
+    public bool HasRunOut => Volatile.Read(ref _state) % States != Plays;
     public bool IsLeaving => _isLeaving;
 
     public event Action? Playing;
@@ -99,10 +102,10 @@ internal abstract class MixerSource : IAudioStream
 
     // In TakeOver, before it replaces a stream that has run out. False when the stream has played on
     // after rebuffering first.
-    public bool TryReplace() => Interlocked.CompareExchange(ref _runOut, Replaced, RunOut) == RunOut;
+    public bool TryReplace() => Move(RunOut, Replaced);
 
     // In TakeOver, when it couldn't replace the stream after all.
-    public void KeepAfterAll() => Interlocked.CompareExchange(ref _runOut, RunOut, Replaced);
+    public void KeepAfterAll() => Move(Replaced, RunOut);
 
     // In TakeOver, before Play.
     public void FadeIn(long length) => Fade(0, 1, length);
@@ -165,7 +168,7 @@ internal abstract class MixerSource : IAudioStream
     // the pause. A write may have checked before the level was set, so it's checked again from here.
     private void Stall()
     {
-        Interlocked.CompareExchange(ref _runOut, RunOut, Plays);
+        Move(Plays, States + RunOut);
         _engine.TakeOver();
         if (_hasEnded || !_engine.IsCurrent(this))
             return;
@@ -176,23 +179,44 @@ internal abstract class MixerSource : IAudioStream
     }
 
     // Plays on once the level is buffered, or once its connection has ended, with a short fade-in
-    // where the channel would otherwise start mid-wave. Not if TakeOver is replacing it: the level
-    // stays, so if TakeOver hands it back, the next check plays it on. Only one check can claim it,
-    // and the channel stays paused until then, so no new stall can set another level in between.
+    // where the channel would otherwise start mid-wave. A check claims only the stall it read, so it
+    // loses to another check, to a later stall, and to TakeOver replacing it. The level stays until
+    // a claim, so if TakeOver hands the stream back, the next check plays it on. The channel stays
+    // paused until the claim's done, so no new stall can set another level in between. Once its
+    // connection has ended, it may have nothing left to play, and then no sync comes: it counts as
+    // run out again unless audio has flowed, so the next stream can still replace it.
     private void CheckRebuffered()
     {
+        var state = Volatile.Read(ref _state);
         var waiting = Interlocked.Read(ref _waitingTicks);
-        if (waiting == 0)
+        if (state % States != RunOut || waiting == 0)
             return;
+        var hasEnded = _hasEnded;
         var level = TimeSpan.FromTicks(waiting);
-        if (!_hasEnded && BufferedSeconds < level.TotalSeconds)
+        if (!hasEnded && BufferedSeconds < level.TotalSeconds)
             return;
-        if (Interlocked.CompareExchange(ref _runOut, Plays, RunOut) != RunOut)
+        var claimed = state - RunOut + (hasEnded ? PlaysOut : Plays);
+        if (Interlocked.CompareExchange(ref _state, claimed, state) != state)
             return;
         Interlocked.Exchange(ref _waitingTicks, 0);
         FadeIn(_engine.ResumeFadeBytes);
         BassMix.ChannelFlags(Channel, BassFlags.Default, BassFlags.MixerChanPause);
+        if (hasEnded && Move(PlaysOut, RunOut))
+            _engine.TakeOver();
         Raise(() => Resumed?.Invoke());
+    }
+
+    // Keeps the count of stalls, which only a stall adds to.
+    private bool Move(int from, int to)
+    {
+        while (true)
+        {
+            var state = Volatile.Read(ref _state);
+            if (state % States != from)
+                return false;
+            if (Interlocked.CompareExchange(ref _state, state - from + to, state) == state)
+                return true;
+        }
     }
 
     // An envelope starts in the mix where it's set, and its last level holds after it.
