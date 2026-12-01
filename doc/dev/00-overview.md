@@ -56,8 +56,8 @@ From the bottom up. Dependencies only point down this list, never up.
   folder, each behind an interface the core defines.
 
 The tests mirror the layers: `Neradio.Core.Tests`, `Neradio.UI.Tests` and, on Windows,
-`Neradio.Engine.Bass.Tests`. See
-[principles/testing-strategy.md](principles/testing-strategy.md).
+`Neradio.Engine.Bass.Tests`. `Neradio.App.Tests` drives the built app instead, from the PC on
+Windows and on the phone. See [principles/testing-strategy.md](principles/testing-strategy.md).
 
 Keeping `Neradio.Core` and `Neradio.UI` free of MAUI is a maintained boundary, not an accident: it
 keeps the logic and the screens testable without a device, and keeps the engine replaceable.

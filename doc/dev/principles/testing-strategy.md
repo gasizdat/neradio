@@ -23,13 +23,28 @@ and the tests pull audio from its mixer as fast as BASS mixes it, so a minute of
 minute. The tier for what the adapter promises behind the engine seam: which formats decode, the
 start level, the switch from one stream to the next, the crossfade, rebuffering after a stall,
 decoding progress, unsupported data, Ogg titles and the buffer's limit. They play short test audio made for them, committed with the command
-that made it. The adapter's Android side needs a device, so it stays a hand check.
+that made it. The adapter's Android side needs a device, so the app tests reach it on the phone.
 
-**Hand checks** on a real phone and on Windows: what depends on the platform or on real stations,
-such as formats in the wild, background playback, the media session, calls, network switches and
-the output device. An emulator can fake a call and deep sleep, but not real network switches,
-Bluetooth or a phone maker's battery saver. Each implementation PR lists the hand checks it ran,
-with their results.
+**App tests** (`Neradio.App.Tests`): the built debug app, driven from the PC on Windows and on the
+Galaxy A73. The tier for what only the whole app shows: the screens in both layouts, Android's
+Back, the pickers, the media controls and the notification, the switch and the rebuffer as they
+sound, and what's kept across a restart or an update. They take the PC's sound and the phone's
+screen for minutes, so they run only when the run asks for them, for Windows, the phone or both.
+They:
+- never touch the user's own data: each run starts the app on a data folder and a station list of
+  its own, through launch options that only debug builds have;
+- play local test streams served from the PC, which the phone reaches through adb, never real
+  stations, so they need no internet and never the phone's mobile data;
+- hear the sound on Windows through the app's audio session, and on the phone through the level
+  the engine mixes, which the debug build reports: on the phone they prove the mix, not the
+  speaker;
+- leave each device as they found it: its rotation, its volume and the data they seeded.
+
+**Hand checks** on a real phone and on Windows: what no test can reach. Real stations and formats
+in the wild, the sound from the device's own output, calls, a Bluetooth headset's buttons, network
+switches the phone can't make by itself, such as Wi-Fi to cellular, and whether a screen looks like
+the concept demo, in the screenshots the app tests save. An emulator can fake a call and deep sleep,
+but not real network switches, Bluetooth or a phone maker's battery saver.
 
 ## Rules
 
@@ -43,10 +58,14 @@ test that mirrors its WHEN/THEN, or a hand check where no test can reach it.
 
 **A test that can't run on a machine is skipped, never passed.** If an engine test needs a part
 of Windows that a machine lacks, such as Media Foundation's AAC decoder on a server image, it's
-reported as skipped with the reason, so CI's summary shows what didn't run.
+reported as skipped with the reason, so CI's summary shows what didn't run. An app test is skipped
+when the run didn't ask for its platform, or when there's no phone, no built app or no sound device.
 
 **Run the canonical entry point,** the one CI runs, not an ad-hoc subset: the affected test classes
 first while working, then the whole suite before calling anything done.
+
+**An implementation PR runs the app tests on both platforms,** as CI can't, and lists their
+results with the hand checks it ran or left for later.
 
 ## Non-goals
 
