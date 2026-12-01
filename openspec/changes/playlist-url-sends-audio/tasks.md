@@ -1,22 +1,26 @@
 # Tasks
 
 One group: the core, unit-tested in `Neradio.Core.Tests` on `FakeHttp` and the fake engine, as the
-existing playlist tests are. No platform code changes.
+existing playlist tests are, then checks on Windows 11 and the Galaxy A73. No platform code changes.
 
 ## 1. Core
 
-- [ ] 1.1 Move `IcyStream.IsAudio` where `Playlists` can share it, and add the playlist types from design.md as not audio. `DownloadAsync` reports an answer whose type is audio without reading its body, and `PlaylistAsync` then connects to the URL as `StreamAsync` does. Verify with `PlayerTests` named after the scenarios:
+- [ ] 1.1 Let `FakeHttp`'s `Text` and `Stream` serve an answer with no content type. Verify that the existing tests pass unchanged.
+- [ ] 1.2 Add the playlist-type test from design.md to `Playlists`, with audio being `IcyStream`'s test less it. The download `PlaylistAsync` makes reports an audio answer without reading its body, and `PlaylistAsync` then calls `AttemptAsync` with `IcyStream.ReadAsync`. `IcyStream`'s own test and `HlsStream`'s downloads don't change. Verify with `PlayerTests` named after the scenarios:
   - "Playlist URL that sends audio": a `.pls` URL and an `.m3u` URL each answering `audio/mpeg`, and one answering `audio/aacp`, play, and the requests are the URL twice, the second with `Icy-MetaData: 1`; an ICY title in that stream is shown;
-  - "Playlist type that starts with audio": `.pls` with `audio/x-scpls` and `.m3u` with `audio/x-mpegurl` play the streams they list, and the URL isn't requested as a stream;
+  - "Playlist type that starts with audio", as a theory over `audio/x-scpls`, `audio/scpls`, `audio/x-mpegurl`, `audio/mpegurl` and `audio/x-mpegURL`: the playlist's streams play, and the URL isn't requested again;
+  - an `.m3u8` HLS playlist answering `audio/mpegurl` plays as HLS, and one answering `audio/mpeg` plays as a stream;
   - "Playlist without a content type": `.m3u` with no content type, and with `text/plain`, play the stream they list;
-  - an `.m3u8` URL answering `audio/mpeg` plays as a stream;
+  - an HLS refresh answering an audio type is still read as a playlist;
+  - a stream URL that isn't a playlist's, answering `audio/x-mpegurl` with MP3 audio, still plays;
   - a playlist URL whose audio stream is lost is tried again first in the next round, and plays again.
 
   The existing playlist and HLS tests pass unchanged.
 
 ## 2. Checks
 
-- [ ] 2.1 Run `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf`, the `dotnet format whitespace` check, and `openspec validate playlist-url-sends-audio`. Verify that all pass. Then play the three URLs from #54 that answer with audio, and `http://classicrock109.com/tunein/cr109hi.pls`, which is a real playlist: by hand, or as real stations are, in #60's postponed row.
+- [ ] 2.1 Run `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf`, the `dotnet format whitespace` check, and `openspec validate playlist-url-sends-audio`. Verify that all pass.
+- [ ] 2.2 On Windows 11 and on the Galaxy A73, play the three URLs from #54 that answer with audio, among them the `audio/aacp` ones, which Windows decodes with its own decoder, and `http://classicrock109.com/tunein/cr109hi.pls`, which is a real playlist. These are real stations, so they go to #60's postponed row.
 
 ## Workflow follow-up
 
