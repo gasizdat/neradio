@@ -17,6 +17,8 @@ internal sealed class BassEngine : IAudioEngine
     private const int BufferMilliseconds = 60_000;
     // Q42's crossfade between stations.
     private const double FadeSeconds = 2;
+    // Long enough to keep a stream that plays on after rebuffering from clicking, too short to hear.
+    private const double ResumeFadeSeconds = 0.1;
 
     private readonly int _mixer;
     // In the mixer's format, as a mixer's envelope counts it.
@@ -35,7 +37,11 @@ internal sealed class BassEngine : IAudioEngine
         ManagedBass.Bass.PluginLoad("bassopus");
         _mixer = BassMix.CreateMixerStream(48000, 2, BassFlags.Float | BassFlags.MixerNonStop);
         _fadeBytes = ManagedBass.Bass.ChannelSeconds2Bytes(_mixer, FadeSeconds);
+        ResumeFadeBytes = ManagedBass.Bass.ChannelSeconds2Bytes(_mixer, ResumeFadeSeconds);
     }
+
+    // In the mixer's format, as _fadeBytes.
+    public long ResumeFadeBytes { get; }
 
     public IAudioStream Open(string contentType)
     {
@@ -58,17 +64,27 @@ internal sealed class BassEngine : IAudioEngine
     public void Add(int channel) =>
         BassMix.MixerAddChannel(_mixer, channel, BassFlags.MixerChanPause | BassFlags.MixerChanNoRampin);
 
+    public bool IsCurrent(MixerSource source) => Volatile.Read(ref _current) == source;
+
     // Also runs on the mixer thread, in a stall sync, so it takes no lock: the switch happens
     // in the mix where the old stream runs out, or where the next one is ready to replace a
-    // leaving one, which then fades into it.
+    // leaving one, which then fades into it. A stream that has run out is claimed first, as it
+    // could play on after rebuffering, and handed back if the next one was taken meanwhile.
     public void TakeOver()
     {
         var next = Volatile.Read(ref _next);
         var current = Volatile.Read(ref _current);
         if (next is not { IsReady: true } || current is { HasRunOut: false, IsLeaving: false })
             return;
-        if (Interlocked.CompareExchange(ref _next, null, next) != next)
+        var claimed = current is { HasRunOut: true };
+        if (claimed && !current!.TryReplace())
             return;
+        if (Interlocked.CompareExchange(ref _next, null, next) != next)
+        {
+            if (claimed)
+                current!.KeepAfterAll();
+            return;
+        }
         Volatile.Write(ref _current, next);
         if (current is { HasRunOut: false })
         {

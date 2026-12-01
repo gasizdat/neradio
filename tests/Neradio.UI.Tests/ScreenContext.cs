@@ -100,6 +100,15 @@ public abstract class ScreenContext : BunitContext
     // The server closes the newest connection.
     protected void Drops(Station station) => Http.LastBody(station.PrimaryStream).End();
 
+    // The newest stream holds that many seconds of audio ahead of what's heard.
+    protected void Buffers(double seconds) => Engine.Streams[^1].Buffered = TimeSpan.FromSeconds(seconds);
+
+    // The newest stream's audio runs out, and it waits for its level.
+    protected void Stalls() => Engine.Streams[^1].Stall();
+
+    // The newest stream plays on after a stall.
+    protected void Resumes() => Engine.Streams[^1].Resume();
+
     // Each stream the station has sends audio the app can't play.
     protected void Rejects() => Engine.Streams[^1].RejectFormat();
 

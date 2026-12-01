@@ -31,7 +31,12 @@
         @if (Station == Player.Station)
         {
             var state = Player.State;
-            <div class="now-title"><span class="lamp" data-status="@PlayerStatus.Lamp(state)"></span> @PlayerStatus.Line(state, Player.Title)</div>
+            var buffered = Player.Buffered;
+            <div class="now-title"><span class="lamp" data-status="@PlayerStatus.Lamp(state)"></span> @PlayerStatus.Line(state, Player.Title, buffered, Player.WaitingFor)</div>
+            @if (buffered is { } audio)
+            {
+                <div class="now-title hint buffer">Buffer: @((int)audio.TotalSeconds) s</div>
+            }
             @if (state == PlayerState.Stopped)
             {
                 <div class="now-title hint">Press play to tune in to the live broadcast.</div>
@@ -72,6 +77,9 @@
 
     [Parameter, EditorRequired]
     public Station Station { get; set; } = null!;
+
+    // While it shows the buffer, which drains and fills with no change to the player's state.
+    protected override bool Ticks => Station == Player.Station && Player.Buffered is not null;
 
     private void ResetName() => Messages.Save(() => Library.ResetName(Station));
 

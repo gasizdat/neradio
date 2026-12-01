@@ -37,6 +37,8 @@ internal sealed class Connection : IDisposable
     public string? WaitingTitle { get; set; }
 
     public event Action? Playing;
+    public event Action? Stalled;
+    public event Action? Resumed;
     // An Ogg title, which the engine raises when decoding reaches it.
     public event Action<string>? TitleChanged;
 
@@ -44,6 +46,8 @@ internal sealed class Connection : IDisposable
     {
         Audio = _engine.Open(contentType);
         Audio.Playing += () => Playing?.Invoke();
+        Audio.Stalled += () => Stalled?.Invoke();
+        Audio.Resumed += () => Resumed?.Invoke();
         Audio.Unsupported += Reject;
         Audio.TitleChanged += title => TitleChanged?.Invoke(title);
     }

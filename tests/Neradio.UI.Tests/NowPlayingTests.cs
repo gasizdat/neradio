@@ -158,6 +158,152 @@ public sealed class NowPlayingTests : ScreenContext
         Assert.Contains("This station's format isn't supported", now.Find(".now-title").TextContent);
     }
 
+    [Fact]
+    public void Buffering()
+    {
+        var station = Station("Jazz Lounge", Stream);
+        Play(station);
+        SendTitle(station, "Artist A - Song 1");
+        Stalls();
+        Resumes();
+        var now = Render<NowPlaying>();
+
+        Buffers(5);
+        Stalls();
+
+        now.WaitForAssertion(() => Assert.Equal("Buffering… 5 / 8 s", Status(now)));
+        Assert.Equal("buffering", now.Find(".now-title .lamp").GetAttribute("data-status"));
+    }
+
+    [Fact]
+    public void BufferingCountsUp()
+    {
+        Play(Station("Jazz Lounge", Stream));
+        Buffers(2);
+        Stalls();
+        var now = Render<NowPlaying>();
+
+        Buffers(3);
+        Advance(1);
+
+        now.WaitForAssertion(() => Assert.Equal("Buffering… 3 / 4 s", Status(now)));
+    }
+
+    [Fact]
+    public void TitleAfterBuffering()
+    {
+        var station = Station("Jazz Lounge", Stream);
+        Play(station);
+        SendTitle(station, "Artist A - Song 1");
+        Stalls();
+        var now = Render<NowPlaying>();
+
+        Resumes();
+
+        now.WaitForAssertion(() => Assert.Equal("Artist A - Song 1", Status(now)));
+    }
+
+    [Fact]
+    public void ConnectionLostWhileBuffering()
+    {
+        var station = Station("Jazz Lounge", Stream);
+        Play(station);
+        Stalls();
+        var now = Render<NowPlaying>();
+
+        Drops(station);
+
+        now.WaitForAssertion(() => Assert.Equal("Reconnecting…", Status(now)));
+    }
+
+    [Fact]
+    public void NetworkChangeWhileBuffering()
+    {
+        Play(Station("Jazz Lounge", Stream));
+        Stalls();
+        var now = Render<NowPlaying>();
+
+        Player.NetworkChanged();
+
+        now.WaitForAssertion(() => Assert.Equal("Reconnecting…", Status(now)));
+    }
+
+    // Buffered audio
+
+    [Fact]
+    public void BufferWhilePlaying()
+    {
+        Play(Station("Jazz Lounge", Stream));
+        Buffers(23.6);
+
+        var now = Render<NowPlaying>();
+
+        Assert.Equal("Buffer: 23 s", Buffer(now));
+    }
+
+    [Fact]
+    public void BufferDrains()
+    {
+        Play(Station("Jazz Lounge", Stream));
+        Buffers(23);
+        var now = Render<NowPlaying>();
+
+        Buffers(20);
+        Advance(1);
+
+        now.WaitForAssertion(() => Assert.Equal("Buffer: 20 s", Buffer(now)));
+    }
+
+    [Fact]
+    public void BufferWhileReconnecting()
+    {
+        var station = Station("Jazz Lounge", Stream);
+        Play(station);
+        Buffers(12);
+        var now = Render<NowPlaying>();
+
+        Drops(station);
+        Buffers(11);
+        Advance(1);
+
+        now.WaitForAssertion(() => Assert.Equal("Buffer: 11 s", Buffer(now)));
+        Assert.Equal(PlayerState.Reconnecting, Player.State);
+    }
+
+    [Fact]
+    public void NoBufferWhileReconnectingBeforeAnyAudioPlayed()
+    {
+        Player.Play(Station("Jazz Lounge", Stream));
+        Advance(1);
+
+        var now = Render<NowPlaying>();
+
+        Assert.Equal(PlayerState.Reconnecting, Player.State);
+        Assert.Empty(now.FindAll(".buffer"));
+    }
+
+    [Fact]
+    public void NoBufferWhileStopped()
+    {
+        Play(Station("Jazz Lounge", Stream));
+        Player.Stop(StopKind.User);
+
+        var now = Render<NowPlaying>();
+
+        Assert.Empty(now.FindAll(".buffer"));
+    }
+
+    [Fact]
+    public void NoBufferWhileConnecting()
+    {
+        Serve(Stream);
+        Player.Play(Station("Jazz Lounge", Stream));
+
+        var now = Render<NowPlaying>();
+
+        Assert.Empty(now.FindAll(".buffer"));
+    }
+
     // Screens follow the player
 
     [Fact]
@@ -191,6 +337,10 @@ public sealed class NowPlayingTests : ScreenContext
         Assert.Equal(PlayerState.Playing, Player.State);
         Assert.Equal(2, Http.Bodies[Stream].Count);
     }
+
+    private static string Status(IRenderedComponent<NowPlaying> now) => now.Find(".now-title").TextContent.Trim();
+
+    private static string Buffer(IRenderedComponent<NowPlaying> now) => now.Find(".buffer").TextContent;
 
     private static string ListedStation =>
         $$"""{"version": 1, "stations": [{"name": "Jazz Lounge", "streams": ["{{Stream}}"]}]}""";

@@ -113,7 +113,7 @@ internal sealed class MediaControls
     }
 
     private static bool IsActive(PlayerState state) =>
-        state is PlayerState.Connecting or PlayerState.Playing or PlayerState.Reconnecting or PlayerState.Interrupted;
+        state is PlayerState.Connecting or PlayerState.Playing or PlayerState.Buffering or PlayerState.Reconnecting or PlayerState.Interrupted;
 
     private void Update()
     {
@@ -145,7 +145,7 @@ internal sealed class MediaControls
 
             _session.SetMetadata(Metadata());
             _session.SetPlaybackState(SessionState(state));
-            HoldLocks(state is PlayerState.Connecting or PlayerState.Playing or PlayerState.Reconnecting);
+            HoldLocks(state is PlayerState.Connecting or PlayerState.Playing or PlayerState.Buffering or PlayerState.Reconnecting);
 
             // Android may refuse to start a foreground service from the background, as after a
             // call, so the service stays in the foreground until playback stops.
@@ -224,12 +224,14 @@ internal sealed class MediaControls
 
     // Headset buttons toggle through PlayPause: a press stops a station that plays, connects or is
     // interrupted, and plays a stopped one. Android 13 and later draw a paused session with a play
-    // button, so an interruption shows as playing: a press during a call is the user's stop.
+    // button, so an interruption shows as playing: a press during a call is the user's stop. A
+    // rebuffer, which can last half a minute, shows as playing too: a press on a buffering session
+    // calls OnPlay, and Android 13 and later seem to draw it with no button.
     private static PlaybackState SessionState(PlayerState state)
     {
         var (shown, actions) = state switch
         {
-            PlayerState.Playing or PlayerState.Interrupted => (PlaybackStateCode.Playing, PlaybackState.ActionPause | PlaybackState.ActionStop),
+            PlayerState.Playing or PlayerState.Buffering or PlayerState.Interrupted => (PlaybackStateCode.Playing, PlaybackState.ActionPause | PlaybackState.ActionStop),
             PlayerState.Connecting or PlayerState.Reconnecting => (PlaybackStateCode.Buffering, PlaybackState.ActionPause | PlaybackState.ActionStop),
             _ => (PlaybackStateCode.Stopped, PlaybackState.ActionPlay),
         };

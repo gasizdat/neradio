@@ -99,6 +99,8 @@ sealed class FakeBody : Stream
     private TaskCompletionSource<int>? _reader;
     private Memory<byte> _readerBuffer;
 
+    // A read then goes on after it's cancelled, until the body ends or fails, as a socket's can.
+    public bool IgnoresCancellation { get; set; }
     public override bool CanRead => true;
     public override bool CanSeek => false;
     public override bool CanWrite => false;
@@ -140,7 +142,11 @@ sealed class FakeBody : Stream
         var reader = new TaskCompletionSource<int>();
         _reader = reader;
         _readerBuffer = buffer;
-        cancellationToken.Register(() => reader.TrySetCanceled(cancellationToken));
+        cancellationToken.Register(() =>
+        {
+            if (!IgnoresCancellation)
+                reader.TrySetCanceled(cancellationToken);
+        });
         return new ValueTask<int>(reader.Task);
     }
 

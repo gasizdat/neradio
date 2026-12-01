@@ -95,7 +95,7 @@ internal sealed class MediaControls
     // A station that connects shows as playing, so the key stops it.
     private static MediaPlaybackStatus Status(PlayerState state) => state switch
     {
-        PlayerState.Connecting or PlayerState.Playing or PlayerState.Reconnecting => MediaPlaybackStatus.Playing,
+        PlayerState.Connecting or PlayerState.Playing or PlayerState.Buffering or PlayerState.Reconnecting => MediaPlaybackStatus.Playing,
         _ => MediaPlaybackStatus.Stopped,
     };
 }
