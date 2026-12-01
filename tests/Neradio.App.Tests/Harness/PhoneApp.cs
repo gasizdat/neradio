@@ -305,7 +305,9 @@ internal sealed partial class PhoneApp : AppSession
             }
             await Task.Delay(500);
         }
-        throw new TimeoutException("No photo picker with pictures opened.");
+        // Such as Play Protect's question about an app installed over adb, which hides the picker.
+        var front = await Adb.ShellAsync("dumpsys window | grep mCurrentFocus || true");
+        throw new TimeoutException($"No photo picker with pictures opened. In front: {front.Trim()}");
     }
 
     [GeneratedRegex(@"bounds=""\[(\d+),(\d+)\]\[(\d+),(\d+)\]""")]
