@@ -13,6 +13,7 @@ public sealed class PicturesTests
         var stored = await PickForFirstStationAsync(app, "large.jpg", TestPictures.Jpeg(4000, 3000));
 
         Assert.Equal((512, 384), TestPictures.SizeOf(stored));
+        AssertIsTheTestPicture(stored);
     }
 
     // As large as the A73's camera takes, 108 MP, which the app must not decode whole.
@@ -24,6 +25,7 @@ public sealed class PicturesTests
         var stored = await PickForFirstStationAsync(app, "camera.jpg", TestPictures.Jpeg(12000, 9000));
 
         Assert.Equal((512, 384), TestPictures.SizeOf(stored));
+        AssertIsTheTestPicture(stored);
     }
 
     [Theory]
@@ -35,8 +37,7 @@ public sealed class PicturesTests
         var stored = await PickForFirstStationAsync(app, "portrait.jpg", TestPictures.PortraitJpeg(3000, 4000));
 
         Assert.Equal((384, 512), TestPictures.SizeOf(stored));
-        Assert.True(IsRed(TestPictures.PixelAt(stored, 0.5, 0.1)));
-        Assert.True(IsBlue(TestPictures.PixelAt(stored, 0.5, 0.9)));
+        AssertIsTheTestPicture(stored);
     }
 
     [Theory]
@@ -68,6 +69,14 @@ public sealed class PicturesTests
         Assert.True(await app.IsShownAsync(".sheet"));
         Assert.False(await app.IsShownAsync(".sheet .btn", "Reset to the original"));
         Assert.Empty(await app.ListDataAsync("logos"));
+    }
+
+    // Red above, blue below, and upright, rather than a photo of the phone's own that the picker
+    // showed first.
+    private static void AssertIsTheTestPicture(byte[] stored)
+    {
+        Assert.True(IsRed(TestPictures.PixelAt(stored, 0.5, 0.1)));
+        Assert.True(IsBlue(TestPictures.PixelAt(stored, 0.5, 0.9)));
     }
 
     // As BGRA, near enough for a JPEG.
