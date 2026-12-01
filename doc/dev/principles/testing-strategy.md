@@ -21,8 +21,8 @@ services. No device and no WebView. The tier for what a screen shows and what a 
 included. No device, no network and no sound card: the engine starts on BASS's "no sound" device,
 and the tests pull audio from its mixer as fast as BASS mixes it, so a minute of audio takes no
 minute. The tier for what the adapter promises behind the engine seam: which formats decode, the
-start level, the switch from one stream to the next, decoding progress, unsupported data, Ogg
-titles and the buffer's limit. They play short test audio made for them, committed with the command
+start level, the switch from one stream to the next, the crossfade, rebuffering after a stall,
+decoding progress, unsupported data, Ogg titles and the buffer's limit. They play short test audio made for them, committed with the command
 that made it. The adapter's Android side needs a device, so it stays a hand check.
 
 **Hand checks** on a real phone and on Windows: what depends on the platform or on real stations,

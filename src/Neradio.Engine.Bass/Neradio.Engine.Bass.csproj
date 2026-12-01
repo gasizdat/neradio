@@ -28,6 +28,10 @@
     <ProjectReference Include="..\Neradio.Core\Neradio.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Neradio.Engine.Bass.Tests" />
+  </ItemGroup>
+
   <!-- BASS is closed source and never committed: its archives are fetched from un4seen at build
        time. The app makes every connection, so neither BASS_SSL nor BASSHLS is needed. A build
        that doesn't build this project, as Visual Studio's, still asks it for the files to copy. -->

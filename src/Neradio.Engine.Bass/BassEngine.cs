@@ -29,19 +29,28 @@ internal sealed class BassEngine : IAudioEngine
     private MixerSource? _next;
 
     public BassEngine()
+        : this(decoding: false)
+    {
+    }
+
+    // The engine tests': BASS's "no sound" device, and a mixer they pull the audio from as fast as
+    // BASS mixes it. Pulling it runs the same mix-time syncs as playing it.
+    internal BassEngine(bool decoding)
     {
         if (OperatingSystem.IsAndroid())
             ManagedBass.Bass.Configure(AndroidCodecs, 2);
         ManagedBass.Bass.NetBufferLength = BufferMilliseconds;
-        ManagedBass.Bass.Init(-1, 48000);
+        ManagedBass.Bass.Init(decoding ? 0 : -1, 48000);
         ManagedBass.Bass.PluginLoad("bassopus");
-        _mixer = BassMix.CreateMixerStream(48000, 2, BassFlags.Float | BassFlags.MixerNonStop);
+        var flags = BassFlags.Float | BassFlags.MixerNonStop;
+        _mixer = BassMix.CreateMixerStream(48000, 2, decoding ? flags | BassFlags.Decode : flags);
         _fadeBytes = ManagedBass.Bass.ChannelSeconds2Bytes(_mixer, FadeSeconds);
         ResumeFadeBytes = ManagedBass.Bass.ChannelSeconds2Bytes(_mixer, ResumeFadeSeconds);
     }
 
     // In the mixer's format, as _fadeBytes.
     public long ResumeFadeBytes { get; }
+    internal int Mixer => _mixer;
 
     public IAudioStream Open(string contentType)
     {

@@ -7,6 +7,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Neradio.Core.Tests/Neradio.Core.Tests.csproj" />
+    <Project Path="tests/Neradio.Engine.Bass.Tests/Neradio.Engine.Bass.Tests.csproj" />
     <Project Path="tests/Neradio.UI.Tests/Neradio.UI.Tests.csproj" />
   </Folder>
 </Solution>
