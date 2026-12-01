@@ -6,7 +6,11 @@ namespace Neradio.App;
 // update and go on uninstall.
 internal sealed class UserDataFolder : IUserDataFolder
 {
+#if DEBUG
+    private readonly string _root = DebugLaunch.Argument("--data") ?? FileSystem.AppDataDirectory;
+#else
     private readonly string _root = FileSystem.AppDataDirectory;
+#endif
 
     // Open to a delete, so the library can delete a picture that a media control is reading.
     public Stream? OpenRead(string name)

@@ -1,6 +1,8 @@
 #if DEBUG
 using Neradio.Core.Playback;
+using Neradio.Core.Playback.Abstractions;
 using Neradio.Core.Stations;
+using Neradio.Engine.Bass;
 
 namespace Neradio.App;
 
@@ -13,6 +15,20 @@ namespace Neradio.App;
 internal static class DebugPlayback
 {
     private static Player? _player;
+    private static Timer? _levelTimer;
+
+    // Each change of the mix's level, in steps of 0.05, looked at every 20 ms.
+    public static void LogLevel(IAudioEngine engine)
+    {
+        var logged = -1;
+        _levelTimer = new Timer(_ =>
+        {
+            var level = DebugLevel.Of(engine);
+            var steps = (int)MathF.Round(level * 20);
+            if (Interlocked.Exchange(ref logged, steps) != steps)
+                Log($"level: {steps / 20f:0.00}");
+        }, null, 0, 20);
+    }
 
     public static void Play(string url, string? logo = null, int? sleep = null)
     {

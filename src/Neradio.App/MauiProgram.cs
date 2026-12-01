@@ -1,5 +1,6 @@
 using Neradio.Core;
 using Neradio.Core.Playback;
+using Neradio.Core.Playback.Abstractions;
 using Neradio.Core.Stations;
 using Neradio.Engine.Bass;
 using Neradio.UI;
@@ -31,6 +32,13 @@ public static class MauiProgram
         // From the start, as a headset button can play the station before any window opens.
         var player = app.Services.GetRequiredService<Player>();
         Connectivity.Current.ConnectivityChanged += (_, _) => player.NetworkChanged();
+#if DEBUG
+        if (DebugLaunch.Has("--level"))
+        {
+            var engine = app.Services.GetRequiredService<IAudioEngine>();
+            DebugPlayback.LogLevel(engine);
+        }
+#endif
         return app;
     }
 }
