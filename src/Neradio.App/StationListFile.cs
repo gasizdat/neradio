@@ -6,10 +6,13 @@ namespace Neradio.App;
 internal sealed class StationListFile : IStationListFile
 {
 #if DEBUG
-    public Task<Stream> OpenAsync() =>
-        DebugLaunch.Argument("--stations") is { } path
-            ? Task.FromResult<Stream>(File.OpenRead(path))
-            : FileSystem.OpenAppPackageFileAsync("stations.json");
+    public Task<Stream> OpenAsync()
+    {
+        if (DebugLaunch.Argument("--stations") is not { } path)
+            return FileSystem.OpenAppPackageFileAsync("stations.json");
+        Stream list = File.OpenRead(path);
+        return Task.FromResult(list);
+    }
 #else
     public Task<Stream> OpenAsync() => FileSystem.OpenAppPackageFileAsync("stations.json");
 #endif
