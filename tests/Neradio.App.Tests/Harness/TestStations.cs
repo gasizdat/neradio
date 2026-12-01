@@ -1,0 +1,47 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Neradio.App.Tests.Harness;
+
+// The station list each run starts the app on: two stations to switch between, and enough more to
+// scroll Browse. The second holds its answer back, so a switch to it waits.
+internal static class TestStations
+{
+    public const string First = "Tone One";
+    public const string Second = "Tone Two";
+    public const int Count = 30;
+
+    public static object Entry(string name, string stream, string? logo, string genre) =>
+        new { name, streams = new[] { stream }, logo, genres = new[] { genre }, country = "DE", bitrate = 64 };
+
+    // A library.json with the list's stations, a renamed one, and groups of the user's, each holding
+    // stations by their index in the list.
+    public static byte[] Library(TestStreams streams, string? renamed, params (string Name, int[] Stations)[] groups)
+    {
+        using var list = JsonDocument.Parse(List(streams));
+        var stations = list.RootElement
+            .GetProperty("stations")
+            .EnumerateArray()
+            .Select(station => JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(station)!)
+            .ToArray();
+        if (renamed is not null)
+            stations[0]["userName"] = JsonSerializer.SerializeToElement(renamed);
+        var userGroups = groups.Select(group => new { id = Guid.NewGuid().ToString("D"), name = group.Name, stations = group.Stations });
+        return JsonSerializer.SerializeToUtf8Bytes(new { version = 1, stations, favorites = new { stations = Array.Empty<int>() }, groups = userGroups });
+    }
+
+    public static byte[] List(TestStreams streams)
+    {
+        var logo = streams.Url("/logo.png");
+        object[] stations =
+        [
+            Entry(First, streams.Url("/tone.mp3"), logo, "ambient"),
+            Entry(Second, streams.Url("/high.mp3?delay=2000"), null, "jazz"),
+            .. Enumerable
+                .Range(3, Count - 2)
+                .Select(number => Entry($"Station {number:00}", streams.Url($"/tone.mp3?station={number}"), null, number % 2 == 0 ? "ambient" : "news")),
+        ];
+        var options = new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+        return JsonSerializer.SerializeToUtf8Bytes(new { version = 1, stations }, options);
+    }
+}

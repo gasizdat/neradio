@@ -6,6 +6,7 @@
     <Project Path="src/Neradio.UI/Neradio.UI.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Neradio.App.Tests/Neradio.App.Tests.csproj" />
     <Project Path="tests/Neradio.Core.Tests/Neradio.Core.Tests.csproj" />
     <Project Path="tests/Neradio.Engine.Bass.Tests/Neradio.Engine.Bass.Tests.csproj" />
     <Project Path="tests/Neradio.UI.Tests/Neradio.UI.Tests.csproj" />

@@ -1,0 +1,319 @@
+using System.Diagnostics;
+using System.Formats.Tar;
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace Neradio.App.Tests.Harness;
+
+// The debug build on the phone, its files reached through run-as. Its launch options are a file the
+// app reads and deletes as it starts (DebugLaunch).
+internal sealed partial class PhoneApp : AppSession
+{
+    public const string TestFolder = "files/apptests";
+
+    private const string Activity = PhoneRun.Package + "/crc640b41d2c63d2be6b3.MainActivity";
+    private const string Home = "/data/user/0/" + PhoneRun.Package;
+    private const int DevToolsPort = 9336;
+    private const string PictureFolder = "/sdcard/Pictures/neradio-app-tests";
+
+    private Process? _logcat;
+    private bool _isForwarded;
+    // Where the WebView's page starts on the screen, in its pixels, and their size in CSS pixels.
+    private (int Left, int Top, double Scale)? _webView;
+
+    private PhoneApp()
+    {
+        Log.Added += line =>
+        {
+            if (line.StartsWith("level: ", StringComparison.Ordinal))
+                Ear.Add(float.Parse(line["level: ".Length..], CultureInfo.InvariantCulture));
+        };
+    }
+
+    public override Platform Platform => Platform.Phone;
+
+    public static async Task<PhoneApp> CreateAsync()
+    {
+        await PhoneRun.SetUpAsync();
+        return new PhoneApp();
+    }
+
+    public override async Task<byte[]?> ReadDataAsync(string name)
+    {
+        var path = $"{TestFolder}/data/{name}";
+        var exists = await RunAsAsync($"if [ -f {path} ]; then echo yes; fi");
+        return exists.Trim() == "yes" ? await Adb.RunBytesAsync(null, "exec-out", "run-as", PhoneRun.Package, "cat", path) : null;
+    }
+
+    public override async Task<string[]> ListDataAsync(string folder)
+    {
+        var names = await RunAsAsync($"if [ -d {TestFolder}/data/{folder} ]; then ls {TestFolder}/data/{folder}; fi");
+        return names.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+
+    // Turned without the accelerometer, which PhoneRun turns back on after the run.
+    public override async Task UseLayoutAsync(bool desktop)
+    {
+        await Adb.ShellAsync("settings put system accelerometer_rotation 0");
+        await Adb.ShellAsync($"settings put system user_rotation {(desktop ? 1 : 0)}");
+        await Page.WaitAsync(desktop ? "innerWidth >= 850" : "innerWidth < 850", TimeSpan.FromSeconds(10));
+        _webView = null;
+    }
+
+    public override async Task<MediaInfo?> MediaControlsAsync()
+    {
+        var sessions = await Adb.ShellAsync("dumpsys media_session");
+        var at = sessions.IndexOf($"package={PhoneRun.Package}", StringComparison.Ordinal);
+        if (at < 0)
+            return null;
+        var metadata = MetadataPattern().Match(sessions, at);
+        if (!metadata.Success)
+            return null;
+        // Title and artist, and the art when there is any.
+        var hasPicture = int.Parse(metadata.Groups["size"].Value, CultureInfo.InvariantCulture) > 2;
+        return new MediaInfo(metadata.Groups["title"].Value, metadata.Groups["artist"].Value, hasPicture);
+    }
+
+    // Android's photo picker shows the newest picture first: the one just put in the tests' own folder
+    // of the phone's pictures, which the run takes away again.
+    public override async Task ChooseImageAsync(string fileName, byte[] picture)
+    {
+        await WakeAsync();
+        var local = Path.Combine(Path.GetTempPath(), "neradio-app-tests", fileName);
+        Directory.CreateDirectory(Path.GetDirectoryName(local)!);
+        await File.WriteAllBytesAsync(local, picture);
+        var path = $"{PictureFolder}/{fileName}";
+        await Adb.RunAsync("push", local, path);
+        File.Delete(local);
+        await Adb.ShellAsync($"am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://{path}");
+        await IndexedAsync(fileName);
+        await ClickAsync(".sheet .btn", "Choose image…");
+        var (x, y) = await NewestPictureAsync();
+        await Adb.ShellAsync($"input tap {x} {y}");
+        var (doneX, doneY) = await DoneButtonAsync();
+        await Adb.ShellAsync($"input tap {doneX} {doneY}");
+        await PickerClosedAsync();
+    }
+
+    // A real tap, as Android's Back skips history that a script made without one.
+    public async Task TapAsync(string selector, string? text = null)
+    {
+        await WaitForAsync(selector, text);
+        await WakeAsync();
+        var (left, top, scale) = _webView ??= await FindWebViewAsync();
+        var rect = await Page.EvaluateAsync<double[]>($$"""
+            (() => {
+                const e = [...document.querySelectorAll({{Js(selector)}})].find(e => e.getClientRects().length > 0 && ({{Js(text)}} === null || e.textContent.trim().endsWith({{Js(text)}}) || e.getAttribute('aria-label') === {{Js(text)}}));
+                e.scrollIntoView({ block: 'center' });
+                const r = e.getBoundingClientRect();
+                return [r.x + r.width / 2, r.y + r.height / 2];
+            })()
+            """);
+        var x = left + (int)(rect[0] * scale);
+        var y = top + (int)(rect[1] * scale);
+        await Adb.ShellAsync($"input tap {x} {y}");
+    }
+
+    // As an update does: the build installed again over itself, which keeps the app's files.
+    public async Task InstallOverAsync()
+    {
+        await StopAsync();
+        await PhoneRun.InstallAsync();
+        await StartAsync();
+    }
+
+    public async Task BackAsync()
+    {
+        await WakeAsync();
+        await Adb.ShellAsync("input keyevent KEYCODE_BACK");
+    }
+
+    protected override async Task SeedAsync(byte[] stations, IReadOnlyDictionary<string, byte[]> data)
+    {
+        using var archive = new MemoryStream();
+        using (var writer = new TarWriter(archive, TarEntryFormat.Ustar, leaveOpen: true))
+        {
+            Add(writer, "stations.json", stations);
+            Add(writer, "data/", null);
+            foreach (var (name, bytes) in data)
+                Add(writer, "data/" + name, bytes);
+        }
+        await RunAsAsync($"rm -rf {TestFolder} && mkdir -p {TestFolder}");
+        await Adb.RunBytesAsync(archive.ToArray(), "exec-in", "run-as", PhoneRun.Package, "sh", "-c", $"cd {TestFolder} && tar xf -");
+    }
+
+    protected override async Task StartAsync()
+    {
+        await Adb.ShellAsync($"am force-stop {PhoneRun.Package}");
+        var arguments = $"--data\n{Home}/{TestFolder}/data\n--stations\n{Home}/{TestFolder}/stations.json\n--level\n";
+        await Adb.RunBytesAsync(System.Text.Encoding.UTF8.GetBytes(arguments), "exec-in", "run-as", PhoneRun.Package, "sh", "-c", "mkdir -p cache && cat > cache/launch-arguments");
+        var now = (await Adb.ShellAsync("date +'%m-%d %H:%M:%S.000'")).Trim();
+        _logcat = Adb.Start(["logcat", "-v", "raw", "-T", now, "DOTNET:I", "*:S"]);
+        _logcat.OutputDataReceived += (_, line) =>
+        {
+            if (line.Data is { } text)
+                Log.Add(text);
+        };
+        _logcat.BeginOutputReadLine();
+        // A new task, as one a test left with a picker on top would bring back only the picker.
+        await Adb.ShellAsync($"am start -W -f 0x10008000 -n {Activity}");
+        var socket = await DevToolsSocketAsync();
+        await Adb.RunAsync("forward", $"tcp:{DevToolsPort}", $"localabstract:{socket}");
+        _isForwarded = true;
+        var page = await Cdp.ConnectAsync(DevToolsPort, TimeSpan.FromSeconds(60));
+        await OpenAsync(page);
+    }
+
+    protected override async Task StopAsync()
+    {
+        if (_logcat is null)
+            return;
+        await ClosePageAsync();
+        await Adb.ShellAsync($"am force-stop {PhoneRun.Package}");
+        if (_isForwarded)
+            await Adb.RunAsync("forward", "--remove", $"tcp:{DevToolsPort}");
+        _isForwarded = false;
+        _logcat.Kill();
+        _logcat.Dispose();
+        _logcat = null;
+        _webView = null;
+    }
+
+    protected override async Task CleanUpAsync()
+    {
+        await RunAsAsync($"rm -rf {TestFolder}");
+        await Adb.ScriptAsync($"""
+            content delete --uri content://media/external/images/media --where "relative_path='Pictures/{Path.GetFileName(PictureFolder)}/'"
+            rm -rf {PictureFolder}
+            """);
+    }
+
+    private static void Add(TarWriter writer, string name, byte[]? bytes)
+    {
+        var entry = new UstarTarEntry(bytes is null ? TarEntryType.Directory : TarEntryType.RegularFile, name);
+        if (bytes is not null)
+            entry.DataStream = new MemoryStream(bytes);
+        writer.WriteEntry(entry);
+    }
+
+    private static Task<string> RunAsAsync(string command) =>
+        Adb.RunAsync("shell", $"run-as {PhoneRun.Package} sh -c '{command}'");
+
+    private static async Task<string> DevToolsSocketAsync()
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
+        while (true)
+        {
+            var process = (await Adb.ShellAsync($"pidof {PhoneRun.Package} || true")).Trim();
+            var sockets = await Adb.ShellAsync("cat /proc/net/unix");
+            var socket = $"webview_devtools_remote_{process}";
+            if (process.Length > 0 && sockets.Contains(socket))
+                return socket;
+            if (DateTime.UtcNow > deadline)
+                throw new TimeoutException("The app's WebView opened no DevTools socket.");
+            await Task.Delay(250);
+        }
+    }
+
+    // Taps need the screen on and unlocked; a phone locked with a PIN skips the test.
+    private static async Task WakeAsync()
+    {
+        await Adb.ShellAsync("input keyevent KEYCODE_WAKEUP");
+        await Adb.ShellAsync("wm dismiss-keyguard");
+        await Task.Delay(500);
+        var window = await Adb.ShellAsync("dumpsys window");
+        Assert.SkipWhen(window.Contains("isKeyguardShowing=true"), "The phone is locked, and this test needs real taps.");
+    }
+
+    private async Task<(int Left, int Top, double Scale)> FindWebViewAsync()
+    {
+        await Adb.ShellAsync("uiautomator dump /data/local/tmp/neradio-ui.xml");
+        var ui = await Adb.ShellAsync("cat /data/local/tmp/neradio-ui.xml");
+        await Adb.ShellAsync("rm /data/local/tmp/neradio-ui.xml");
+        var bounds = WebViewPattern().Match(ui);
+        Assert.True(bounds.Success, "No WebView on the screen.");
+        var left = int.Parse(bounds.Groups["left"].Value, CultureInfo.InvariantCulture);
+        var top = int.Parse(bounds.Groups["top"].Value, CultureInfo.InvariantCulture);
+        var scale = await Page.EvaluateAsync<double>("devicePixelRatio");
+        return (left, top, scale);
+    }
+
+    // Until then the picker's newest picture is one of the user's.
+    private static async Task IndexedAsync(string fileName)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(20);
+        while (true)
+        {
+            var found = await Adb.ScriptAsync($"""content query --uri content://media/external/images/media --projection _id --where "_display_name='{fileName}' AND relative_path='Pictures/{Path.GetFileName(PictureFolder)}/'" """);
+            if (found.Contains("_id="))
+                return;
+            if (DateTime.UtcNow > deadline)
+                throw new TimeoutException($"The phone's media store didn't take {fileName}.");
+            await Task.Delay(250);
+        }
+    }
+
+    // The picker takes several pictures, and returns them with its button below the grid, which a
+    // selection adds as the last labelled node on the screen.
+    private static async Task<(int X, int Y)> DoneButtonAsync()
+    {
+        await Task.Delay(1000);
+        var ui = await Adb.ShellAsync("uiautomator dump /data/local/tmp/neradio-ui.xml >/dev/null && cat /data/local/tmp/neradio-ui.xml && rm /data/local/tmp/neradio-ui.xml");
+        var button = LabelledBoundsPattern().Matches(ui).Last();
+        var side = button.Groups.Values.Skip(1).Select(group => int.Parse(group.Value, CultureInfo.InvariantCulture)).ToArray();
+        return ((side[0] + side[2]) / 2, (side[1] + side[3]) / 2);
+    }
+
+    [GeneratedRegex(@"text=""[^""]+""[^>]*bounds=""\[(\d+),(\d+)\]\[(\d+),(\d+)\]""")]
+    private static partial Regex LabelledBoundsPattern();
+
+    private static async Task PickerClosedAsync()
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
+        while ((await Adb.ShellAsync("dumpsys window | grep mCurrentFocus || true")).Contains("photopicker"))
+        {
+            if (DateTime.UtcNow > deadline)
+            {
+                var ui = await Adb.ShellAsync("uiautomator dump /data/local/tmp/neradio-ui.xml >/dev/null && cat /data/local/tmp/neradio-ui.xml && rm /data/local/tmp/neradio-ui.xml");
+                var labels = LabelPattern().Matches(ui).Select(label => label.Groups[1].Value);
+                throw new TimeoutException($"The photo picker stayed open: {string.Join(" | ", labels)}");
+            }
+            await Task.Delay(250);
+        }
+    }
+
+    [GeneratedRegex(@"(?:text|content-desc)=""([^""]+)""")]
+    private static partial Regex LabelPattern();
+
+    // The picker's grid of square tiles, the newest at the top left. Its labels are in the phone's
+    // language, so the tiles are found by their shape.
+    private static async Task<(int X, int Y)> NewestPictureAsync()
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(20);
+        while (DateTime.UtcNow < deadline)
+        {
+            var window = await Adb.ShellAsync("dumpsys window | grep mCurrentFocus || true");
+            if (window.Contains("photopicker"))
+            {
+                var ui = await Adb.ShellAsync("uiautomator dump /data/local/tmp/neradio-ui.xml >/dev/null && cat /data/local/tmp/neradio-ui.xml && rm /data/local/tmp/neradio-ui.xml");
+                var tile = BoundsPattern()
+                    .Matches(ui)
+                    .Select(bounds => bounds.Groups.Values.Skip(1).Select(group => int.Parse(group.Value, CultureInfo.InvariantCulture)).ToArray())
+                    .FirstOrDefault(side => side[2] - side[0] == side[3] - side[1] && side[2] - side[0] >= 200);
+                if (tile is not null)
+                    return ((tile[0] + tile[2]) / 2, (tile[1] + tile[3]) / 2);
+            }
+            await Task.Delay(500);
+        }
+        throw new TimeoutException("No photo picker with pictures opened.");
+    }
+
+    [GeneratedRegex(@"bounds=""\[(\d+),(\d+)\]\[(\d+),(\d+)\]""")]
+    private static partial Regex BoundsPattern();
+
+    [GeneratedRegex(@"metadata: size=(?<size>\d+), description=(?<title>[^,\n]*), (?<artist>[^,\n]*),")]
+    private static partial Regex MetadataPattern();
+
+    [GeneratedRegex(@"class=""android\.webkit\.WebView""[^>]*bounds=""\[(?<left>\d+),(?<top>\d+)\]")]
+    private static partial Regex WebViewPattern();
+}
