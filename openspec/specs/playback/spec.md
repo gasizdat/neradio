@@ -206,7 +206,7 @@ The first round SHALL start at once, and each later one after a wait of 1, 2, 4,
 - **THEN** the next round starts after a wait of 2 seconds
 
 #### Scenario: Stream drops after playing a while
-- **WHEN** a station has played for 60 seconds since its last reconnect, and the connection is lost
+- **WHEN** a connection has held for 60 seconds since its audio started, and it's lost
 - **THEN** the first round starts at once
 
 #### Scenario: Rebuffering counts toward the 60 seconds
