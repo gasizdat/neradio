@@ -32,9 +32,13 @@ internal sealed partial class PhoneApp : AppSession
 
     public override Platform Platform => Platform.Phone;
 
+    // In portrait, whichever way the phone lies or the test before turned it. In landscape the photo
+    // picker's grid has no room for a picture below its notice.
     public static async Task<PhoneApp> CreateAsync()
     {
         await PhoneRun.SetUpAsync();
+        await Adb.ShellAsync("settings put system accelerometer_rotation 0");
+        await Adb.ShellAsync("settings put system user_rotation 0");
         return new PhoneApp();
     }
 
