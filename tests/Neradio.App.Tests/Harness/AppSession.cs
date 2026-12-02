@@ -57,6 +57,12 @@ internal abstract class AppSession : IAsyncDisposable
 
     public abstract Task<MediaInfo?> MediaControlsAsync();
 
+    // Whether the media controls show the app as playing, so their button and a headset's pause it.
+    public abstract Task<bool> MediaControlsShowPlayingAsync();
+
+    // The media controls' play/pause, as a press on Windows' flyout or a headset's one button on the phone.
+    public abstract Task PressPlayPauseAsync();
+
     // Presses the open sheet's "Choose image…" and picks the picture, as a file of that name.
     public abstract Task ChooseImageAsync(string fileName, byte[] picture);
 

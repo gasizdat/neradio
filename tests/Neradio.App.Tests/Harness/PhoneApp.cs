@@ -32,9 +32,13 @@ internal sealed partial class PhoneApp : AppSession
 
     public override Platform Platform => Platform.Phone;
 
+    // In portrait, whichever way the phone lies or the test before turned it. In landscape the photo
+    // picker's grid has no room for a picture below its notice.
     public static async Task<PhoneApp> CreateAsync()
     {
         await PhoneRun.SetUpAsync();
+        await Adb.ShellAsync("settings put system accelerometer_rotation 0");
+        await Adb.ShellAsync("settings put system user_rotation 0");
         return new PhoneApp();
     }
 
@@ -62,17 +66,27 @@ internal sealed partial class PhoneApp : AppSession
 
     public override async Task<MediaInfo?> MediaControlsAsync()
     {
-        var sessions = await Adb.ShellAsync("dumpsys media_session");
-        var at = sessions.IndexOf($"package={PhoneRun.Package}", StringComparison.Ordinal);
-        if (at < 0)
+        var session = await MediaSessionAsync();
+        if (session is null)
             return null;
-        var metadata = MetadataPattern().Match(sessions, at);
+        var metadata = MetadataPattern().Match(session);
         if (!metadata.Success)
             return null;
         // Title and artist, and the art when there is any.
         var hasPicture = int.Parse(metadata.Groups["size"].Value, CultureInfo.InvariantCulture) > 2;
         return new MediaInfo(metadata.Groups["title"].Value, metadata.Groups["artist"].Value, hasPicture);
     }
+
+    public override async Task<bool> MediaControlsShowPlayingAsync()
+    {
+        var session = await MediaSessionAsync();
+        var state = session is null ? null : StatePattern().Match(session);
+        return state is { Success: true } && state.Groups["state"].Value == "PLAYING";
+    }
+
+    // A headset's one button sends play-pause, which Android turns into a pause or a play by what the
+    // session shows.
+    public override Task PressPlayPauseAsync() => Adb.ShellAsync("cmd media_session dispatch play-pause");
 
     // Android's photo picker shows the newest picture first: the one just put in the tests' own folder
     // of the phone's pictures, which the run takes away again.
@@ -196,6 +210,18 @@ internal sealed partial class PhoneApp : AppSession
         writer.WriteEntry(entry);
     }
 
+    // The app's record in the media sessions' dump, up to the next session's, so a match in it can't be
+    // another app's.
+    private static async Task<string?> MediaSessionAsync()
+    {
+        var sessions = await Adb.ShellAsync("dumpsys media_session");
+        var at = sessions.IndexOf($"package={PhoneRun.Package}", StringComparison.Ordinal);
+        if (at < 0)
+            return null;
+        var next = sessions.IndexOf("package=", at + 1, StringComparison.Ordinal);
+        return next < 0 ? sessions[at..] : sessions[at..next];
+    }
+
     private static Task<string> RunAsAsync(string command) =>
         Adb.RunAsync("shell", $"run-as {PhoneRun.Package} sh -c '{command}'");
 
@@ -315,6 +341,9 @@ internal sealed partial class PhoneApp : AppSession
 
     [GeneratedRegex(@"metadata: size=(?<size>\d+), description=(?<title>[^,\n]*), (?<artist>[^,\n]*),")]
     private static partial Regex MetadataPattern();
+
+    [GeneratedRegex(@"state=PlaybackState \{state=(?<state>[A-Z_]+)")]
+    private static partial Regex StatePattern();
 
     [GeneratedRegex(@"class=""android\.webkit\.WebView""[^>]*bounds=""\[(?<left>\d+),(?<top>\d+)\]")]
     private static partial Regex WebViewPattern();

@@ -1,4 +1,5 @@
 #if DEBUG
+using System.Globalization;
 using Neradio.Core.Playback;
 using Neradio.Core.Playback.Abstractions;
 using Neradio.Core.Stations;
@@ -17,7 +18,8 @@ internal static class DebugPlayback
     private static Player? _player;
     private static Timer? _levelTimer;
 
-    // Each change of the mix's level, in steps of 0.05, looked at every 20 ms.
+    // Each change of the mix's level, in steps of 0.05, looked at every 20 ms. With a decimal point
+    // whatever the phone's language, as the app tests read it.
     public static void LogLevel(IAudioEngine engine)
     {
         var logged = -1;
@@ -25,8 +27,10 @@ internal static class DebugPlayback
         {
             var level = DebugLevel.Of(engine);
             var steps = (int)MathF.Round(level * 20);
-            if (Interlocked.Exchange(ref logged, steps) != steps)
-                Log($"level: {steps / 20f:0.00}");
+            if (Interlocked.Exchange(ref logged, steps) == steps)
+                return;
+            var line = string.Create(CultureInfo.InvariantCulture, $"level: {steps / 20f:0.00}");
+            Log(line);
         }, null, 0, 20);
     }
 
