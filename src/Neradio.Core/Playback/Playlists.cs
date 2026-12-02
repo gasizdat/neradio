@@ -12,6 +12,7 @@ internal static partial class Playlists
     private const int ChunkSize = 16 * 1024;
 
     private static readonly string[] Extensions = [".pls", ".m3u", ".m3u8"];
+    private static readonly string[] PlaylistTypes = ["mpegurl", "m3u", "pls"];
 
     public static bool IsPlaylist(Uri url) =>
         Extensions.Any(extension => url.AbsolutePath.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
@@ -43,7 +44,39 @@ internal static partial class Playlists
         using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
             return null;
+        return await ReadAsync(response, cancellation).ConfigureAwait(false);
+    }
 
+    // As DownloadAsync, for a URL a playlist's by its path, whose server may answer with the audio
+    // itself: that answer's body isn't read.
+    public static async Task<(string? Text, bool IsAudio)> DownloadUnlessAudioAsync(HttpClient http, Uri url, CancellationToken cancellation)
+    {
+        using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+            return (null, false);
+        var contentType = response.Content.Headers.ContentType?.MediaType;
+        if (IsAudio(contentType))
+            return (null, true);
+        var text = await ReadAsync(response, cancellation).ConfigureAwait(false);
+        return (text, false);
+    }
+
+    // The FileN= entries, in the order of N.
+    private static IEnumerable<string> PlsEntries(IEnumerable<string> lines) =>
+        lines
+            .Select(line => PlsFile().Match(line))
+            .Where(match => match.Success)
+            .OrderBy(match => int.Parse(match.Groups[1].ValueSpan, CultureInfo.InvariantCulture))
+            .Select(match => match.Groups[2].Value);
+
+    // Audio as a stream takes it, less a playlist's own types, which servers send as audio/x-scpls,
+    // audio/mpegurl and the like: "pls" covers scpls.
+    private static bool IsAudio(string? contentType) =>
+        IcyStream.IsAudio(contentType)
+        && !PlaylistTypes.Any(name => contentType!.Contains(name, StringComparison.OrdinalIgnoreCase));
+
+    private static async Task<string?> ReadAsync(HttpResponseMessage response, CancellationToken cancellation)
+    {
         await using var body = await response.Content.ReadAsStreamAsync(cancellation).ConfigureAwait(false);
         using var text = new MemoryStream();
         var buffer = new byte[ChunkSize];
@@ -58,14 +91,6 @@ internal static partial class Playlists
         var content = Encoding.UTF8.GetString(bytes, 0, (int)text.Length);
         return content.TrimStart('﻿');
     }
-
-    // The FileN= entries, in the order of N.
-    private static IEnumerable<string> PlsEntries(IEnumerable<string> lines) =>
-        lines
-            .Select(line => PlsFile().Match(line))
-            .Where(match => match.Success)
-            .OrderBy(match => int.Parse(match.Groups[1].ValueSpan, CultureInfo.InvariantCulture))
-            .Select(match => match.Groups[2].Value);
 
     [GeneratedRegex("^File(\\d{1,9})=(.+)$", RegexOptions.IgnoreCase)]
     private static partial Regex PlsFile();

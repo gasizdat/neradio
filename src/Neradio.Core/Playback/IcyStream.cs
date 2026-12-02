@@ -52,7 +52,7 @@ internal static class IcyStream
     }
 
     // A web page, such as a Wi-Fi login page, is a failed connection rather than an unsupported format.
-    private static bool IsAudio(string? contentType) =>
+    public static bool IsAudio(string? contentType) =>
         contentType is not null
         && (contentType.StartsWith("audio/", StringComparison.OrdinalIgnoreCase)
             || contentType.Equals("application/ogg", StringComparison.OrdinalIgnoreCase));

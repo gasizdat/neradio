@@ -5,8 +5,8 @@ existing playlist tests are, then checks on Windows 11 and the Galaxy A73. No pl
 
 ## 1. Core
 
-- [ ] 1.1 Let `FakeHttp`'s `Text` and `Stream` serve an answer with no content type. Verify that the existing tests pass unchanged.
-- [ ] 1.2 Add the playlist-type test from design.md to `Playlists`, with audio being `IcyStream`'s test less it. The download `PlaylistAsync` makes reports an audio answer without reading its body, and `PlaylistAsync` then calls `AttemptAsync` with `IcyStream.ReadAsync`. `IcyStream`'s own test and `HlsStream`'s downloads don't change. Verify with `PlayerTests` named after the scenarios:
+- [x] 1.1 Let `FakeHttp`'s `Text` and `Stream` serve an answer with no content type. Verify that the existing tests pass unchanged.
+- [x] 1.2 Add the playlist-type test from design.md to `Playlists`, with audio being `IcyStream`'s test less it. The download `PlaylistAsync` makes reports an audio answer without reading its body, and `PlaylistAsync` then calls `AttemptAsync` with `IcyStream.ReadAsync`. `IcyStream`'s own test and `HlsStream`'s downloads don't change. Verify with `PlayerTests` named after the scenarios:
   - "Playlist URL that sends audio": a `.pls` URL and an `.m3u` URL each answering `audio/mpeg`, and one answering `audio/aacp`, play, and the requests are the URL twice, the second with `Icy-MetaData: 1`; an ICY title in that stream is shown;
   - "Playlist type that starts with audio", as a theory over `audio/x-scpls`, `audio/scpls`, `audio/x-mpegurl`, `audio/mpegurl` and `audio/x-mpegURL`: the playlist's streams play, and the URL isn't requested again;
   - an `.m3u8` HLS playlist answering `audio/mpegurl` plays as HLS, and one answering `audio/mpeg` plays as a stream;
@@ -19,7 +19,7 @@ existing playlist tests are, then checks on Windows 11 and the Galaxy A73. No pl
 
 ## 2. Checks
 
-- [ ] 2.1 Run `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf`, the `dotnet format whitespace` check, and `openspec validate playlist-url-sends-audio`. Verify that all pass.
+- [x] 2.1 Run `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf`, the `dotnet format whitespace` check, and `openspec validate playlist-url-sends-audio`. Verify that all pass.
 - [ ] 2.2 On Windows 11 and on the Galaxy A73, play the three URLs from #54 that answer with audio, among them the `audio/aacp` ones, which Windows decodes with its own decoder, and `http://classicrock109.com/tunein/cr109hi.pls`, which is a real playlist. These are real stations, so they go to #60's postponed row.
 
 ## Workflow follow-up
