@@ -43,9 +43,10 @@ public sealed partial class PhoneRun : IAsyncDisposable
             var port = TestStreams.Shared.Port;
             var portText = port.ToString(CultureInfo.InvariantCulture);
             await File.WriteAllLinesAsync(FoundSettings, [_rotation, _autoRotation, _volume, portText]);
+            // Before the install, as DisposeAsync removes it, and adb fails to remove one that isn't there.
+            await Adb.RunAsync("reverse", $"tcp:{port}", $"tcp:{port}");
             _isSetUp = true;
             await InstallAsync();
-            await Adb.RunAsync("reverse", $"tcp:{port}", $"tcp:{port}");
             await Adb.ShellAsync("cmd media_session volume --stream 3 --set 0");
         }
         finally
