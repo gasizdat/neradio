@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 
@@ -42,12 +43,12 @@ internal sealed class TestStreams : IDisposable
 
     public string Url(string path) => $"http://localhost:{Port}{path}";
 
-    // Ends /slow.mp3's connections, as a lost link does.
+    // Ends /slow.mp3's connections, as a lost link does. The old source isn't disposed, as a request that
+    // has just begun may still read its token.
     public void Drop()
     {
         var dropped = Interlocked.Exchange(ref _drop, new CancellationTokenSource());
         dropped.Cancel();
-        dropped.Dispose();
     }
 
     public void Dispose() => _listener.Close();
@@ -86,26 +87,26 @@ internal sealed class TestStreams : IDisposable
             var path = context.Request.Url!.AbsolutePath;
             if (context.Request.QueryString["delay"] is { } delay)
                 await Task.Delay(int.Parse(delay));
-            if (path == "/logo.png")
+            switch (path)
             {
-                response.ContentType = "image/png";
-                await response.OutputStream.WriteAsync(_logo);
-            }
-            else if (path == "/slow.mp3")
-            {
-                response.ContentType = "audio/mpeg";
-                response.SendChunked = true;
-                await LoopAsync(_audio["/tone.mp3"], response.OutputStream, 0, () => Share, _drop.Token);
-            }
-            else if (_audio.TryGetValue(path, out var audio))
-            {
-                response.ContentType = "audio/mpeg";
-                response.SendChunked = true;
-                await LoopAsync(audio, response.OutputStream, BurstSeconds, () => 1, CancellationToken.None);
-            }
-            else
-            {
-                response.StatusCode = 404;
+                case "/logo.png":
+                    response.ContentType = "image/png";
+                    await response.OutputStream.WriteAsync(_logo);
+                    break;
+                case "/slow.mp3":
+                    response.ContentType = "audio/mpeg";
+                    response.SendChunked = true;
+                    var dropped = Volatile.Read(ref _drop).Token;
+                    await LoopAsync(_audio["/tone.mp3"], response.OutputStream, 0, () => Share, dropped);
+                    break;
+                case var _ when _audio.TryGetValue(path, out var audio):
+                    response.ContentType = "audio/mpeg";
+                    response.SendChunked = true;
+                    await LoopAsync(audio, response.OutputStream, BurstSeconds, () => 1, CancellationToken.None);
+                    break;
+                default:
+                    response.StatusCode = 404;
+                    break;
             }
             response.Close();
         }
@@ -116,21 +117,24 @@ internal sealed class TestStreams : IDisposable
         }
     }
 
-    // The bytes due are counted from the clock, not from the delays, which run long.
+    // The bytes due are counted from a clock that a correction of the PC's time can't move, not from the
+    // delays, which run long.
     private static async Task LoopAsync(byte[] audio, Stream output, int burstSeconds, Func<double> share, CancellationToken dropped)
     {
         var due = (double)burstSeconds * BytesPerSecond;
-        var counted = DateTime.UtcNow;
+        var counted = Stopwatch.GetTimestamp();
         var at = 0;
         while (true)
         {
-            var now = DateTime.UtcNow;
-            due += (now - counted).TotalSeconds * BytesPerSecond * share();
+            var now = Stopwatch.GetTimestamp();
+            var elapsed = Stopwatch.GetElapsedTime(counted, now);
             counted = now;
+            due += elapsed.TotalSeconds * BytesPerSecond * share();
             while (due >= 1)
             {
                 var length = (int)Math.Min(audio.Length - at, due);
-                await output.WriteAsync(audio.AsMemory(at, length), dropped);
+                var piece = audio.AsMemory(at, length);
+                await output.WriteAsync(piece, dropped);
                 due -= length;
                 at = (at + length) % audio.Length;
             }

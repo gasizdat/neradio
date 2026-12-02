@@ -66,11 +66,10 @@ internal sealed partial class PhoneApp : AppSession
 
     public override async Task<MediaInfo?> MediaControlsAsync()
     {
-        var sessions = await Adb.ShellAsync("dumpsys media_session");
-        var at = sessions.IndexOf($"package={PhoneRun.Package}", StringComparison.Ordinal);
-        if (at < 0)
+        var session = await MediaSessionAsync();
+        if (session is null)
             return null;
-        var metadata = MetadataPattern().Match(sessions, at);
+        var metadata = MetadataPattern().Match(session);
         if (!metadata.Success)
             return null;
         // Title and artist, and the art when there is any.
@@ -80,9 +79,8 @@ internal sealed partial class PhoneApp : AppSession
 
     public override async Task<bool> MediaControlsShowPlayingAsync()
     {
-        var sessions = await Adb.ShellAsync("dumpsys media_session");
-        var at = sessions.IndexOf($"package={PhoneRun.Package}", StringComparison.Ordinal);
-        var state = at < 0 ? null : StatePattern().Match(sessions, at);
+        var session = await MediaSessionAsync();
+        var state = session is null ? null : StatePattern().Match(session);
         return state is { Success: true } && state.Groups["state"].Value == "PLAYING";
     }
 
@@ -210,6 +208,18 @@ internal sealed partial class PhoneApp : AppSession
         if (bytes is not null)
             entry.DataStream = new MemoryStream(bytes);
         writer.WriteEntry(entry);
+    }
+
+    // The app's record in the media sessions' dump, up to the next session's, so a match in it can't be
+    // another app's.
+    private static async Task<string?> MediaSessionAsync()
+    {
+        var sessions = await Adb.ShellAsync("dumpsys media_session");
+        var at = sessions.IndexOf($"package={PhoneRun.Package}", StringComparison.Ordinal);
+        if (at < 0)
+            return null;
+        var next = sessions.IndexOf("package=", at + 1, StringComparison.Ordinal);
+        return next < 0 ? sessions[at..] : sessions[at..next];
     }
 
     private static Task<string> RunAsAsync(string command) =>

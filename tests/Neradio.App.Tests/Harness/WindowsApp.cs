@@ -178,12 +178,17 @@ internal sealed class WindowsApp : AppSession
         }
     }
 
+    // A copy of the app the user plays at the same time would have a session too, which the tests must
+    // neither read nor press.
     private static async Task<GlobalSystemMediaTransportControlsSession?> MediaSessionAsync()
     {
         var manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-        return manager
+        var sessions = manager
             .GetSessions()
-            .FirstOrDefault(session => session.SourceAppUserModelId.Contains("Neradio.App", StringComparison.OrdinalIgnoreCase));
+            .Where(session => session.SourceAppUserModelId.Contains("Neradio.App", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        Assert.True(sessions.Length <= 1, "Another Neradio.App is in Windows' media controls: close it for the app tests.");
+        return sessions.FirstOrDefault();
     }
 
     private static async Task<nint> FindDialogAsync()
