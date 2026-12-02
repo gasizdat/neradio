@@ -83,6 +83,11 @@ The app is MIT-licensed; these apply from the first design proposal, not just wh
 - C# formatting follows `.editorconfig`. `dotnet format whitespace --folder --include src/ tests/
   --exclude **/bin/ **/obj/` applies it; CI runs the same with `--verify-no-changes` and fails a
   PR that needs it.
+- The app tests (`Neradio.App.Tests`) drive the built debug app, and run only when the run asks:
+  set `NERADIO_APP_TESTS` to `windows`, `phone` or `windows,phone` before `dotnet test`. They play
+  test tones aloud on the PC. On the phone they install the debug build and put back the one that
+  was installed, and the ones that tap need it unlocked. An implementation PR runs them on both and
+  lists the results.
 - Pin each new behavior and each prevented regression with a test — including assertions that
   something must *not* happen.
 - Report results faithfully. If tests fail, show the output; if a step was skipped, say so.

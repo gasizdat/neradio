@@ -2,6 +2,7 @@
   "solution": {
     "path": "Neradio.slnx",
     "projects": [
+      "tests\\Neradio.App.Tests\\Neradio.App.Tests.csproj",
       "tests\\Neradio.Core.Tests\\Neradio.Core.Tests.csproj",
       "tests\\Neradio.Engine.Bass.Tests\\Neradio.Engine.Bass.Tests.csproj",
       "tests\\Neradio.UI.Tests\\Neradio.UI.Tests.csproj"

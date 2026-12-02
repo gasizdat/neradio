@@ -1,0 +1,153 @@
+using System.Text.Json;
+
+namespace Neradio.App.Tests.Harness;
+
+// What the system's media controls show for the app.
+internal sealed record MediaInfo(string? Title, string? Artist, bool HasPicture);
+
+// The built debug app, started on a data folder and a station list of the test's own, and driven
+// through its WebView's DevTools.
+internal abstract class AppSession : IAsyncDisposable
+{
+    // The first shown element that the selector matches, and whose text ends with the given one or
+    // whose label is it.
+    private const string Find = """
+        ((selector, text) => [...document.querySelectorAll(selector)].find(e =>
+            e.getClientRects().length > 0 &&
+            (text === null || e.textContent.trim().endsWith(text) || e.getAttribute('aria-label') === text)))
+        """;
+
+    public Cdp Page { get; private set; } = null!;
+    public AppLog Log { get; } = new();
+    public Ear Ear { get; } = new();
+    public abstract Platform Platform { get; }
+
+    // With the files of the data folder to start with, by their names in it, such as "library.json".
+    public static async Task<AppSession> StartAsync(Platform platform, IReadOnlyDictionary<string, byte[]>? data = null)
+    {
+        AppTarget.SkipUnlessAsked(platform);
+        AppSession app = platform == Platform.Windows ? new WindowsApp() : await PhoneApp.CreateAsync();
+        try
+        {
+            var stations = TestStations.List(TestStreams.Shared);
+            await app.SeedAsync(stations, data ?? new Dictionary<string, byte[]>());
+            await app.StartAsync();
+            return app;
+        }
+        catch
+        {
+            await app.DisposeAsync();
+            throw;
+        }
+    }
+
+    public async Task RestartAsync()
+    {
+        await StopAsync();
+        await StartAsync();
+    }
+
+    public abstract Task<byte[]?> ReadDataAsync(string name);
+
+    public abstract Task<string[]> ListDataAsync(string folder);
+
+    // The desktop layout, or the phone's: a window wider or narrower than 850 px on Windows, and
+    // landscape or portrait on the phone.
+    public abstract Task UseLayoutAsync(bool desktop);
+
+    public abstract Task<MediaInfo?> MediaControlsAsync();
+
+    // Presses the open sheet's "Choose image…" and picks the picture, as a file of that name.
+    public abstract Task ChooseImageAsync(string fileName, byte[] picture);
+
+    public async ValueTask DisposeAsync()
+    {
+        await StopAsync();
+        await CleanUpAsync();
+    }
+
+    public async Task ClickAsync(string selector, string? text = null)
+    {
+        await WaitForAsync(selector, text);
+        await Page.EvaluateAsync($"{Find}({Js(selector)}, {Js(text)}).click()");
+    }
+
+    public async Task TypeAsync(string selector, string value)
+    {
+        await WaitForAsync(selector);
+        await Page.EvaluateAsync($$"""
+            (() => {
+                const input = {{Find}}({{Js(selector)}}, null);
+                input.value = {{Js(value)}};
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            })()
+            """);
+    }
+
+    // In the shown row of the station of that name, as Browse and a group's page list them.
+    public async Task ClickInRowAsync(string station, string selector)
+    {
+        var find = $"[...document.querySelectorAll('.row')].find(row => row.getClientRects().length > 0 && row.querySelector('.row-title span').textContent.trim() === {Js(station)})?.querySelector({Js(selector)})";
+        await Page.WaitAsync(find, what: $"{selector} in {station}'s row");
+        await Page.EvaluateAsync($"{find}.click()");
+    }
+
+    // The names of the stations in the shown list.
+    public Task<string[]> RowsAsync() =>
+        Page.EvaluateAsync<string[]>("[...document.querySelectorAll('.row')].filter(row => row.getClientRects().length > 0).map(row => row.querySelector('.row-title span').textContent.trim())");
+
+    public Task WaitForAsync(string selector, string? text = null) =>
+        Page.WaitAsync($"{Find}({Js(selector)}, {Js(text)})", what: $"{selector} {text}");
+
+    public Task WaitGoneAsync(string selector, string? text = null) =>
+        Page.WaitAsync($"!{Find}({Js(selector)}, {Js(text)})", what: $"{selector} {text} to go");
+
+    public Task<bool> IsShownAsync(string selector, string? text = null) =>
+        Page.EvaluateAsync<bool>($"!!{Find}({Js(selector)}, {Js(text)})");
+
+    // The text of each shown element the selector matches.
+    public Task<string[]> TextsAsync(string selector) =>
+        Page.EvaluateAsync<string[]>($"[...document.querySelectorAll({Js(selector)})].filter(e => e.getClientRects().length > 0).map(e => e.textContent.trim())");
+
+    // As the address names it: "" for Browse, "groups/favorites" for Favorites.
+    public Task<string> RouteAsync() => Page.EvaluateAsync<string>("location.pathname.substring(1)");
+
+    // For a test's own steps, not for the ones it checks.
+    public async Task GoToAsync(string route)
+    {
+        await Page.EvaluateAsync($"Blazor.navigateTo({Js(route)})");
+        await Page.WaitAsync($"location.pathname === {Js("/" + route)}");
+    }
+
+    public async Task ScreenshotAsync(string name)
+    {
+        var path = Path.Combine(AppTarget.Screenshots, Platform.ToString(), name + ".png");
+        await Page.ScreenshotAsync(path);
+    }
+
+    protected static string Js(string? value) => JsonSerializer.Serialize(value);
+
+    protected abstract Task SeedAsync(byte[] stations, IReadOnlyDictionary<string, byte[]> data);
+
+    // Starts the app and sets Page once Browse shows its stations.
+    protected abstract Task StartAsync();
+
+    protected abstract Task StopAsync();
+
+    protected abstract Task CleanUpAsync();
+
+    // Before the app stops, which a start that failed may have left with no page.
+    protected async Task ClosePageAsync()
+    {
+        if (Page is { } page)
+            await page.DisposeAsync();
+        Page = null!;
+    }
+
+    protected async Task OpenAsync(Cdp page)
+    {
+        Page = page;
+        await Page.WaitAsync("document.querySelector('.list .row')", TimeSpan.FromSeconds(30), "Browse's stations");
+    }
+}
