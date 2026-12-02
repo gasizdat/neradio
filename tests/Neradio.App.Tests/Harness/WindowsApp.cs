@@ -60,10 +60,7 @@ internal sealed class WindowsApp : AppSession
 
     public override async Task<MediaInfo?> MediaControlsAsync()
     {
-        var manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-        var session = manager
-            .GetSessions()
-            .FirstOrDefault(session => session.SourceAppUserModelId.Contains("Neradio.App", StringComparison.OrdinalIgnoreCase));
+        var session = await MediaSessionAsync();
         if (session is null)
             return null;
         var properties = await session.TryGetMediaPropertiesAsync();
@@ -74,6 +71,21 @@ internal sealed class WindowsApp : AppSession
             hasPicture = picture.Size > 0;
         }
         return new MediaInfo(properties.Title, properties.Artist, hasPicture);
+    }
+
+    public override async Task<bool> MediaControlsShowPlayingAsync()
+    {
+        var session = await MediaSessionAsync();
+        var playback = session?.GetPlaybackInfo();
+        return playback?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+    }
+
+    // The app's own session's button, not the keyboard's media key, which goes to whichever app
+    // Windows picks.
+    public override async Task PressPlayPauseAsync()
+    {
+        var session = await MediaSessionAsync();
+        Assert.True(await session!.TryTogglePlayPauseAsync(), "Windows' media controls didn't take the press.");
     }
 
     // The picker's dialog belongs to a broker, not to the app, and takes the file's path in its name
@@ -164,6 +176,14 @@ internal sealed class WindowsApp : AppSession
                 await Task.Delay(250);
             }
         }
+    }
+
+    private static async Task<GlobalSystemMediaTransportControlsSession?> MediaSessionAsync()
+    {
+        var manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+        return manager
+            .GetSessions()
+            .FirstOrDefault(session => session.SourceAppUserModelId.Contains("Neradio.App", StringComparison.OrdinalIgnoreCase));
     }
 
     private static async Task<nint> FindDialogAsync()

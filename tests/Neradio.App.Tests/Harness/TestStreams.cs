@@ -6,6 +6,7 @@ namespace Neradio.App.Tests.Harness;
 // The test stations, served from the PC: the engine tests' tones, looped for ever at their bitrate
 // after a burst, and a logo. The phone reaches them on its own localhost through adb reverse.
 //   /tone.mp3, /high.mp3   a 440 Hz and a 660 Hz tone; ?delay=<ms> holds the answer back that long
+//   /slow.mp3              the 440 Hz tone with no burst, at the share of its bitrate Share says
 //   /logo.png              a 256 px picture
 internal sealed class TestStreams : IDisposable
 {
@@ -16,6 +17,7 @@ internal sealed class TestStreams : IDisposable
     private readonly HttpListener _listener = new();
     private readonly Dictionary<string, byte[]> _audio;
     private readonly byte[] _logo = TestPictures.Png(256, 256);
+    private CancellationTokenSource _drop = new();
 
     private TestStreams()
     {
@@ -35,7 +37,18 @@ internal sealed class TestStreams : IDisposable
 
     public int Port { get; }
 
+    // From 0 to 1, read as /slow.mp3 sends, so a change applies to the connection that's open.
+    public double Share { get; set; } = 1;
+
     public string Url(string path) => $"http://localhost:{Port}{path}";
+
+    // Ends /slow.mp3's connections, as a lost link does.
+    public void Drop()
+    {
+        var dropped = Interlocked.Exchange(ref _drop, new CancellationTokenSource());
+        dropped.Cancel();
+        dropped.Dispose();
+    }
 
     public void Dispose() => _listener.Close();
 
@@ -78,11 +91,17 @@ internal sealed class TestStreams : IDisposable
                 response.ContentType = "image/png";
                 await response.OutputStream.WriteAsync(_logo);
             }
+            else if (path == "/slow.mp3")
+            {
+                response.ContentType = "audio/mpeg";
+                response.SendChunked = true;
+                await LoopAsync(_audio["/tone.mp3"], response.OutputStream, 0, () => Share, _drop.Token);
+            }
             else if (_audio.TryGetValue(path, out var audio))
             {
                 response.ContentType = "audio/mpeg";
                 response.SendChunked = true;
-                await LoopAsync(audio, response.OutputStream);
+                await LoopAsync(audio, response.OutputStream, BurstSeconds, () => 1, CancellationToken.None);
             }
             else
             {
@@ -90,31 +109,33 @@ internal sealed class TestStreams : IDisposable
             }
             response.Close();
         }
-        // The app hung up, as it does when it stops a station.
-        catch (Exception e) when (e is HttpListenerException or IOException or ObjectDisposedException)
+        // The app hung up, as it does when it stops a station, or the test dropped the connection.
+        catch (Exception e) when (e is HttpListenerException or IOException or ObjectDisposedException or OperationCanceledException)
         {
             response.Abort();
         }
     }
 
-    private static async Task LoopAsync(byte[] audio, Stream output)
+    // The bytes due are counted from the clock, not from the delays, which run long.
+    private static async Task LoopAsync(byte[] audio, Stream output, int burstSeconds, Func<double> share, CancellationToken dropped)
     {
-        var sent = 0L;
-        var started = DateTime.UtcNow;
+        var due = (double)burstSeconds * BytesPerSecond;
+        var counted = DateTime.UtcNow;
         var at = 0;
         while (true)
         {
-            var elapsed = DateTime.UtcNow - started;
-            var due = (long)((BurstSeconds + elapsed.TotalSeconds) * BytesPerSecond);
-            while (sent < due)
+            var now = DateTime.UtcNow;
+            due += (now - counted).TotalSeconds * BytesPerSecond * share();
+            counted = now;
+            while (due >= 1)
             {
-                var length = (int)Math.Min(audio.Length - at, due - sent);
-                await output.WriteAsync(audio.AsMemory(at, length));
-                sent += length;
+                var length = (int)Math.Min(audio.Length - at, due);
+                await output.WriteAsync(audio.AsMemory(at, length), dropped);
+                due -= length;
                 at = (at + length) % audio.Length;
             }
-            await output.FlushAsync();
-            await Task.Delay(100);
+            await output.FlushAsync(dropped);
+            await Task.Delay(100, dropped);
         }
     }
 }

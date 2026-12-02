@@ -78,6 +78,18 @@ internal sealed partial class PhoneApp : AppSession
         return new MediaInfo(metadata.Groups["title"].Value, metadata.Groups["artist"].Value, hasPicture);
     }
 
+    public override async Task<bool> MediaControlsShowPlayingAsync()
+    {
+        var sessions = await Adb.ShellAsync("dumpsys media_session");
+        var at = sessions.IndexOf($"package={PhoneRun.Package}", StringComparison.Ordinal);
+        var state = at < 0 ? null : StatePattern().Match(sessions, at);
+        return state is { Success: true } && state.Groups["state"].Value == "PLAYING";
+    }
+
+    // A headset's one button sends play-pause, which Android turns into a pause or a play by what the
+    // session shows.
+    public override Task PressPlayPauseAsync() => Adb.ShellAsync("cmd media_session dispatch play-pause");
+
     // Android's photo picker shows the newest picture first: the one just put in the tests' own folder
     // of the phone's pictures, which the run takes away again.
     public override async Task ChooseImageAsync(string fileName, byte[] picture)
@@ -319,6 +331,9 @@ internal sealed partial class PhoneApp : AppSession
 
     [GeneratedRegex(@"metadata: size=(?<size>\d+), description=(?<title>[^,\n]*), (?<artist>[^,\n]*),")]
     private static partial Regex MetadataPattern();
+
+    [GeneratedRegex(@"state=PlaybackState \{state=(?<state>[A-Z_]+)")]
+    private static partial Regex StatePattern();
 
     [GeneratedRegex(@"class=""android\.webkit\.WebView""[^>]*bounds=""\[(?<left>\d+),(?<top>\d+)\]")]
     private static partial Regex WebViewPattern();

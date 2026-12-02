@@ -33,6 +33,12 @@ internal sealed class Ear
             return _levels.LastOrDefault(level => level.At <= at).Level;
     }
 
+    public (DateTime At, float Level)[] Between(DateTime from, DateTime to)
+    {
+        lock (_gate)
+            return _levels.Where(level => level.At >= from && level.At < to).ToArray();
+    }
+
     // The longest time from `from` to `to` with nothing heard. The tones' loops have gaps of a few
     // tens of milliseconds where the MP3 encoder padded them.
     public TimeSpan LongestSilence(DateTime from, DateTime to)
