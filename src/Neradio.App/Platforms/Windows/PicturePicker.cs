@@ -21,26 +21,8 @@ internal sealed class PicturePicker : IPicturePicker
             return null;
         try
         {
-            using var picked = await CopyAsync(file);
-            var decoder = await BitmapDecoder.CreateAsync(picked);
-            var (width, height) = PictureSize.Scaled((int)decoder.PixelWidth, (int)decoder.PixelHeight);
-            var transform = new BitmapTransform
-            {
-                ScaledWidth = (uint)width,
-                ScaledHeight = (uint)height,
-                InterpolationMode = BitmapInterpolationMode.Fant,
-            };
-            var pixels = await decoder.GetPixelDataAsync(
-                BitmapPixelFormat.Bgra8,
-                BitmapAlphaMode.Straight,
-                transform,
-                ExifOrientationMode.RespectExifOrientation,
-                ColorManagementMode.ColorManageToSRgb);
-            // A turn by 90° or 270° swaps the sides.
-            var isTurned = decoder.OrientedPixelWidth != decoder.PixelWidth;
-            var (shownWidth, shownHeight) = isTurned ? (height, width) : (width, height);
-            var bytes = pixels.DetachPixelData();
-            return await EncodeAsync(bytes, shownWidth, shownHeight);
+            var picture = await ReadAsync(file);
+            return await ToPngAsync(picture);
         }
         // A file that can't be read, as a cloud file while offline, throws IOException.
         catch (Exception e) when (e is COMException or IOException)
@@ -49,18 +31,42 @@ internal sealed class PicturePicker : IPicturePicker
         }
     }
 
-    // Windows' decoder reads a stream of its own, which a wrapped .NET stream isn't.
-    private static async Task<InMemoryRandomAccessStream> CopyAsync(FileResult file)
+    // At the size a picked picture is kept at. The media controls turn their logos into PNG with it
+    // too, as Windows shows no WebP in them.
+    public static async Task<byte[]> ToPngAsync(byte[] picture)
+    {
+        // Windows' decoder reads a stream of its own, which a wrapped .NET stream isn't.
+        using var stream = new InMemoryRandomAccessStream();
+        var buffer = picture.AsBuffer();
+        await stream.WriteAsync(buffer);
+        stream.Seek(0);
+        var decoder = await BitmapDecoder.CreateAsync(stream);
+        var (width, height) = PictureSize.Scaled((int)decoder.PixelWidth, (int)decoder.PixelHeight);
+        var transform = new BitmapTransform
+        {
+            ScaledWidth = (uint)width,
+            ScaledHeight = (uint)height,
+            InterpolationMode = BitmapInterpolationMode.Fant,
+        };
+        var pixels = await decoder.GetPixelDataAsync(
+            BitmapPixelFormat.Bgra8,
+            BitmapAlphaMode.Straight,
+            transform,
+            ExifOrientationMode.RespectExifOrientation,
+            ColorManagementMode.ColorManageToSRgb);
+        // A turn by 90° or 270° swaps the sides.
+        var isTurned = decoder.OrientedPixelWidth != decoder.PixelWidth;
+        var (shownWidth, shownHeight) = isTurned ? (height, width) : (width, height);
+        var bytes = pixels.DetachPixelData();
+        return await EncodeAsync(bytes, shownWidth, shownHeight);
+    }
+
+    private static async Task<byte[]> ReadAsync(FileResult file)
     {
         await using var stream = await file.OpenReadAsync();
         using var copy = new MemoryStream();
         await stream.CopyToAsync(copy);
-        var bytes = copy.ToArray();
-        var buffer = bytes.AsBuffer();
-        var picked = new InMemoryRandomAccessStream();
-        await picked.WriteAsync(buffer);
-        picked.Seek(0);
-        return picked;
+        return copy.ToArray();
     }
 
     private static async Task<byte[]> EncodeAsync(byte[] pixels, int width, int height)

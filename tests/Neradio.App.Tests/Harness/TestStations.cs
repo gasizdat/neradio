@@ -4,13 +4,16 @@ using System.Text.Json.Serialization;
 namespace Neradio.App.Tests.Harness;
 
 // The station list each run starts the app on: two stations to switch between, and enough more to
-// scroll Browse, up to Station 30, then one on a link the test slows. The second holds its answer back,
-// so a switch to it waits.
+// scroll Browse, up to Station 30, then one on a link the test slows, and two whose logos are a WebP
+// and a missing picture. The second holds its answer back, so a switch to it waits, and the WebP comes
+// 4 s late.
 internal static class TestStations
 {
     public const string First = "Tone One";
     public const string Second = "Tone Two";
     public const string Slow = "Slow Tone";
+    public const string WebpLogo = "WebP Tone";
+    public const string MissingLogo = "Lost Logo Tone";
     // Before the slow one.
     public const int Count = 30;
 
@@ -44,6 +47,8 @@ internal static class TestStations
                 .Range(3, Count - 2)
                 .Select(number => Entry($"Station {number:00}", streams.Url($"/tone.mp3?station={number}"), null, number % 2 == 0 ? "ambient" : "news")),
             Entry(Slow, streams.Url("/slow.mp3"), null, "news"),
+            Entry(WebpLogo, streams.Url("/tone.mp3?station=webp"), streams.Url("/logo.webp?delay=4000"), "ambient"),
+            Entry(MissingLogo, streams.Url("/tone.mp3?station=missing"), streams.Url("/missing.png"), "news"),
         ];
         var options = new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
         return JsonSerializer.SerializeToUtf8Bytes(new { version = 1, stations }, options);

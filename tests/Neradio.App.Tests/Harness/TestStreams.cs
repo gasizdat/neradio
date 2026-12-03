@@ -8,7 +8,7 @@ namespace Neradio.App.Tests.Harness;
 // after a burst, and a logo. The phone reaches them on its own localhost through adb reverse.
 //   /tone.mp3, /high.mp3   a 440 Hz and a 660 Hz tone; ?delay=<ms> holds the answer back that long
 //   /slow.mp3              the 440 Hz tone with no burst, at the share of its bitrate Share says
-//   /logo.png              a 256 px picture
+//   /logo.png, /logo.webp  a 256 px picture
 internal sealed class TestStreams : IDisposable
 {
     // 64 kbps, as make-audio.cs encodes them.
@@ -18,6 +18,7 @@ internal sealed class TestStreams : IDisposable
     private readonly HttpListener _listener = new();
     private readonly Dictionary<string, byte[]> _audio;
     private readonly byte[] _logo = TestPictures.Png(256, 256);
+    private readonly byte[] _webpLogo = TestPictures.Webp(256, 256);
     private CancellationTokenSource _drop = new();
 
     private TestStreams()
@@ -92,6 +93,10 @@ internal sealed class TestStreams : IDisposable
                 case "/logo.png":
                     response.ContentType = "image/png";
                     await response.OutputStream.WriteAsync(_logo);
+                    break;
+                case "/logo.webp":
+                    response.ContentType = "image/webp";
+                    await response.OutputStream.WriteAsync(_webpLogo);
                     break;
                 case "/slow.mp3":
                     response.ContentType = "audio/mpeg";

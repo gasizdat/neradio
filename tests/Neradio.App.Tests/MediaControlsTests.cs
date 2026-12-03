@@ -47,6 +47,36 @@ public sealed class MediaControlsTests
         await WaitForAsync(app, new MediaInfo(TestStations.First, TestStations.First, HasPicture: true));
     }
 
+    // Windows' media controls show no WebP picture as it's given to them.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task WebpLogoShows(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await app.ClickInRowAsync(TestStations.WebpLogo, ".play-btn");
+        await WaitForAsync(app, new MediaInfo(TestStations.WebpLogo, TestStations.WebpLogo, HasPicture: true));
+    }
+
+    // Neither the last station's logo, nor one that comes after the switch away from its station.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task NoOtherStationsLogoShows(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await app.ClickInRowAsync(TestStations.First, ".play-btn");
+        await WaitForAsync(app, new MediaInfo(TestStations.First, TestStations.First, HasPicture: true));
+
+        await app.ClickInRowAsync(TestStations.WebpLogo, ".play-btn");
+        await WaitForAsync(app, new MediaInfo(TestStations.WebpLogo, TestStations.WebpLogo, HasPicture: false));
+        await app.ClickInRowAsync(TestStations.MissingLogo, ".play-btn");
+        var missing = new MediaInfo(TestStations.MissingLogo, TestStations.MissingLogo, HasPicture: false);
+        await WaitForAsync(app, missing);
+
+        // Past the WebP's 4 s.
+        await Task.Delay(6000, TestContext.Current.CancellationToken);
+        Assert.Equal(missing, await app.MediaControlsAsync());
+    }
+
     private static async Task WaitForAsync(AppSession app, MediaInfo expected)
     {
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Neradio.Core.Playback;
 using Neradio.Core.Stations;
@@ -14,17 +15,18 @@ internal sealed class MediaControls
 {
     private readonly Lock _gate = new();
     private readonly Player _player;
+    private readonly HttpClient _http;
     private readonly UserLibrary _library;
     // Holds the controls: they go when it's collected.
     private readonly MediaPlayer _host;
     private readonly SystemMediaTransportControls _controls;
-    // Windows fetches the logo each time it's set, so it's set only when the station or the user's
-    // logo for it changes.
+    // The logo is loaded again when the station or the user's logo for it changes.
     private (Station Station, string? UserLogo)? _shown;
 
-    public MediaControls(Player player, UserLibrary library)
+    public MediaControls(Player player, HttpClient http, UserLibrary library)
     {
         _player = player;
+        _http = http;
         _library = library;
         _host = new MediaPlayer();
         _host.CommandManager.IsEnabled = false;
@@ -69,27 +71,44 @@ internal sealed class MediaControls
             if (shown != _shown)
             {
                 _shown = shown;
-                display.Thumbnail = Thumbnail(station);
+                var picture = station.UserPicture is { } name ? _library.ReadPicture(name) : null;
+                display.Thumbnail = picture is null ? null : Thumbnail(picture);
+                if (station.UserPicture is null && station.DisplayLogo is { } url)
+                    _ = LoadLogoAsync(shown, url);
             }
             display.Update();
         }
     }
 
-    private RandomAccessStreamReference? Thumbnail(Station station)
+    // The list's logo, from the network. One that can't be loaded or decoded shows no logo.
+    private async Task LoadLogoAsync((Station Station, string? UserLogo) key, Uri url)
     {
-        if (station.UserPicture is { } picture)
+        try
         {
-            var bytes = _library.ReadPicture(picture);
-            if (bytes is null)
-                return null;
-            // Windows clones the stream before reading it, which a wrapped .NET stream can't do.
-            var stream = new InMemoryRandomAccessStream();
-            var buffer = bytes.AsBuffer();
-            stream.WriteAsync(buffer).AsTask().GetAwaiter().GetResult();
-            stream.Seek(0);
-            return RandomAccessStreamReference.CreateFromStream(stream);
+            var bytes = await _http.GetByteArrayAsync(url).ConfigureAwait(false);
+            var png = await PicturePicker.ToPngAsync(bytes).ConfigureAwait(false);
+            lock (_gate)
+            {
+                if (key != _shown)
+                    return;
+                var display = _controls.DisplayUpdater;
+                display.Thumbnail = Thumbnail(png);
+                display.Update();
+            }
         }
-        return station.DisplayLogo is { } logo ? RandomAccessStreamReference.CreateFromUri(logo) : null;
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or COMException)
+        {
+        }
+    }
+
+    // Windows clones the stream before reading it, which a wrapped .NET stream can't do.
+    private static RandomAccessStreamReference Thumbnail(byte[] picture)
+    {
+        var stream = new InMemoryRandomAccessStream();
+        var buffer = picture.AsBuffer();
+        stream.WriteAsync(buffer).AsTask().GetAwaiter().GetResult();
+        stream.Seek(0);
+        return RandomAccessStreamReference.CreateFromStream(stream);
     }
 
     // A station that connects shows as playing, so the key stops it.
