@@ -9,14 +9,14 @@ sealed class FakeHttp(TimeProvider time) : HttpMessageHandler
 {
     private readonly Dictionary<Uri, Func<CancellationToken, Task<HttpResponseMessage>>> _answers = [];
 
-    public List<(Uri Url, DateTimeOffset At)> Requests { get; } = [];
+    public List<(Uri Url, DateTimeOffset At, HttpRequestMessage Message)> Requests { get; } = [];
     public Dictionary<Uri, List<FakeBody>> Bodies { get; } = [];
     public HttpRequestMessage? LastRequest { get; private set; }
 
     public IEnumerable<Uri> Requested => Requests.Select(request => request.Url);
 
-    // Each request gets a new body, for the test to send data on.
-    public void Stream(Uri url, string contentType = "audio/mpeg", int metaInt = 0)
+    // Each request gets a new body, for the test to send data on. A null type sends none.
+    public void Stream(Uri url, string? contentType = "audio/mpeg", int metaInt = 0)
     {
         Bodies[url] = [];
         _answers[url] = _ =>
@@ -33,13 +33,13 @@ sealed class FakeHttp(TimeProvider time) : HttpMessageHandler
         };
     }
 
-    public void Text(Uri url, string text, string contentType = "audio/x-mpegurl")
+    public void Text(Uri url, string text, string? contentType = "audio/x-mpegurl")
     {
         var bytes = Encoding.UTF8.GetBytes(text);
         Bytes(url, bytes, contentType);
     }
 
-    public void Bytes(Uri url, byte[] bytes, string contentType = "video/mp2t") =>
+    public void Bytes(Uri url, byte[] bytes, string? contentType = "video/mp2t") =>
         _answers[url] = _ =>
         {
             var body = new MemoryStream(bytes);
@@ -75,17 +75,18 @@ sealed class FakeHttp(TimeProvider time) : HttpMessageHandler
         if (url.Scheme != Uri.UriSchemeHttp && url.Scheme != Uri.UriSchemeHttps)
             throw new NotSupportedException($"The '{url.Scheme}' scheme is not supported.");
         var now = time.GetUtcNow();
-        Requests.Add((url, now));
+        Requests.Add((url, now, request));
         LastRequest = request;
         if (!_answers.TryGetValue(url, out var answer))
             throw new HttpRequestException("Connection refused");
         return answer(cancellationToken);
     }
 
-    private static HttpResponseMessage Response(HttpStatusCode status, string contentType, Stream body)
+    private static HttpResponseMessage Response(HttpStatusCode status, string? contentType, Stream body)
     {
         var response = new HttpResponseMessage(status) { Content = new StreamContent(body) };
-        response.Content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        if (contentType is not null)
+            response.Content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
         return response;
     }
 }

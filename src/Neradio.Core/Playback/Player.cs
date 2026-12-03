@@ -320,13 +320,17 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         Playlists.IsPlaylist(url) ? PlaylistAsync(session, url, tried, token) : StreamAsync(session, url, tried, token);
 
     // Downloaded each time a round reaches it. A playlist that can't be downloaded within the
-    // limit, or lists no usable stream, is a stream that failed to connect.
+    // limit, or lists no usable stream, is a stream that failed to connect. A server that answers
+    // with audio is asked again as a stream, for its titles: the URL is in tried already, so not
+    // through StreamAsync.
     private async Task<TimeSpan?> PlaylistAsync(Session session, Uri url, HashSet<Uri> tried, CancellationToken token)
     {
         if (session.Skipped.Contains(url) || !tried.Add(url))
             return null;
 
-        var text = await DownloadPlaylistAsync(url, token).ConfigureAwait(false);
+        var (text, isAudio) = await DownloadPlaylistAsync(url, token).ConfigureAwait(false);
+        if (isAudio)
+            return await AttemptAsync(session, url, connection => IcyStream.ReadAsync(http, url, connection), null, token).ConfigureAwait(false);
         if (text is null)
             return null;
         if (Playlists.IsHls(text))
@@ -347,18 +351,18 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         return null;
     }
 
-    private async Task<string?> DownloadPlaylistAsync(Uri url, CancellationToken token)
+    private async Task<(string? Text, bool IsAudio)> DownloadPlaylistAsync(Uri url, CancellationToken token)
     {
         using var limit = new CancellationTokenSource(Connection.Limit, time);
         using var download = CancellationTokenSource.CreateLinkedTokenSource(token, limit.Token);
         try
         {
-            return await Playlists.DownloadAsync(http, url, download.Token).ConfigureAwait(false);
+            return await Playlists.DownloadUnlessAudioAsync(http, url, download.Token).ConfigureAwait(false);
         }
         catch (Exception e) when (e is HttpRequestException or IOException or OperationCanceledException)
         {
             token.ThrowIfCancellationRequested();
-            return null;
+            return (null, false);
         }
     }
 

@@ -1285,6 +1285,140 @@ public sealed class PlayerTests
         Assert.Equal([Pls, Primary], _http.Requested);
     }
 
+    // The download's answer is dropped unread, and the URL is asked again as a stream, for its titles.
+    [Theory]
+    [InlineData("station.pls", "audio/mpeg")]
+    [InlineData("station.m3u", "audio/mpeg")]
+    [InlineData("station.pls", "audio/aacp")]
+    public void PlaylistUrlThatSendsAudio(string name, string contentType)
+    {
+        var playlist = new Uri(Pls, name);
+        _http.Stream(playlist, contentType, metaInt: 4);
+
+        _player.Play(Station(playlist));
+        SendIcy("Artist A - Song 1", playlist);
+        _engine.Streams[^1].Play();
+        Decode();
+
+        Assert.Equal([playlist, playlist], _http.Requested);
+        var asksForTitles = _http.Requests
+            .Select(request => request.Message.Headers.Contains("Icy-MetaData"))
+            .ToArray();
+        Assert.Equal([false, true], asksForTitles);
+        var stream = Assert.Single(_engine.Streams);
+        Assert.Equal(contentType, stream.ContentType);
+        Assert.Equal("Artist A - Song 1", _player.Title);
+        Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
+    [Theory]
+    [InlineData("station.pls", "audio/x-scpls", "[playlist]\nFile1=https://a.example/live\n")]
+    [InlineData("station.pls", "audio/scpls", "[playlist]\nFile1=https://a.example/live\n")]
+    [InlineData("station.m3u", "audio/x-mpegurl", "#EXTM3U\nhttps://a.example/live\n")]
+    [InlineData("station.m3u", "audio/mpegurl", "#EXTM3U\nhttps://a.example/live\n")]
+    [InlineData("station.m3u", "audio/x-mpegURL", "#EXTM3U\nhttps://a.example/live\n")]
+    public void PlaylistTypeThatStartsWithAudio(string name, string contentType, string text)
+    {
+        var playlist = new Uri(Pls, name);
+        _http.Text(playlist, text, contentType);
+        _http.Stream(Primary);
+
+        _player.Play(Station(playlist));
+        Plays(Primary);
+
+        Assert.Equal([playlist, Primary], _http.Requested);
+        Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
+    [Fact]
+    public void HlsServedAsAudioMpegurl()
+    {
+        var segment = new Uri("https://lists.example/100.ts");
+        _http.Text(Hls, "#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXT-X-MEDIA-SEQUENCE:100\n#EXTINF:10,\n100.ts\n", "audio/mpegurl");
+        _http.Bytes(segment, MpegTsWriter.Segment([1, 2, 3]));
+
+        _player.Play(Station(Hls));
+        _engine.Streams[0].Play();
+
+        Assert.Equal([Hls, segment], _http.Requested);
+        Assert.Equal("audio/aac", _engine.Streams[0].ContentType);
+        Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
+    [Fact]
+    public void HlsUrlThatSendsAudio()
+    {
+        _http.Stream(Hls);
+
+        _player.Play(Station(Hls));
+        Plays(Hls);
+
+        Assert.Equal([Hls, Hls], _http.Requested);
+        Assert.Equal("audio/mpeg", _engine.Streams[0].ContentType);
+        Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("text/plain")]
+    public void PlaylistWithoutAContentType(string? contentType)
+    {
+        _http.Text(M3u, "#EXTM3U\nhttps://a.example/live\n", contentType);
+        _http.Stream(Primary);
+
+        _player.Play(Station(M3u));
+        Plays(Primary);
+
+        Assert.Equal([M3u, Primary], _http.Requested);
+        Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
+    // Only the first download of a round tells audio: HLS reads its refreshes as text whatever their type.
+    [Fact]
+    public void HlsRefreshThatAnswersWithAnAudioTypeIsStillAPlaylist()
+    {
+        _http.Text(Hls, "#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXT-X-MEDIA-SEQUENCE:100\n#EXTINF:10,\n100.ts\n");
+        _http.Bytes(new Uri("https://lists.example/100.ts"), MpegTsWriter.Segment([100]));
+        _player.Play(Station(Hls));
+        _engine.Streams[0].Play();
+
+        _http.Text(Hls, "#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXT-X-MEDIA-SEQUENCE:100\n#EXTINF:10,\n100.ts\n#EXTINF:10,\n101.ts\n", "audio/mpeg");
+        _http.Bytes(new Uri("https://lists.example/101.ts"), MpegTsWriter.Segment([101]));
+        Advance(10);
+
+        var stream = Assert.Single(_engine.Streams);
+        Assert.Equal([100, 101], stream.Written);
+    }
+
+    [Fact]
+    public void StreamUrlAnsweringWithAPlaylistTypeStillPlays()
+    {
+        _http.Stream(Primary, "audio/x-mpegurl");
+
+        _player.Play(Station(Primary));
+        Plays(Primary);
+
+        Assert.Equal([Primary], _http.Requested);
+        Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
+    [Fact]
+    public void LostConnectionOnAPlaylistUrlThatSendsAudio()
+    {
+        _http.Stream(Pls);
+        _http.Stream(Alternate);
+        _player.Play(Station(Pls, Alternate));
+        Plays(Pls);
+        Listen(Pls, 60);
+
+        _http.LastBody(Pls).End();
+        Plays(Pls);
+
+        Assert.Equal([Pls, Pls, Pls, Pls], _http.Requested);
+        Assert.Equal(2, _engine.Streams.Count);
+        Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
     // Unsupported formats
 
     [Fact]
@@ -2251,8 +2385,9 @@ public sealed class PlayerTests
         return station;
     }
 
-    // 4 bytes of audio on the newest connection, then a metadata block: a title, or no update.
-    private void SendIcy(string? title = null)
+    // 4 bytes of audio on the newest connection to the stream, Primary by default, then a metadata
+    // block: a title, or no update.
+    private void SendIcy(string? title = null, Uri? url = null)
     {
         byte[] block = [0];
         if (title is not null)
@@ -2263,7 +2398,7 @@ public sealed class PlayerTests
             block[0] = (byte)length;
             text.CopyTo(block, 1);
         }
-        _http.LastBody(Primary).Send([1, 1, 1, 1, .. block]);
+        _http.LastBody(url ?? Primary).Send([1, 1, 1, 1, .. block]);
     }
 
     // Decoding reaches all the newest stream's audio, and the player checks on it.
