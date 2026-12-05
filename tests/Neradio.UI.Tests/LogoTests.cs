@@ -139,6 +139,39 @@ public sealed class LogoTests : ScreenContext
         Assert.Equal("https://a.example/logo.png", logo.Find("img").GetAttribute("src"));
     }
 
+    // A list's logo on http, which the app serves to the page
+
+    [Fact]
+    public void HttpsLogoAsItIs()
+    {
+        var logo = new Uri("https://a.example/logo.png");
+
+        Assert.Equal("https://a.example/logo.png", PictureUrls.ListLogo(logo));
+    }
+
+    [Fact]
+    public void AppFindsTheHttpLogoItsAddressNames()
+    {
+        var logo = new Uri("http://b.example/logos/a b.png?size=2");
+
+        var address = PictureUrls.ListLogo(logo)!;
+
+        Assert.StartsWith("https://0.0.0.1/list-logo?", address);
+        var request = new Uri(address);
+        Assert.Equal(logo, PictureUrls.ListLogoAskedFor(request));
+    }
+
+    // Windows passes every request the page makes, to any server, through the app.
+    [Theory]
+    [InlineData("https://0.0.0.1/_framework/blazor.webview.js")]
+    [InlineData("https://b.example/list-logo?http%3A%2F%2Fb.example%2Flogo.png")]
+    public void NoLogoInAnyOtherRequest(string request)
+    {
+        var uri = new Uri(request);
+
+        Assert.Null(PictureUrls.ListLogoAskedFor(uri));
+    }
+
     // The user's pictures, as the screens show them
 
     [Fact]

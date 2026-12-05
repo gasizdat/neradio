@@ -63,7 +63,7 @@
     private string? Preview() => (_picture, _logo) switch
     {
         ({ } picture, _) => PictureUrls.Png(picture),
-        (null, null) => Station.Logo?.ToString(),
+        (null, null) => PictureUrls.ListLogo(Station.Logo),
         (null, Station.InitialsTile) => null,
         (null, { } name) => Pictures.Of(name),
     };

@@ -7,6 +7,11 @@ namespace Neradio.UI;
 // Kept until the next change, which may have replaced or deleted one.
 public sealed class PictureUrls
 {
+    // On the app's own origin, as BlazorWebView serves the page on Windows and Android. The app answers
+    // it with a list's logo on http, which the WebView won't load on the app's https page: Android
+    // blocks it, and Windows asks for it over https.
+    private const string ListLogoAddress = "https://0.0.0.1/list-logo";
+
     // The app writes only PNG; the others are for pictures named by hand in library.json.
     private static readonly Dictionary<string, string> Types = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -29,6 +34,23 @@ public sealed class PictureUrls
 
     // A picture the user picked, before it's saved.
     public static string Png(byte[] picture) => DataUrl("image/png", picture);
+
+    public static string? ListLogo(Uri? logo)
+    {
+        if (logo is not { Scheme: "http" })
+            return logo?.ToString();
+        var escaped = Uri.EscapeDataString(logo.AbsoluteUri);
+        return $"{ListLogoAddress}?{escaped}";
+    }
+
+    // The list's logo that a request from the page asks the app for, or null for any other request.
+    public static Uri? ListLogoAskedFor(Uri request)
+    {
+        if (request.GetLeftPart(UriPartial.Path) != ListLogoAddress)
+            return null;
+        var logo = Uri.UnescapeDataString(request.Query[1..]);
+        return new Uri(logo);
+    }
 
     // Null for a picture that can't be read, or whose name has no extension to tell its type, which
     // leaves the initials tile showing.

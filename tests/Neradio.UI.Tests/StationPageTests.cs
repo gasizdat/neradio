@@ -388,6 +388,19 @@ public sealed class StationPageTests : ScreenContext
     }
 
     [Fact]
+    public void HttpLogoThroughTheAppOnThePageAndInTheSheet()
+    {
+        StationList = $$"""{"version": 1, "stations": [{"name": "Plain Station", "logo": "http://b.example/logo.png", "streams": ["{{Plain}}"]}]}""";
+        var page = RenderPage("Plain Station");
+
+        OpenTheSheet(page);
+
+        var expected = "https://0.0.0.1/list-logo?http%3A%2F%2Fb.example%2Flogo.png";
+        Assert.Equal(expected, page.Find(".now-art .logo img").GetAttribute("src"));
+        Assert.Equal(expected, page.Find(".sheet .logo img").GetAttribute("src"));
+    }
+
+    [Fact]
     public void EmptyNameResets()
     {
         var station = Known("SomaFM n5MD");
