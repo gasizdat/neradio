@@ -21,7 +21,7 @@ call, and a look at the A73's shade and lock screen, stay hand checks for #60's 
 
 ## 4. Checks
 
-- [ ] 4.1 Run `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf`, the app tests on both platforms, the `dotnet format whitespace` check, and `openspec validate status-in-media-controls --strict`. Verify that all pass, and list in the PR the hand checks left for #60's postponed row: "Call on Android" with a real call, and the A73's shade and lock screen by eye while a station connects, reconnects and rebuffers.
+- [ ] 4.1 Run `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf`, the app tests on both platforms, the `dotnet format whitespace` check, and `openspec validate status-in-media-controls --strict`. Verify that all pass, and list in the PR the hand checks left for #60's postponed row: "Call on Android" with a real call, and the A73's shade and lock screen by eye while a station connects, reconnects and rebuffers, including whether they draw the notification's subtext.
 
 ## Workflow follow-up
 

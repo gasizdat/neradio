@@ -9,8 +9,9 @@ state that `IsActive` counts as playing, and their states and buttons stay as th
 
 Android has two places that show text:
 - Android 13 and later draw the media notification, the lock screen and the shade's player from the
-  session: the title, the artist, the art and the buttons. They don't draw the notification's subtext
-  in the media player, and a custom action is an icon button only.
+  session: the title, the artist, the art and the buttons. As far as known they don't draw the
+  notification's subtext in the media player, which is still to be seen on the A73, and a custom
+  action is an icon button only.
 - Android 10 to 12, the app's minimum being 29, draw the notification itself: `Notice()` sets its
   content title to the station's name and its content text to `_player.Title`. A notification is
   posted again only when `_notified`, its station, name, title, state and logo, changes, so one the
