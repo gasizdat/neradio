@@ -5,6 +5,8 @@ namespace Neradio.App;
 
 public sealed class App : Application
 {
+    // Far more than a logo needs.
+    private const int MaxListLogoSize = 4 * 1024 * 1024;
 #if ANDROID
     // A renderer that crashes as it loads the screens would otherwise be made again for ever.
     // Android ending one in the background doesn't count.
@@ -12,6 +14,12 @@ public sealed class App : Application
 
     private int _crashRebuilds;
 #endif
+    private readonly HttpClient _http;
+
+    public App(HttpClient http)
+    {
+        _http = http;
+    }
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
@@ -40,10 +48,45 @@ public sealed class App : Application
         // Black, also before the page loads, so an OLED screen stays off behind it.
         var webView = new BlazorWebView { HostPage = "wwwroot/index.html", BackgroundColor = Colors.Black };
         webView.RootComponents.Add(root);
+        webView.WebResourceRequested += ServeListLogo;
 #if ANDROID
         webView.HandlerChanged += (_, _) => KeepAppWhenRendererGoes(window, webView);
 #endif
         return webView;
+    }
+
+    // The status is sent before the logo comes, so one that can't be loaded comes empty, and the page
+    // shows the initials.
+    private void ServeListLogo(object? sender, WebViewWebResourceRequestedEventArgs e)
+    {
+        if (PictureUrls.ListLogoAskedFor(e.Uri) is not { } logo)
+            return;
+        e.Handled = true;
+        var type = PictureUrls.ListLogoType(logo);
+        var headers = type is null ? null : new Dictionary<string, string> { ["Content-Type"] = type };
+        var content = LoadAsync(logo);
+        e.SetResponse(200, "OK", headers, content);
+    }
+
+    // A list can name a station's stream as its logo, which never ends. The client's timeout covers only
+    // the answer's headers here, so it's set for the whole of it.
+    private async Task<Stream?> LoadAsync(Uri logo)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(_http.Timeout);
+            var token = timeout.Token;
+            using var response = await _http.GetAsync(logo, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                return null;
+            await response.Content.LoadIntoBufferAsync(MaxListLogoSize, token).ConfigureAwait(false);
+            var bytes = await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false);
+            return new MemoryStream(bytes);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        {
+            return null;
+        }
     }
 
 #if ANDROID

@@ -63,9 +63,8 @@ public sealed class StationOverridesTests
         Assert.False(await app.IsShownAsync(".original"));
     }
 
-    // By its address: the phone's WebView doesn't show an http logo on the app's https page.
     private static Task OwnLogoAsync(AppSession app) =>
-        app.Page.WaitAsync("document.querySelector(\".now-art img[src$='/logo.png']\")", what: "the station's own logo");
+        app.Page.WaitAsync("(img => img?.complete && img.naturalWidth > 0 && !img.hidden)(document.querySelector(\".now-art img[src$='logo.png']\"))", what: "the station's own logo");
 
     // A library.json copied by hand, or restored from a backup, can name a picture whose logos/ folder
     // isn't there.

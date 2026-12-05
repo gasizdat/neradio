@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Neradio.App.Tests.Harness;
 
 namespace Neradio.App.Tests;
@@ -81,6 +82,23 @@ public sealed class LayoutTests
 
         Assert.Empty(overlaps);
         await app.ScreenshotAsync("browse-rows-phone");
+    }
+
+    // Through the app: the test logos are on http://localhost, which a WebView counts as secure and
+    // could load itself, but an http logo from anywhere else it doesn't load on the app's https page.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task HttpLogosShowThroughTheAppAndMissingOrHugeOnesLeaveTheInitials(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+
+        var throughTheApp = "img.src.startsWith(location.origin + '/')";
+        var shown = $"{throughTheApp} && img.complete && img.naturalWidth > 0 && !img.hidden";
+        var hidden = $"{throughTheApp} && img.hidden";
+        await app.Page.WaitAsync(RowLogo(TestStations.First, shown), what: $"{TestStations.First}'s logo");
+        await app.Page.WaitAsync(RowLogo(TestStations.SvgLogo, shown), what: $"{TestStations.SvgLogo}'s logo");
+        await app.Page.WaitAsync(RowLogo(TestStations.MissingLogo, hidden), what: $"{TestStations.MissingLogo}'s initials");
+        await app.Page.WaitAsync(RowLogo(TestStations.HugeLogo, hidden), what: $"{TestStations.HugeLogo}'s initials");
     }
 
     [Theory]
@@ -180,6 +198,15 @@ public sealed class LayoutTests
             await ShootAsync(app, "settings", ".switch", $"settings-{layout}");
         }
     }
+
+    // Whether the logo of the station's row in Browse meets the condition on its img.
+    private static string RowLogo(string station, string condition) => $$"""
+        (() => {
+            const row = [...document.querySelectorAll('.row')].find(row => row.querySelector('.row-title span').textContent.trim() === {{JsonSerializer.Serialize(station)}});
+            const img = row?.querySelector('.logo img');
+            return !!img && ({{condition}});
+        })()
+        """;
 
     private static async Task ShootAsync(AppSession app, string route, string shown, string name)
     {

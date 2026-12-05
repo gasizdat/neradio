@@ -7,5 +7,5 @@
     public Station Station { get; set; } = null!;
 
     private string? Source() =>
-        Station.UserPicture is { } picture ? Pictures.Of(picture) : Station.DisplayLogo?.ToString();
+        Station.UserPicture is { } picture ? Pictures.Of(picture) : PictureUrls.ListLogo(Station.DisplayLogo);
 }
