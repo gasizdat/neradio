@@ -16,7 +16,7 @@ if (-not $Platform) {
 $previous = $env:NERADIO_APP_TESTS
 Push-Location $PSScriptRoot
 try {
-    $env:NERADIO_APP_TESTS = $Platform -eq 'Both' ? 'windows,phone' : $Platform
+    $env:NERADIO_APP_TESTS = if ($Platform -eq 'Both') { 'windows,phone' } else { $Platform }
     dotnet build Neradio.slnx
     if ($LASTEXITCODE -eq 0) {
         dotnet test --solution Neradio.Tests.slnf --no-build
