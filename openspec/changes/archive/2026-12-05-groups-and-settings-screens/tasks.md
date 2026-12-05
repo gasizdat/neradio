@@ -55,7 +55,7 @@ Every new page in groups 4 and 5 calls `neradio.scrollToTop` on its first render
 - [x] 6.4 On Android, `Update` posts a notification for an inactive station only while it's still shown, and decodes the user's picture at once. A picture that doesn't decode shows no logo. Verify by building the Android app, and by hand in 7.1.
 ## 7. Hand checks
 
-- [ ] 7.1 On Windows 11 and the Galaxy A73, check:
+- [x] 7.1 On Windows 11 and the Galaxy A73, check:
   - star a station from Browse, Now playing and its page, and see it in Favorites;
   - create a group from Groups and from "Add to group", add and remove stations, rename it, give it a picture, take the picture away, and delete it;
   - rename a station, give it a picture, the initials tile and its own logo again, and reset each from its page;
@@ -71,6 +71,8 @@ Every new page in groups 4 and 5 calls `neradio.scrollToTop` on its first render
   - the media controls show a renamed station's new name and picture while it plays. On the A73, a swiped-away notification stays gone after renaming the stopped station and changing its picture;
   - a `library.json` that names a picture with no `logos/` folder: resetting that logo works, with no error;
   - everything is the same after a restart, and after installing a newer build over the installed one.
+
+  The app tests (#79) check all but three of these. The other three were checked by hand in #60's row: the screenshots against the concept demo, and the sound from each device's own output, both passed. The swiped-away notification can't happen on the A73: its shade shows no card for a stopped station, so there's none to swipe. After a rename and a new logo, the shade still showed none.
 - [x] 7.2 The CI run: `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf`, and `dotnet format whitespace` with `--verify-no-changes`, all clean.
 
 ## Workflow follow-up

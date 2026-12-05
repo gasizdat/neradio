@@ -6,11 +6,15 @@ Defines how the app plays a radio station: the stream formats it plays, the trac
 ## Requirements
 
 ### Requirement: One station at a time
-One station SHALL be selected at a time, and apart from a crossfade only the selected station SHALL be heard. Playing a station SHALL make it the selected station at once, and stop the one that was selected: at once when nothing of it is audible, or with the crossfade in "Crossfade between stations" when it is.
+One station SHALL be selected at a time, and apart from a crossfade only the selected station SHALL be heard. Playing a station SHALL make it the selected station at once, and stop the one that was selected: at once when nothing of it is audible or the crossfade setting (settings) is off, and otherwise with the crossfade in "Crossfade between stations".
 
 #### Scenario: Playing another station
 - **WHEN** a station is playing and the user plays another one
 - **THEN** the second one becomes the selected station at once, the first one stops once the crossfade ends, and the second one plays
+
+#### Scenario: Playing another station with the crossfade off
+- **WHEN** the crossfade setting is off, a station is playing, and the user plays another one
+- **THEN** the second one becomes the selected station at once, the first one falls silent at once, and the second one plays
 
 ### Requirement: Stopping a live stream
 Stopping SHALL disconnect from the stream and end any reconnecting. The station SHALL stay selected, and Play SHALL connect to its live broadcast again, not resume from where it stopped. The pause button of the system media controls SHALL stop playback.
@@ -58,7 +62,7 @@ The app SHALL play stream URLs and playlist URLs that use plain http, on Android
 - **THEN** it plays
 
 ### Requirement: Playlist URLs
-A stream URL whose path ends in `.pls`, `.m3u` or `.m3u8` SHALL be read as a playlist, unless it's an HLS playlist. The app SHALL download the playlist each time a round reaches it, and SHALL try the stream URLs it lists, in their order, in place of the playlist URL. A playlist that can't be downloaded within 10 seconds, or that lists no usable stream URL, SHALL count as a stream that failed to connect.
+A stream URL whose path ends in `.pls`, `.m3u` or `.m3u8` SHALL be read as a playlist, unless it's an HLS playlist, or its server answers it with an audio content type other than a playlist's, which SHALL play as a stream. An audio content type is one that starts with `audio/`, or `application/ogg`; a playlist's is one whose name contains `mpegurl`, `m3u`, `scpls` or `pls`, in any case. An answer with no content type, or any other, is read as a playlist. The app SHALL download the playlist each time a round reaches it, and SHALL try the stream URLs it lists, in their order, in place of the playlist URL. A playlist that can't be downloaded within 10 seconds, or that lists no usable stream URL, SHALL count as a stream that failed to connect.
 
 #### Scenario: PLS playlist
 - **WHEN** a station's stream URL is a `.pls` file listing two stream URLs, and the first doesn't connect
@@ -71,6 +75,22 @@ A stream URL whose path ends in `.pls`, `.m3u` or `.m3u8` SHALL be read as a pla
 #### Scenario: HLS playlist isn't a list of streams
 - **WHEN** a station's stream URL ends in `.m3u8` and is an HLS playlist
 - **THEN** the app plays it as an HLS stream
+
+#### Scenario: Playlist URL that sends audio
+- **WHEN** a station's stream URL ends in `.pls` or `.m3u`, and its server answers it with `audio/mpeg` or another audio content type
+- **THEN** the app plays that answer's stream as it plays any stream URL, with its titles, and doesn't count it as a failed connection
+
+#### Scenario: Playlist type that starts with audio
+- **WHEN** a station's `.pls` URL answers with `audio/x-scpls` or `audio/scpls`, or its `.m3u` URL with `audio/x-mpegurl`, `audio/mpegurl` or `audio/x-mpegURL`
+- **THEN** the app reads it as a playlist and plays the streams it lists
+
+#### Scenario: HLS served as audio/mpegurl
+- **WHEN** a station's `.m3u8` URL answers with an HLS playlist as `audio/mpegurl`
+- **THEN** the app plays it as an HLS stream
+
+#### Scenario: Playlist without a content type
+- **WHEN** a station's `.m3u` URL answers with no content type, or with `text/plain`, and lists a stream URL
+- **THEN** the app reads it as a playlist and plays that stream
 
 #### Scenario: Playlist can't be downloaded
 - **WHEN** a station's only stream URL is a playlist, and downloading it fails
@@ -321,7 +341,7 @@ On Android, when wired headphones are unplugged or a Bluetooth audio device disc
 - **THEN** the station keeps playing through the new default output device
 
 ### Requirement: Crossfade between stations
-When the user plays a station while another one is audible, the old one SHALL play on from what it has buffered, without downloading more, until the new one has buffered enough to start. Then, over 2 seconds, the old one SHALL fade out and the new one fade in. If the old one's buffer runs out first, it SHALL fall silent, and the new one SHALL start without a fade once it's ready.
+While the crossfade setting (settings) is on, when the user plays a station while another one is audible, the old one SHALL play on from what it has buffered, without downloading more, until the new one has buffered enough to start. Then, over 2 seconds, the old one SHALL fade out and the new one fade in. If the old one's buffer runs out first, it SHALL fall silent, and the new one SHALL start without a fade once it's ready.
 
 #### Scenario: Switch with no pause
 - **WHEN** a station plays and the user plays another one, which connects and buffers in 3 seconds
@@ -350,6 +370,14 @@ When the user plays a station while another one is audible, the old one SHALL pl
 #### Scenario: Stop doesn't fade
 - **WHEN** a station plays and the user stops it
 - **THEN** it falls silent at once
+
+#### Scenario: Crossfade off
+- **WHEN** the crossfade setting is off, a station plays, and the user plays another one
+- **THEN** the first one falls silent at once, without playing out its buffer, and the second one starts with no fade when it's ready
+
+#### Scenario: Setting turned off during a crossfade
+- **WHEN** two stations fade into each other, and the user turns the crossfade setting off
+- **THEN** the fade finishes as it started
 
 ### Requirement: Selected station during a crossfade
 From the moment the user plays a station, the app SHALL show it as the selected station, with its own state and titles, in the app and in the system media controls. A title that the old station's remaining audio carries SHALL NOT be shown, and SHALL NOT count as a title change.

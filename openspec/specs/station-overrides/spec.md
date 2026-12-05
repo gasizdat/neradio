@@ -33,7 +33,7 @@ The user SHALL be able to give any station the app knows either a picture of the
 - **THEN** the station shows the initials tile, not the list's logo
 
 ### Requirement: The user's name and logo show everywhere
-Where a station has the user's name or logo, the app SHALL show it in place of the list's: in Browse, Now playing, the player bar, and the system media controls on Windows and Android. A change SHALL show at once, also on the station that's playing. The initials tile SHALL take its letters from the name the app shows.
+Where a station has the user's name or logo, the app SHALL show it in place of the list's: in Browse, Now playing, the player bar, and the system media controls on Windows and Android. A change SHALL show at once, also on the station that's playing. The initials tile SHALL take its letters from the name the app shows. On Android, a change to the selected station's name or logo SHALL NOT bring back a media notification that the user dismissed.
 
 #### Scenario: Renamed station in Browse
 - **WHEN** a station named `SomaFM n5MD` in its list is renamed `Glitch`
@@ -55,8 +55,16 @@ Where a station has the user's name or logo, the app SHALL show it in place of t
 - **WHEN** a station renamed `Night Owl` has no logo
 - **THEN** its initials tile shows `NO`
 
+#### Scenario: Dismissed notification stays dismissed
+- **WHEN** the selected station is stopped on Android, the user swiped its notification away, and then renames the station or gives it a picture
+- **THEN** no notification comes back
+
+#### Scenario: Picture changed while playing
+- **WHEN** a station plays on Android, and the user gives it another picture
+- **THEN** the notification shows the new picture, and is posted once for the change
+
 ### Requirement: The user's changes are marked
-Where the app shows a station with the user's name or logo, the user SHALL be able to tell that they changed it. Its row in Browse SHALL carry an `Edited` tag. Now playing SHALL show a renamed station's name from its list under the user's name, as `Original name: <name>`. The system media controls carry no mark.
+Where the app shows a station with the user's name or logo, the user SHALL be able to tell that they changed it. Its row in Browse SHALL carry an `Edited` tag. The station page, and so Now playing, SHALL show its `Renamed` and `Your logo` notes (station-page). The system media controls carry no mark.
 
 #### Scenario: Renamed station's row
 - **WHEN** the user renamed a station `Glitch`
@@ -72,11 +80,15 @@ Where the app shows a station with the user's name or logo, the user SHALL be ab
 
 #### Scenario: Renamed station on Now playing
 - **WHEN** the user plays a station named `SomaFM n5MD` in its list, which they renamed `Glitch`
-- **THEN** Now playing shows `Glitch`, and under it `Original name: SomaFM n5MD`
+- **THEN** Now playing shows `Glitch`, a `Renamed` tag and `Original name: SomaFM n5MD`
+
+#### Scenario: Renamed station on its page
+- **WHEN** the user opens the page of a station they renamed `Glitch`
+- **THEN** the page shows a `Renamed` tag, with the list's name
 
 #### Scenario: Reset removes the mark
 - **WHEN** the user resets both the name and the logo of an edited station
-- **THEN** its row in Browse carries no `Edited` tag, and Now playing shows no original name
+- **THEN** its row in Browse carries no `Edited` tag, and neither its page nor Now playing shows a note
 
 ### Requirement: Resetting
 The user SHALL be able to reset a station's name and its logo, each on its own. A reset SHALL show the list's current value again.

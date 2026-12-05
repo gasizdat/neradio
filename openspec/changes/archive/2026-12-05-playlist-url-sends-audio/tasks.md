@@ -20,7 +20,9 @@ existing playlist tests are, then checks on Windows 11 and the Galaxy A73. No pl
 ## 2. Checks
 
 - [x] 2.1 Run `dotnet build Neradio.slnx`, `dotnet test --solution Neradio.Tests.slnf`, the `dotnet format whitespace` check, and `openspec validate playlist-url-sends-audio`. Verify that all pass.
-- [ ] 2.2 On Windows 11 and on the Galaxy A73, play the three URLs from #54 that answer with audio, among them the `audio/aacp` ones, which Windows decodes with its own decoder, and `http://classicrock109.com/tunein/cr109hi.pls`, which is a real playlist. These are real stations, so they go to #60's postponed row.
+- [x] 2.2 On Windows 11 and on the Galaxy A73, play the three URLs from #54 that answer with audio, among them the `audio/aacp` ones, which Windows decodes with its own decoder, and `http://classicrock109.com/tunein/cr109hi.pls`, which is a real playlist. These are real stations, so they go to #60's postponed row.
+
+  All four played on both. By then none of #54's URLs sent `audio/aacp`: all three answered `audio/mpeg`, one after a redirect. A playlist URL that sends AAC is checked only by `PlayerTests`. Windows' own decoder played the AAC stations Radio Record Deep and Radio Swiss Jazz.
 
 ## Workflow follow-up
 
