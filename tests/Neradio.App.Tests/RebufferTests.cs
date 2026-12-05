@@ -77,6 +77,23 @@ public sealed partial class RebufferTests
         Assert.Equal(4, again.Single(IsRebuffer).Level);
     }
 
+    // In place of the title, with no count while the status line counts. The slow station reports no
+    // titles, so its name comes back as the title once it plays on.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task MediaControlsSayBufferingWithNoCountUntilItPlaysOn(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await PlayAsync(app);
+        await WatchAsync(app, seen => seen.Any(IsRebuffer), TimeSpan.FromMinutes(1));
+
+        await app.WaitForMediaControlsAsync(new MediaInfo("Buffering…", TestStations.Slow, HasPicture: false));
+        var line = (await app.TextsAsync(".now-title:not(.hint)")).Single();
+        Assert.True(Counted(line) is not null, $"The status line said {line} as the media controls said Buffering….");
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.Slow, TestStations.Slow, HasPicture: false));
+        Assert.True(await app.IsShownAsync(".now-title .lamp[data-status=playing]"), "The media controls showed the name again before the station played on.");
+    }
+
     // What had arrived plays at once, and the new connection, which gets the whole bitrate but no burst,
     // plays once it has 4 s.
     [Theory]

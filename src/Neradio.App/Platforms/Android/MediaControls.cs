@@ -7,6 +7,7 @@ using Android.Net.Wifi;
 using Android.OS;
 using Neradio.Core.Playback;
 using Neradio.Core.Stations;
+using Neradio.UI;
 
 namespace Neradio.App;
 
@@ -42,7 +43,7 @@ internal sealed class MediaControls
     private Bitmap? _logo;
     // What the notification shows. A StateChanged that changes none of it, such as a sleep timer, posts
     // nothing, so a notification the user swiped away doesn't come back.
-    private (Station Station, string Name, string? Title, bool Active, Bitmap? Logo)? _notified;
+    private (Station Station, string Name, string? Text, bool Active, Bitmap? Logo)? _notified;
 
     public MediaControls(Player player, HttpClient http, UserLibrary library)
     {
@@ -143,7 +144,7 @@ internal sealed class MediaControls
                 _hasFocus = false;
             }
 
-            _session.SetMetadata(Metadata());
+            _session.SetMetadata(Metadata(state));
             _session.SetPlaybackState(SessionState(state));
             HoldLocks(state is PlayerState.Connecting or PlayerState.Playing or PlayerState.Buffering or PlayerState.Reconnecting);
 
@@ -163,7 +164,7 @@ internal sealed class MediaControls
             }
             // A stopped station's notification is posted again only while it's shown, so a rename
             // doesn't bring back one the user swiped away. The session's metadata above still changes.
-            var notified = (station, station.DisplayName, _player.Title, active, _logo);
+            var notified = (station, station.DisplayName, Text(state), active, _logo);
             if (!_starting && notified != _notified && (active || IsShown()))
             {
                 _notified = notified;
@@ -211,11 +212,15 @@ internal sealed class MediaControls
         }
     }
 
-    private MediaMetadata Metadata()
+    // What the station waits for, or its track title: the session's title and the notification's text,
+    // under the station's name.
+    private string? Text(PlayerState state) => PlayerStatus.Waiting(state) ?? _player.Title;
+
+    private MediaMetadata Metadata(PlayerState state)
     {
         var station = _player.Station!;
         var builder = new MediaMetadata.Builder()
-            .PutString(MediaMetadata.MetadataKeyTitle, _player.Title ?? station.DisplayName)!
+            .PutString(MediaMetadata.MetadataKeyTitle, Text(state) ?? station.DisplayName)!
             .PutString(MediaMetadata.MetadataKeyArtist, station.DisplayName)!;
         if (_logo is not null)
             builder.PutBitmap(MediaMetadata.MetadataKeyArt, _logo);
@@ -254,7 +259,7 @@ internal sealed class MediaControls
         var builder = new Notification.Builder(_context, Channel)
             .SetSmallIcon(Android.Resource.Drawable.IcMediaPlay)!
             .SetContentTitle(station.DisplayName)!
-            .SetContentText(_player.Title)!
+            .SetContentText(Text(state))!
             .SetContentIntent(content)!
             .SetOngoing(active)!
             .SetVisibility(NotificationVisibility.Public)!

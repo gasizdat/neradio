@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Neradio.Core.Playback;
 using Neradio.Core.Stations;
+using Neradio.UI;
 using Windows.Media;
 using Windows.Media.Playback;
 using Windows.Storage.Streams;
@@ -61,11 +62,12 @@ internal sealed class MediaControls
         {
             if (_player.Station is not { } station)
                 return;
+            var state = _player.State;
             _controls.IsEnabled = true;
-            _controls.PlaybackStatus = Status(_player.State);
+            _controls.PlaybackStatus = Status(state);
             var display = _controls.DisplayUpdater;
             display.Type = MediaPlaybackType.Music;
-            display.MusicProperties.Title = _player.Title ?? station.DisplayName;
+            display.MusicProperties.Title = PlayerStatus.Waiting(state) ?? _player.Title ?? station.DisplayName;
             display.MusicProperties.Artist = station.DisplayName;
             var shown = (station, station.UserLogo);
             if (shown != _shown)

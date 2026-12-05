@@ -3,7 +3,8 @@ using Neradio.App.Tests.Harness;
 namespace Neradio.App.Tests;
 
 // What Windows' media controls show, and on the phone the media session that its notification and lock
-// screen draw. A station that connects or reconnects shows as playing, so their button stops it.
+// screen draw. A station that connects or reconnects shows as playing, so their button stops it, and
+// says so in place of the title.
 public sealed class MediaControlsTests
 {
     [Theory]
@@ -12,19 +13,19 @@ public sealed class MediaControlsTests
     {
         await using var app = await AppSession.StartAsync(platform);
         await app.ClickInRowAsync(TestStations.First, ".play-btn");
-        await WaitForAsync(app, new MediaInfo(TestStations.First, TestStations.First, HasPicture: true));
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.First, TestStations.First, HasPicture: true));
 
         await app.ClickInRowAsync(TestStations.First, ".row-link");
         await app.ClickAsync(".now-controls .btn", "Name and logo");
         await app.TypeAsync("#station-name", "Renamed tone");
         await app.ClickAsync(".sheet .btn", "Initials");
         await app.ClickAsync(".sheet .btn--primary", "Save");
-        await WaitForAsync(app, new MediaInfo("Renamed tone", "Renamed tone", HasPicture: false));
+        await app.WaitForMediaControlsAsync(new MediaInfo("Renamed tone", "Renamed tone", HasPicture: false));
 
         await app.ClickAsync(".now-controls .btn", "Name and logo");
         await app.ClickAsync(".sheet .btn", "Station’s own logo");
         await app.ClickAsync(".sheet .btn--primary", "Save");
-        await WaitForAsync(app, new MediaInfo("Renamed tone", "Renamed tone", HasPicture: true));
+        await app.WaitForMediaControlsAsync(new MediaInfo("Renamed tone", "Renamed tone", HasPicture: true));
     }
 
     [Theory]
@@ -37,14 +38,14 @@ public sealed class MediaControlsTests
         await app.ClickAsync(".now-controls .btn", "Name and logo");
         await app.ClickAsync(".sheet .btn", "Initials");
         await app.ClickAsync(".sheet .btn--primary", "Save");
-        await WaitForAsync(app, new MediaInfo(TestStations.First, TestStations.First, HasPicture: false));
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.First, TestStations.First, HasPicture: false));
 
         await app.ClickAsync(".now-controls .btn", "Name and logo");
         await app.ChooseImageAsync("mine.png", TestPictures.Png(300, 300));
         await app.WaitForAsync(".sheet .logo img[src^='data:image/png']");
         await app.ClickAsync(".sheet .btn--primary", "Save");
 
-        await WaitForAsync(app, new MediaInfo(TestStations.First, TestStations.First, HasPicture: true));
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.First, TestStations.First, HasPicture: true));
     }
 
     // Windows' media controls show no WebP picture as it's given to them.
@@ -54,7 +55,7 @@ public sealed class MediaControlsTests
     {
         await using var app = await AppSession.StartAsync(platform);
         await app.ClickInRowAsync(TestStations.WebpLogo, ".play-btn");
-        await WaitForAsync(app, new MediaInfo(TestStations.WebpLogo, TestStations.WebpLogo, HasPicture: true));
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.WebpLogo, TestStations.WebpLogo, HasPicture: true));
     }
 
     // Neither the last station's logo, nor one that comes after the switch away from its station.
@@ -64,13 +65,13 @@ public sealed class MediaControlsTests
     {
         await using var app = await AppSession.StartAsync(platform);
         await app.ClickInRowAsync(TestStations.First, ".play-btn");
-        await WaitForAsync(app, new MediaInfo(TestStations.First, TestStations.First, HasPicture: true));
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.First, TestStations.First, HasPicture: true));
 
         await app.ClickInRowAsync(TestStations.WebpLogo, ".play-btn");
-        await WaitForAsync(app, new MediaInfo(TestStations.WebpLogo, TestStations.WebpLogo, HasPicture: false));
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.WebpLogo, TestStations.WebpLogo, HasPicture: false));
         await app.ClickInRowAsync(TestStations.MissingLogo, ".play-btn");
         var missing = new MediaInfo(TestStations.MissingLogo, TestStations.MissingLogo, HasPicture: false);
-        await WaitForAsync(app, missing);
+        await app.WaitForMediaControlsAsync(missing);
 
         // Past the WebP's 4 s.
         await Task.Delay(6000, TestContext.Current.CancellationToken);
@@ -105,6 +106,45 @@ public sealed class MediaControlsTests
         await StaysStoppedAsync(app);
     }
 
+    // Late Tone reports no titles, so its name comes back as the title.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task ConnectingShowsInPlaceOfTheTitleUntilTheStationPlays(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await PlayWhileItSaysAsync(app, TestStations.Late, "Connecting…");
+
+        await app.WaitForMediaControlsAsync(new MediaInfo("Connecting…", TestStations.Late, HasPicture: false));
+        Assert.True(await app.IsShownAsync(".now-title", "Connecting…"), "The station played before the media controls said it was connecting.");
+        await app.WaitForAsync(".now-title .lamp[data-status=playing]");
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.Late, TestStations.Late, HasPicture: false));
+    }
+
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task ReconnectingShowsInPlaceOfTheTitle(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await PlayWhileItSaysAsync(app, TestStations.Refused, "Reconnecting…");
+
+        await app.WaitForMediaControlsAsync(new MediaInfo("Reconnecting…", TestStations.Refused, HasPicture: false));
+    }
+
+    // Android 10 to 12 draw the notification's own text. It's posted again once the station plays, with
+    // no text, as Late Tone reports no titles.
+    [Fact]
+    public async Task NotificationSaysConnectingUntilTheStationPlays()
+    {
+        await using var app = await AppSession.StartAsync(Platform.Phone);
+        var phone = (PhoneApp)app;
+        await PlayWhileItSaysAsync(app, TestStations.Late, "Connecting…");
+
+        await phone.WaitForNotificationAsync(TestStations.Late, "Connecting…");
+        Assert.True(await app.IsShownAsync(".now-title", "Connecting…"), "The station played before the notification said it was connecting.");
+        await app.WaitForAsync(".now-title .lamp[data-status=playing]");
+        await phone.WaitForNotificationAsync(TestStations.Late, null);
+    }
+
     [Fact]
     public async Task HeadsetPauseStopsAConnectingStation()
     {
@@ -126,7 +166,7 @@ public sealed class MediaControlsTests
 
         var switched = DateTime.UtcNow;
         await app.ClickInRowAsync(TestStations.Late, ".play-btn");
-        await WaitForAsync(app, new MediaInfo(TestStations.Late, TestStations.Late, HasPicture: false));
+        await app.WaitForMediaControlsAsync(new MediaInfo("Connecting…", TestStations.Late, HasPicture: false));
         await ShowsPlayingAsync(app);
 
         Assert.Equal(TestStations.Late, (await app.TextsAsync(".now-mini-name")).Single());
@@ -167,17 +207,5 @@ public sealed class MediaControlsTests
             Assert.True(await app.IsShownAsync(stopped), "The station played again after the stop.");
             await Task.Delay(100);
         }
-    }
-
-    private static async Task WaitForAsync(AppSession app, MediaInfo expected)
-    {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
-        var shown = await app.MediaControlsAsync();
-        while (shown != expected && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(250);
-            shown = await app.MediaControlsAsync();
-        }
-        Assert.Equal(expected, shown);
     }
 }

@@ -3,7 +3,7 @@ using Neradio.Core.Stations;
 
 namespace Neradio.UI;
 
-// The player bar and Now playing say the same, from this one place.
+// The player bar, Now playing and the system's media controls say the same, from this one place.
 public static class PlayerStatus
 {
     // The buffered audio and the level it waits for, while Buffering. The screens read them after the
@@ -12,11 +12,20 @@ public static class PlayerStatus
     {
         (PlayerState.Buffering, { } audio, { } level) => Buffering(audio, level),
         (PlayerState.Playing or PlayerState.Buffering, _, _) => title ?? "No track titles from this station",
-        (PlayerState.Connecting, _, _) => "Connecting…",
-        (PlayerState.Reconnecting, _, _) => "Reconnecting…",
-        (PlayerState.Interrupted, _, _) => "Waiting for the call or alarm to end",
+        _ when Waiting(state) is { } words => words,
         (PlayerState.Unsupported, _, _) => "This station's format isn't supported",
         _ => "Stopped",
+    };
+
+    // What a selected station waits for while nothing is heard, with no count, as the media controls
+    // show it in place of the title.
+    public static string? Waiting(PlayerState state) => state switch
+    {
+        PlayerState.Connecting => "Connecting…",
+        PlayerState.Reconnecting => "Reconnecting…",
+        PlayerState.Buffering => "Buffering…",
+        PlayerState.Interrupted => "Waiting for the call or alarm to end",
+        _ => null,
     };
 
     // The lamp's data-status in the CSS.
