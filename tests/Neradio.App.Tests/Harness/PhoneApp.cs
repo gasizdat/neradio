@@ -88,6 +88,9 @@ internal sealed partial class PhoneApp : AppSession
     // session shows.
     public override Task PressPlayPauseAsync() => Adb.ShellAsync("cmd media_session dispatch play-pause");
 
+    // As a Bluetooth headset that picks a pause for a session that shows playing.
+    public Task PressPauseAsync() => Adb.ShellAsync("cmd media_session dispatch pause");
+
     // Android's photo picker shows the newest picture first: the one just put in the tests' own folder
     // of the phone's pictures, which the run takes away again.
     public override async Task ChooseImageAsync(string fileName, byte[] picture)

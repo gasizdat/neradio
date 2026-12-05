@@ -225,16 +225,13 @@ internal sealed class MediaControls
     // Headset buttons toggle through PlayPause: a press stops a station that plays, connects or is
     // interrupted, and plays a stopped one. Android 13 and later draw a paused session with a play
     // button, so an interruption shows as playing: a press during a call is the user's stop. A
-    // rebuffer, which can last half a minute, shows as playing too: a press on a buffering session
-    // calls OnPlay, and Android 13 and later seem to draw it with no button.
+    // rebuffer, a connect and a reconnect, which can last minutes, show as playing too: a press on a
+    // buffering session calls OnPlay, and Android 16 draws it with a spinner and no button.
     private static PlaybackState SessionState(PlayerState state)
     {
-        var (shown, actions) = state switch
-        {
-            PlayerState.Playing or PlayerState.Buffering or PlayerState.Interrupted => (PlaybackStateCode.Playing, PlaybackState.ActionPause | PlaybackState.ActionStop),
-            PlayerState.Connecting or PlayerState.Reconnecting => (PlaybackStateCode.Buffering, PlaybackState.ActionPause | PlaybackState.ActionStop),
-            _ => (PlaybackStateCode.Stopped, PlaybackState.ActionPlay),
-        };
+        var (shown, actions) = IsActive(state)
+            ? (PlaybackStateCode.Playing, PlaybackState.ActionPause | PlaybackState.ActionStop)
+            : (PlaybackStateCode.Stopped, PlaybackState.ActionPlay);
         return new PlaybackState.Builder()
             .SetState(shown, PlaybackState.PlaybackPositionUnknown, 1f)!
             .SetActions(actions | PlaybackState.ActionPlayPause)!
