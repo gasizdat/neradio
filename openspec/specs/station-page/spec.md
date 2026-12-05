@@ -1,0 +1,132 @@
+# station-page Specification
+
+## Purpose
+Defines a station's own page: how it's opened, what it shows about the station, how the user renames the station and changes its logo, and how they put it in their groups and take it out.
+
+## Requirements
+
+### Requirement: Opening a station's page
+Tapping a station's row in Browse or on a group's page, outside its buttons, SHALL open the station's page.
+
+#### Scenario: From Browse
+- **WHEN** the user taps the row of `Jazz Lounge` in Browse, away from its star and play buttons
+- **THEN** the page of `Jazz Lounge` opens
+
+#### Scenario: Logo opens the page
+- **WHEN** the user taps the logo on the row of `Jazz Lounge`, in Browse or on a group's page
+- **THEN** the page of `Jazz Lounge` opens
+
+#### Scenario: Buttons don't open the page
+- **WHEN** the user presses the play button on a station's row
+- **THEN** the station plays, and its page doesn't open
+
+### Requirement: What the station page shows
+The station page SHALL show the station's logo, large; the name the app shows; the star, a large play button, the sleep timer button (now-playing) and a "Name and logo" button; and what the station list says about it: its genres, country, language and bitrate, each only where the station has them. While the station is the selected one, the page SHALL also show its status and track title, as Now playing's status says (now-playing). For any other station it SHALL show neither.
+
+#### Scenario: Station with every detail
+- **WHEN** the user opens the page of a station with genres, a country, a language and a bitrate in its list
+- **THEN** the page shows its logo, name, star, play button, sleep timer button and "Name and logo", and each of those details
+
+#### Scenario: Station with only a name
+- **WHEN** the user opens the page of a station that has no genres, country, language or bitrate
+- **THEN** the page shows no empty details
+
+#### Scenario: Play from the page
+- **WHEN** nothing plays and the user presses the play button on a station's page
+- **THEN** the station plays, and the button now stops it
+
+#### Scenario: Page of a station that isn't playing
+- **WHEN** `Jazz Lounge` plays with the title `Song A`, and the user opens the page of `Night Radio`
+- **THEN** the page shows no status and no track title, and its play button plays `Night Radio`
+
+#### Scenario: Page of the playing station
+- **WHEN** `Jazz Lounge` plays with the title `Song A`, and the user opens its page
+- **THEN** the page shows that it plays, and `Song A`
+
+### Requirement: Renamed and Your logo notes
+For a station with the user's name, the page SHALL show a `Renamed` tag, `Original name: <name>` with the name from its list, and a "Reset name" button. For a station with the user's logo, it SHALL show a `Your logo` tag and a "Reset logo" button. Each reset SHALL work as "Resetting" (station-overrides) says, and its note SHALL go.
+
+#### Scenario: Renamed station
+- **WHEN** the user opens the page of a station named `SomaFM n5MD` in its list, which they renamed `Glitch`
+- **THEN** the page shows `Glitch`, a `Renamed` tag, `Original name: SomaFM n5MD` and "Reset name"
+
+#### Scenario: Reset name from the page
+- **WHEN** the user presses "Reset name" on the page of a station renamed `Glitch`
+- **THEN** the page shows the list's name, `SomaFM n5MD`, and no `Renamed` note
+
+#### Scenario: Reset logo from the page
+- **WHEN** a station has the user's picture, and the user presses "Reset logo" on its page
+- **THEN** the page shows the list's logo, and no `Your logo` note
+
+#### Scenario: Station the user didn't change
+- **WHEN** the user opens the page of a station with neither the user's name nor the user's logo
+- **THEN** the page shows neither note
+
+### Requirement: Name and logo sheet
+"Name and logo" SHALL open a sheet with the station's name field, empty unless the user named it, with the list's name as its placeholder. It SHALL let the user choose a picture, the initials tile, or, when the list gives the station a logo, the station's own logo, and preview the result. Save SHALL apply both or, when they can't be saved, neither. Cancel SHALL change nothing. "Reset to the original" SHALL clear both choices, and is shown once one of them differs from the list's.
+
+#### Scenario: Rename from the sheet
+- **WHEN** the user types `Glitch` in the sheet of `SomaFM n5MD` and presses Save
+- **THEN** the station is named `Glitch` everywhere the app shows it
+
+#### Scenario: Empty name resets
+- **WHEN** the user clears the name field of a renamed station and presses Save
+- **THEN** the station has its list's name again
+
+#### Scenario: Picture from the sheet
+- **WHEN** the user chooses a picture in the sheet and presses Save
+- **THEN** the station shows that picture as its logo
+
+#### Scenario: Initials from the sheet
+- **WHEN** a station's list gives it a logo, and the user chooses Initials in the sheet and presses Save
+- **THEN** the station shows the initials tile
+
+#### Scenario: Cancel
+- **WHEN** the user types a name and chooses a picture in the sheet, and presses Cancel
+- **THEN** the station's name and logo are as before, and the picture isn't kept
+
+#### Scenario: Reset to the original
+- **WHEN** a station has the user's name and picture, and the user presses "Reset to the original" in its sheet and then Save
+- **THEN** the station shows its list's name and logo
+
+#### Scenario: Save that can't be saved
+- **WHEN** the user types `Glitch` and chooses a picture in the sheet, and presses Save while the device's storage is full
+- **THEN** the station keeps both its name and its logo, the app says that the change couldn't be saved, and the sheet stays open with `Glitch` and the picture
+
+### Requirement: Groups on the station page
+The station page SHALL list the groups that contain the station, in the order the groups are listed, each with a button that removes the station from that group. An "Add to group" button SHALL open the "Add to group" sheet for the station. With no group containing it, the button SHALL read "Add to a group".
+
+#### Scenario: Station in two groups
+- **WHEN** the user opens the page of a station that's in Favorites and in `Night drive`
+- **THEN** the page lists Favorites, then `Night drive`, each with a remove button
+
+#### Scenario: Remove from a group
+- **WHEN** the user presses the remove button by `Night drive` on a station's page
+- **THEN** `Night drive` no longer holds the station, and the page no longer lists it
+
+#### Scenario: Station in no group
+- **WHEN** the user opens the page of a station that's in no group
+- **THEN** the page lists no group, and offers "Add to a group"
+
+### Requirement: Add to group sheet
+The "Add to group" sheet SHALL list every group, in their order, each with its logo, its name, how many stations it holds, and a checkbox that's ticked while the group holds the station. Ticking a box SHALL add the station to that group, at its end; clearing it SHALL remove the station. A field and a "Create and add" button SHALL create a group with the typed name and add the station to it.
+
+#### Scenario: Tick a group
+- **WHEN** the user ticks `Night drive` in the sheet for station A
+- **THEN** `Night drive` holds A, at its end
+
+#### Scenario: Clear a group
+- **WHEN** the user clears Favorites in the sheet for station A, which Favorites holds
+- **THEN** Favorites no longer holds A
+
+#### Scenario: Create and add
+- **WHEN** the user types `Night drive` in the sheet for station A and presses "Create and add"
+- **THEN** a group `Night drive` comes after the other groups, holds A, and is listed ticked in the sheet
+
+#### Scenario: No name typed
+- **WHEN** the user presses "Create and add" with the field empty or holding only spaces
+- **THEN** no group is created, and the app asks for a name
+
+#### Scenario: Create and add that can't be saved
+- **WHEN** the user presses "Create and add" for `Night drive` while the device's storage is full
+- **THEN** no group is created, and the app says that the change couldn't be saved
