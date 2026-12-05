@@ -112,6 +112,9 @@ internal abstract class AppSession : IAsyncDisposable
     public Task<bool> IsShownAsync(string selector, string? text = null) =>
         Page.EvaluateAsync<bool>($"!!{Find}({Js(selector)}, {Js(text)})");
 
+    // Windows' session follows the app's a moment later, and a logo comes from the network.
+    public Task WaitForMediaControlsAsync(MediaInfo expected) => ReadUntilAsync(MediaControlsAsync, expected);
+
     // The text of each shown element the selector matches.
     public Task<string[]> TextsAsync(string selector) =>
         Page.EvaluateAsync<string[]>($"[...document.querySelectorAll({Js(selector)})].filter(e => e.getClientRects().length > 0).map(e => e.textContent.trim())");
@@ -133,6 +136,19 @@ internal abstract class AppSession : IAsyncDisposable
     }
 
     protected static string Js(string? value) => JsonSerializer.Serialize(value);
+
+    // Every 250 ms, for up to 15 s.
+    protected static async Task ReadUntilAsync<T>(Func<Task<T>> read, T expected)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
+        var shown = await read();
+        while (!EqualityComparer<T>.Default.Equals(shown, expected) && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(250);
+            shown = await read();
+        }
+        Assert.Equal(expected, shown);
+    }
 
     protected abstract Task SeedAsync(byte[] stations, IReadOnlyDictionary<string, byte[]> data);
 

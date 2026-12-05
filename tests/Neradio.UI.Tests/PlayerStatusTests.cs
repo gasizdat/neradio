@@ -38,4 +38,17 @@ public sealed class PlayerStatusTests
 
         Assert.Equal("Song", line);
     }
+
+    [Theory]
+    [InlineData(PlayerState.Connecting, "Connecting…")]
+    [InlineData(PlayerState.Reconnecting, "Reconnecting…")]
+    [InlineData(PlayerState.Buffering, "Buffering…")]
+    [InlineData(PlayerState.Interrupted, "Waiting for the call or alarm to end")]
+    [InlineData(PlayerState.Playing, null)]
+    [InlineData(PlayerState.Stopped, null)]
+    [InlineData(PlayerState.Unsupported, null)]
+    public void WaitingSaysWhatTheStationWaitsForWithNoCount(PlayerState state, string? words)
+    {
+        Assert.Equal(words, PlayerStatus.Waiting(state));
+    }
 }

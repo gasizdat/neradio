@@ -91,6 +91,10 @@ internal sealed partial class PhoneApp : AppSession
     // As a Bluetooth headset that picks a pause for a session that shows playing.
     public Task PressPauseAsync() => Adb.ShellAsync("cmd media_session dispatch pause");
 
+    // The title and text of the app's notification, which Android 10 to 12 draw, and later ones keep.
+    public Task WaitForNotificationAsync(string title, string? text) =>
+        ReadUntilAsync<(string? Title, string? Text)?>(NotificationAsync, (title, text));
+
     // Android's photo picker shows the newest picture first: the one just put in the tests' own folder
     // of the phone's pictures, which the run takes away again.
     public override async Task ChooseImageAsync(string fileName, byte[] picture)
@@ -225,6 +229,22 @@ internal sealed partial class PhoneApp : AppSession
         return next < 0 ? sessions[at..] : sessions[at..next];
     }
 
+    // From the app's record of its notification up to the next record, so a match in it can't be
+    // another app's. The dump also lists notifications that are gone, but not as records.
+    private static async Task<(string? Title, string? Text)?> NotificationAsync()
+    {
+        var notifications = await Adb.ShellAsync("dumpsys notification --noredact");
+        var record = NotificationRecordPattern().Match(notifications);
+        if (!record.Success)
+            return null;
+        var next = notifications.IndexOf("NotificationRecord(", record.Index + record.Length, StringComparison.Ordinal);
+        var shown = next < 0 ? notifications[record.Index..] : notifications[record.Index..next];
+        var title = NotificationTitlePattern().Match(shown);
+        var text = NotificationTextPattern().Match(shown);
+        // A text of null is dumped as "android.text=null".
+        return (title.Success ? title.Groups["value"].Value : null, text.Success ? text.Groups["value"].Value : null);
+    }
+
     private static Task<string> RunAsAsync(string command) =>
         Adb.RunAsync("shell", $"run-as {PhoneRun.Package} sh -c '{command}'");
 
@@ -347,6 +367,15 @@ internal sealed partial class PhoneApp : AppSession
 
     [GeneratedRegex(@"state=PlaybackState \{state=(?<state>[A-Z_]+)")]
     private static partial Regex StatePattern();
+
+    [GeneratedRegex(@"NotificationRecord\(0x[0-9a-f]+: pkg=" + PhoneRun.Package + @" user=\S+ id=1 ")]
+    private static partial Regex NotificationRecordPattern();
+
+    [GeneratedRegex(@"android\.title=String \((?<value>.*)\)")]
+    private static partial Regex NotificationTitlePattern();
+
+    [GeneratedRegex(@"android\.text=String \((?<value>.*)\)")]
+    private static partial Regex NotificationTextPattern();
 
     [GeneratedRegex(@"class=""android\.webkit\.WebView""[^>]*bounds=""\[(?<left>\d+),(?<top>\d+)\]")]
     private static partial Regex WebViewPattern();
