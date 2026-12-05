@@ -36,26 +36,34 @@ Each catalog station SHALL have an ID, its IPRD name and stream URL, and the log
 - **THEN** its catalog entry has an ID, its name, stream and logo, the genres `Hits` and `Pop`, the country `AD`, and no language or bitrate
 
 ### Requirement: Catalog IDs last
-Each catalog station SHALL have a UUID, which SHALL stay the same in later releases while the station is in IPRD. A station SHALL keep its ID when its stream URL changes in a way the station-lists rules ignore. It SHALL also keep it when its URL changes otherwise, if its old URL is gone from IPRD and it's the only station of the last release with its name and country. Any other station SHALL get a new UUID.
+Each catalog station SHALL have a UUID that stays the same in later releases while the station is in IPRD. A station whose normalized stream URL (station-lists) is unchanged SHALL keep its ID. A station with a new URL SHALL take the ID of a last-release station whose URL is gone, when that's the only such station with its name (ignoring case) and country, and it's the only new-URL station with them. Any other station SHALL get a new UUID.
 
 #### Scenario: Unchanged station
 - **WHEN** a station is in two consecutive releases with the same stream URL
 - **THEN** it has the same ID in both
 
 #### Scenario: Station moves to another URL
-- **WHEN** a station's stream URL changes from one release to the next, its old URL is gone from IPRD, and no other station of the last release has its name and country
+- **WHEN** a station's stream URL changes from one release to the next, its old URL is gone from IPRD, and no other station of the last release whose URL is gone has its name and country
 - **THEN** it keeps its ID
 
 #### Scenario: Two stations with one name
-- **WHEN** a station's stream URL changes and another station of the last release has the same name and country
+- **WHEN** a station's stream URL changes, and two stations of the last release whose URLs are gone have its name and country
 - **THEN** it gets a new ID
+
+#### Scenario: Two new stations with one name
+- **WHEN** two stations with new URLs have the name and country of one station of the last release whose URL is gone
+- **THEN** both get new IDs
+
+#### Scenario: Name match ignores letter case
+- **WHEN** a station's URL changes, its old URL is gone, and its name changes from `Radio X` to `RADIO X`
+- **THEN** it keeps its ID
 
 #### Scenario: New station
 - **WHEN** a station appears in IPRD for the first time
 - **THEN** it gets a new UUID that no earlier release used
 
 ### Requirement: When the app checks for an update
-The app SHALL check for a newer catalog at startup when it hasn't checked in the last 24 hours, and not otherwise. A check that fails SHALL count as no check, so the next start tries again. The check SHALL NOT delay the app's start or playback.
+The app SHALL check for a newer catalog at startup when it hasn't checked in the last 24 hours, and not otherwise. A check that gets no full answer, such as one made offline or one whose download is interrupted, SHALL count as no check, so the next start tries again. The check SHALL NOT delay the app's start or playback.
 
 #### Scenario: Second start in a day
 - **WHEN** the app checked for the catalog 3 hours ago and starts again
@@ -90,6 +98,7 @@ The app SHALL keep the last catalog it downloaded and read in its data folder, a
 #### Scenario: Unreadable download
 - **WHEN** the server sends a catalog that isn't a station list
 - **THEN** the app keeps the catalog it had and lists its stations
+- **AND** it doesn't download again until 24 hours later
 
 #### Scenario: Interrupted download
 - **WHEN** the connection drops while the app downloads a newer catalog

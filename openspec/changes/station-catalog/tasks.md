@@ -27,8 +27,9 @@ the hand checks can see.
   station-catalog's scenarios:
   - "Failed stream check", "Unchecked station" and "Same stream twice in IPRD";
   - "Station from a country file";
-  - "Unchanged station", "Station moves to another URL", "Two stations with one name" and "New
-    station".
+  - "Unchanged station", "Station moves to another URL", "Two stations with one name", "Two new
+    stations with one name", "Name match ignores letter case" and "New station";
+  - a test that the same input in a different order gives the same IDs.
 
   Also verify that:
   - an input without a `stations` array, or whose streams have no `reliability`, makes the build
@@ -67,8 +68,10 @@ the hand checks can see.
   the body to a temporary file, read it, and keep it only if the reader accepts it, as design.md
   says. Verify with:
   - "Catalog unchanged" and "Catalog changed", where the request carries the stored ETag;
-  - "Unreadable download" and "Interrupted download" (the fake handler's body throws partway
-    through), each leaving the old `catalog.json.gz` byte for byte, and the old state;
+  - "Unreadable download", which keeps the old `catalog.json.gz` byte for byte and the old ETag,
+    saves the check time, and doesn't download again 23 hours later;
+  - "Interrupted download" (the fake handler's body throws partway through), which keeps the old
+    `catalog.json.gz` byte for byte and the old state;
   - a test that a 500 leaves the state unchanged;
   - a test that the 60-second timeout counts as a failed check.
 
@@ -81,12 +84,15 @@ the hand checks can see.
   - "Later catalog";
   - "User's data survives", for a renamed starter station that the catalog lists with an ID;
   - a test that the station's page index from before is still the same station after.
-- [ ] 4.2 Add `UserLibrary.IsListed(station)`: true for the stations a list gave, including those a
-  first catalog added, and false for those known only from the user's data. Verify with a test for
-  each case.
+- [ ] 4.2 Add `UserLibrary.IsListed(station)`, backed by a set: true for the stations a list gave,
+  including those a first catalog added, and false for those known only from the user's data.
+  Verify with a test for each case, including a station known only from the user's data that comes
+  before a first catalog's stations in `GetStationsAsync`'s order.
 - [ ] 4.3 Register `CatalogUpdater` in `AddNeradioCore`. Start it from `App` once the library has
-  loaded, without waiting for it, with its own cancellation. Verify with a test that a check whose
-  response never comes doesn't delay `UserLibrary.GetStationsAsync`.
+  loaded, without waiting for it, with its own cancellation. Hand a first catalog to `UserLibrary`
+  through `MainThread.InvokeOnMainThreadAsync`. Verify with:
+  - a test that a check whose response never comes doesn't delay `UserLibrary.GetStationsAsync`;
+  - 7.1's first-run app test, which fails if the take-in throws off the main thread.
 - [ ] 4.4 Build both apps: `dotnet build Neradio.slnx`. Run `Neradio.Core.Tests`, then the full
   `dotnet test --solution Neradio.Tests.slnf`, and verify that everything passes.
 - [ ] 4.5 Measure, on the A73's release build, the time from the app's start to Browse's first rows,
@@ -142,4 +148,6 @@ the hand checks can see.
 ## Workflow follow-up
 
 - `UserStory.md`: the proposal's PR marks Q13, Q14 and Q15 Resolved, with the owner's answers.
-- The PR that finishes the tasks archives the change, and ticks #97's catalog row.
+- Once the proposal's PR merges, #97's first catalog row is ticked with it, and **Now:** moves to
+  the next row.
+- The PR that finishes the tasks archives the change, and ticks #97's second catalog row.

@@ -113,13 +113,18 @@ up.
 
 ### IDs from one release to the next
 
-`ids.json` maps each kept station's normalized stream URL to its UUID, and records its name and
-country. For each station of a new build:
-1. Its normalized URL is in the map: it keeps that UUID.
-2. Otherwise, it's matched by name and country, both compared ignoring case, among the map's entries
-   whose URL is gone from this build. If exactly one entry matches, the station takes its UUID, and
-   the entry moves to the new URL.
-3. Otherwise, it gets a new random UUID.
+`ids.json` maps each normalized stream URL the catalog has ever held to its UUID. It also records
+the station's name and country, and whether it was in the last release. For each station of a new
+build:
+1. **Same URL.** Its normalized URL is in the map: it keeps that UUID.
+2. **Moved.** Otherwise, its name, ignoring case, and its country are compared with the
+   last-release entries whose URL is gone from this build. The station takes an entry's UUID, and
+   the entry moves to the new URL, only when both are true:
+   - exactly one such entry matches;
+   - no other station of this build that step 1 didn't match has the same name and country.
+   Both conditions are computed over the whole build before any ID is given, so the result doesn't
+   depend on order.
+3. **New.** Otherwise, it gets a new random UUID.
 
 Entries whose station has left IPRD stay in the map. If the station comes back, it gets its old ID.
 That costs a few hundred bytes a week.
@@ -143,8 +148,12 @@ At startup, after `UserLibrary` has loaded, the app calls `CatalogUpdater` witho
    - moves the file over `catalog.json.gz`;
    - saves the ETag and `checked`;
    - takes the catalog in, if it's the first.
-5. **Any other answer or exception:** it changes nothing, so the next start tries again.
-6. The download has a 60-second timeout and its own cancellation, apart from playback's.
+5. **A 200 that arrives in full but that the reader rejects:** it deletes the temporary file and
+   saves `checked`, keeping the old ETag. So a broken release isn't downloaded again until the
+   next day, rather than at every start.
+6. **Any other answer, an interrupted body, or an exception:** it changes nothing, so the next
+   start tries again.
+7. The download has a 60-second timeout and its own cancellation, apart from playback's.
 
 `StationLibrary` reads `catalog.json.gz` through `GZipStream` when the file exists, and
 `IStationListFile`'s starter list otherwise. A stored catalog that the reader rejects counts as
@@ -159,8 +168,11 @@ download on a phone. A release asset is served as it's stored, without HTTP comp
 
 ### Taking the first catalog in at once
 
-- When the app was started from the starter list, `CatalogUpdater` passes the new list to
-  `UserLibrary`. `UserLibrary` adds each station to `KnownStations` in order and raises `Changed`.
+- When the app was started from the starter list, `CatalogUpdater` returns the new list.
+  - `App` hands it to `UserLibrary` on the main thread, through `MainThread.InvokeOnMainThreadAsync`.
+    The updater itself runs on the thread pool. `KnownStations` isn't thread-safe, and the screens
+    change and read the library on the main thread.
+  - `UserLibrary` adds each station to `KnownStations` in order and raises `Changed`.
 - `KnownStations.Add` merges a catalog entry with the starter station it matches by URL. That
   station takes the entry's ID and keeps its place.
 - Every page re-renders on `Changed` through `PlayerView`, but Browse reads its stations, and
@@ -198,9 +210,10 @@ while the app runs would mean renumbering station pages.
 
 ### Station page note and the credit
 
-- **The note:** `UserLibrary` already knows where the listed stations end, as it adds the list
-  before the user's data. It exposes `IsListed(station)`, and the station page shows "No longer in
-  the catalog" for a station that isn't listed. This uses the demo's wording, which
+- **The note:** `UserLibrary` keeps a set of the stations its lists gave: the list read at start,
+  and a first catalog's. It exposes `IsListed(station)`, and the station page shows "No longer in
+  the catalog" for a station that isn't listed. A set, rather than where the listed stations end,
+  because a first catalog's stations are appended after those known only from the user's data. This uses the demo's wording, which
   groups-and-settings-screens left out for this change.
 - **The credit:** a line at the end of Settings, "Stations from IPRD, the International Public
   Radio Directory, under the MIT license", with a link to `https://github.com/gasizdat/neradio-catalog`.
