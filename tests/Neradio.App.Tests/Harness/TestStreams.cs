@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Text;
 
 namespace Neradio.App.Tests.Harness;
 
@@ -8,7 +9,8 @@ namespace Neradio.App.Tests.Harness;
 // after a burst, and a logo. The phone reaches them on its own localhost through adb reverse.
 //   /tone.mp3, /high.mp3   a 440 Hz and a 660 Hz tone; ?delay=<ms> holds the answer back that long
 //   /slow.mp3              the 440 Hz tone with no burst, at the share of its bitrate Share says
-//   /logo.png, /logo.webp  a 256 px picture
+//   /logo.png, /logo.webp, /logo.svg  a 256 px picture
+//   /huge.png              the PNG with 5 MiB after it, more than the app loads of a logo
 internal sealed class TestStreams : IDisposable
 {
     // 64 kbps, as make-audio.cs encodes them.
@@ -19,6 +21,9 @@ internal sealed class TestStreams : IDisposable
     private readonly Dictionary<string, byte[]> _audio;
     private readonly byte[] _logo = TestPictures.Png(256, 256);
     private readonly byte[] _webpLogo = TestPictures.Webp(256, 256);
+    private readonly byte[] _svgLogo = Encoding.UTF8.GetBytes("""<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="red"/></svg>""");
+    // A decoder stops at the picture's end, so without a limit it would show.
+    private readonly byte[] _hugeLogo = [.. TestPictures.Png(256, 256), .. new byte[5 * 1024 * 1024]];
     private CancellationTokenSource _drop = new();
 
     private TestStreams()
@@ -97,6 +102,14 @@ internal sealed class TestStreams : IDisposable
                 case "/logo.webp":
                     response.ContentType = "image/webp";
                     await response.OutputStream.WriteAsync(_webpLogo);
+                    break;
+                case "/logo.svg":
+                    response.ContentType = "image/svg+xml";
+                    await response.OutputStream.WriteAsync(_svgLogo);
+                    break;
+                case "/huge.png":
+                    response.ContentType = "image/png";
+                    await response.OutputStream.WriteAsync(_hugeLogo);
                     break;
                 case "/slow.mp3":
                     response.ContentType = "audio/mpeg";

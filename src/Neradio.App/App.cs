@@ -5,6 +5,8 @@ namespace Neradio.App;
 
 public sealed class App : Application
 {
+    // Far more than a logo needs.
+    private const int MaxListLogoSize = 4 * 1024 * 1024;
 #if ANDROID
     // A renderer that crashes as it loads the screens would otherwise be made again for ever.
     // Android ending one in the background doesn't count.
@@ -54,23 +56,31 @@ public sealed class App : Application
     }
 
     // The status is sent before the logo comes, so one that can't be loaded comes empty, and the page
-    // shows the initials. With no content type, which only the logo's server knows: the WebView tells a
-    // picture's type from its bytes.
+    // shows the initials.
     private void ServeListLogo(object? sender, WebViewWebResourceRequestedEventArgs e)
     {
         if (PictureUrls.ListLogoAskedFor(e.Uri) is not { } logo)
             return;
         e.Handled = true;
-        IReadOnlyDictionary<string, string>? noHeaders = null;
+        var type = PictureUrls.ListLogoType(logo);
+        var headers = type is null ? null : new Dictionary<string, string> { ["Content-Type"] = type };
         var content = LoadAsync(logo);
-        e.SetResponse(200, "OK", noHeaders, content);
+        e.SetResponse(200, "OK", headers, content);
     }
 
+    // A list can name a station's stream as its logo, which never ends. The client's timeout covers only
+    // the answer's headers here, so it's set for the whole of it.
     private async Task<Stream?> LoadAsync(Uri logo)
     {
         try
         {
-            var bytes = await _http.GetByteArrayAsync(logo).ConfigureAwait(false);
+            using var timeout = new CancellationTokenSource(_http.Timeout);
+            var token = timeout.Token;
+            using var response = await _http.GetAsync(logo, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                return null;
+            await response.Content.LoadIntoBufferAsync(MaxListLogoSize, token).ConfigureAwait(false);
+            var bytes = await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false);
             return new MemoryStream(bytes);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException)

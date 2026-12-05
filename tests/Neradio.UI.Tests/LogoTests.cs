@@ -172,6 +172,34 @@ public sealed class LogoTests : ScreenContext
         Assert.Null(PictureUrls.ListLogoAskedFor(uri));
     }
 
+    // A list can name the app's address itself, as an https logo, with anything after it.
+    [Theory]
+    [InlineData("https://0.0.0.1/list-logo")]
+    [InlineData("https://0.0.0.1/list-logo?")]
+    [InlineData("https://0.0.0.1/list-logo?logo.png")]
+    [InlineData("https://0.0.0.1/list-logo?%E0%A4%A")]
+    [InlineData("https://0.0.0.1/list-logo?file%3A%2F%2F%2Fdata%2Flibrary.json")]
+    [InlineData("https://0.0.0.1/list-logo?ftp%3A%2F%2Fb.example%2Flogo.png")]
+    [InlineData("https://0.0.0.1/list-logo?https%3A%2F%2Fb.example%2Flogo.png")]
+    public void NoLogoInAnAddressTheAppDidntMake(string request)
+    {
+        var uri = new Uri(request);
+
+        Assert.Null(PictureUrls.ListLogoAskedFor(uri));
+    }
+
+    [Theory]
+    [InlineData("http://b.example/logo.SVG", "image/svg+xml")]
+    [InlineData("http://b.example/logos/a%20b.png?size=2", "image/png")]
+    [InlineData("http://b.example/logo.php?id=2", null)]
+    [InlineData("http://b.example/", null)]
+    public void HttpLogosTypeFromItsName(string logo, string? type)
+    {
+        var uri = new Uri(logo);
+
+        Assert.Equal(type, PictureUrls.ListLogoType(uri));
+    }
+
     // The user's pictures, as the screens show them
 
     [Fact]

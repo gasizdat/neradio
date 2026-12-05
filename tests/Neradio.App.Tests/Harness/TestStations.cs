@@ -5,9 +5,9 @@ namespace Neradio.App.Tests.Harness;
 
 // The station list each run starts the app on: two stations to switch between, and enough more to
 // scroll Browse, up to Station 30, then one on a link the test slows, two whose logos are a WebP and a
-// missing picture, one that answers 8 s late, and one on a port nothing listens on, which the app
-// reconnects to for ever. The second holds its answer back, so a switch to it waits, and the WebP comes
-// 4 s late.
+// missing picture, one that answers 8 s late, one on a port nothing listens on, which the app
+// reconnects to for ever, and two whose logos are an SVG and more than the app loads. The second holds
+// its answer back, so a switch to it waits, and the WebP comes 4 s late.
 internal static class TestStations
 {
     public const string First = "Tone One";
@@ -18,6 +18,8 @@ internal static class TestStations
     // Connecting for 8 s, within the 10 s the app waits for data.
     public const string Late = "Late Tone";
     public const string Refused = "Refused Tone";
+    public const string SvgLogo = "SVG Tone";
+    public const string HugeLogo = "Huge Logo Tone";
     // Before the slow one.
     public const int Count = 30;
 
@@ -55,6 +57,8 @@ internal static class TestStations
             Entry(MissingLogo, streams.Url("/tone.mp3?station=missing"), streams.Url("/missing.png"), "news"),
             Entry(Late, streams.Url("/tone.mp3?station=late&delay=8000"), null, "ambient"),
             Entry(Refused, "http://localhost:1/tone.mp3", null, "news"),
+            Entry(SvgLogo, streams.Url("/tone.mp3?station=svg"), streams.Url("/logo.svg"), "ambient"),
+            Entry(HugeLogo, streams.Url("/tone.mp3?station=huge"), streams.Url("/huge.png"), "news"),
         ];
         var options = new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
         return JsonSerializer.SerializeToUtf8Bytes(new { version = 1, stations }, options);

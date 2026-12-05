@@ -88,13 +88,17 @@ public sealed class LayoutTests
     // could load itself, but an http logo from anywhere else it doesn't load on the app's https page.
     [Theory]
     [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
-    public async Task HttpLogoShowsThroughTheAppAndAMissingOneLeavesTheInitials(Platform platform)
+    public async Task HttpLogosShowThroughTheAppAndMissingOrHugeOnesLeaveTheInitials(Platform platform)
     {
         await using var app = await AppSession.StartAsync(platform);
 
-        var shown = "img.src.startsWith(location.origin + '/') && img.complete && img.naturalWidth > 0 && !img.hidden";
+        var throughTheApp = "img.src.startsWith(location.origin + '/')";
+        var shown = $"{throughTheApp} && img.complete && img.naturalWidth > 0 && !img.hidden";
+        var hidden = $"{throughTheApp} && img.hidden";
         await app.Page.WaitAsync(RowLogo(TestStations.First, shown), what: $"{TestStations.First}'s logo");
-        await app.Page.WaitAsync(RowLogo(TestStations.MissingLogo, "img.hidden"), what: $"{TestStations.MissingLogo}'s initials");
+        await app.Page.WaitAsync(RowLogo(TestStations.SvgLogo, shown), what: $"{TestStations.SvgLogo}'s logo");
+        await app.Page.WaitAsync(RowLogo(TestStations.MissingLogo, hidden), what: $"{TestStations.MissingLogo}'s initials");
+        await app.Page.WaitAsync(RowLogo(TestStations.HugeLogo, hidden), what: $"{TestStations.HugeLogo}'s initials");
     }
 
     [Theory]
