@@ -62,7 +62,7 @@ The app SHALL play stream URLs and playlist URLs that use plain http, on Android
 - **THEN** it plays
 
 ### Requirement: Playlist URLs
-A stream URL whose path ends in `.pls`, `.m3u` or `.m3u8` SHALL be read as a playlist, unless it's an HLS playlist. The app SHALL download the playlist each time a round reaches it, and SHALL try the stream URLs it lists, in their order, in place of the playlist URL. A playlist that can't be downloaded within 10 seconds, or that lists no usable stream URL, SHALL count as a stream that failed to connect.
+A stream URL whose path ends in `.pls`, `.m3u` or `.m3u8` SHALL be read as a playlist, unless it's an HLS playlist, or its server answers it with an audio content type other than a playlist's, which SHALL play as a stream. An audio content type is one that starts with `audio/`, or `application/ogg`; a playlist's is one whose name contains `mpegurl`, `m3u`, `scpls` or `pls`, in any case. An answer with no content type, or any other, is read as a playlist. The app SHALL download the playlist each time a round reaches it, and SHALL try the stream URLs it lists, in their order, in place of the playlist URL. A playlist that can't be downloaded within 10 seconds, or that lists no usable stream URL, SHALL count as a stream that failed to connect.
 
 #### Scenario: PLS playlist
 - **WHEN** a station's stream URL is a `.pls` file listing two stream URLs, and the first doesn't connect
@@ -75,6 +75,22 @@ A stream URL whose path ends in `.pls`, `.m3u` or `.m3u8` SHALL be read as a pla
 #### Scenario: HLS playlist isn't a list of streams
 - **WHEN** a station's stream URL ends in `.m3u8` and is an HLS playlist
 - **THEN** the app plays it as an HLS stream
+
+#### Scenario: Playlist URL that sends audio
+- **WHEN** a station's stream URL ends in `.pls` or `.m3u`, and its server answers it with `audio/mpeg` or another audio content type
+- **THEN** the app plays that answer's stream as it plays any stream URL, with its titles, and doesn't count it as a failed connection
+
+#### Scenario: Playlist type that starts with audio
+- **WHEN** a station's `.pls` URL answers with `audio/x-scpls` or `audio/scpls`, or its `.m3u` URL with `audio/x-mpegurl`, `audio/mpegurl` or `audio/x-mpegURL`
+- **THEN** the app reads it as a playlist and plays the streams it lists
+
+#### Scenario: HLS served as audio/mpegurl
+- **WHEN** a station's `.m3u8` URL answers with an HLS playlist as `audio/mpegurl`
+- **THEN** the app plays it as an HLS stream
+
+#### Scenario: Playlist without a content type
+- **WHEN** a station's `.m3u` URL answers with no content type, or with `text/plain`, and lists a stream URL
+- **THEN** the app reads it as a playlist and plays that stream
 
 #### Scenario: Playlist can't be downloaded
 - **WHEN** a station's only stream URL is a playlist, and downloading it fails
