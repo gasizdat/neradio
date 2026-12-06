@@ -20,7 +20,7 @@ the hand checks can see.
     reported to IPRD.
 
   Verify that GitHub shows the license as MIT.
-- [ ] 1.2 Write `build/build.cs`, a file-based app run with `dotnet run build/build.cs`. Given IPRD's
+- [x] 1.2 Write `build/build.cs`, a file-based app run with `dotnet run build/build.cs`. Given IPRD's
   `catalog.json` and the last `ids.json`, it writes `stations.json` and the new `ids.json`, as
   design.md's "What the build keeps and writes" and "IDs from one release to the next" say. Verify
   with fixtures in `build/fixtures/`, run by `dotnet run build/build.cs -- --test`, for each of

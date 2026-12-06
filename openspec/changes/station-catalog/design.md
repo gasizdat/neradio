@@ -93,10 +93,9 @@ up.
 
 ### What the build keeps and writes
 
-- **Which stations:** those whose `reliability` isn't `0.3`.
-  - If IPRD drops that mapping, the build reads `validation-results.json` itself, counting `ok`
-    and no result as kept.
-  - If neither file looks as expected, the build fails and publishes nothing.
+- **Which stations:** those whose `reliability` isn't `0.3`. If IPRD's file has no `stations`
+  array, or a stream without `reliability`, the build fails and publishes nothing, and the last
+  release stays up until `build.cs` is adapted.
 - **Duplicates:** an entry whose normalized stream URL equals an earlier one's is dropped. The
   normalization is station-lists', written again in `build.cs`, as the build can't reference
   `Neradio.Core`.
@@ -246,7 +245,9 @@ while the app runs would mean renumbering station pages.
   repository is planned. A format change fails our build loudly, and the last release stays up
   until `build.cs` is adapted.
 - **A one-maintainer source** → If IPRD stops, the catalog freezes at its last release, which still
-  works. Reading another source is a change to `build.cs` only.
+  works. Reading another source is a change to `build.cs` only. GitHub turns a public repository's
+  schedule off after 60 days without a commit, and the workflow commits only when the catalog
+  changes, so after two quiet months the schedule needs turning back on by hand.
 - **Start time on the A73** → Parsing a 6.4 MB list and indexing ~19,000 stations at each start.
   Task 4.5 measures it. If it's over half a second, the reader moves off the UI thread's path, or
   the stored catalog becomes a faster format. Neither changes the spec.
