@@ -133,9 +133,9 @@ the hand checks can see.
 
 ## 6. Station page and Settings
 
-- [ ] 6.1 The station page shows "No longer in the catalog" when `IsListed` is false. Verify with
+- [x] 6.1 The station page shows "No longer in the catalog" when `IsListed` is false. Verify with
   "Station left the catalog" and "Station in the catalog".
-- [ ] 6.2 Settings ends with the credit line and the link to `https://github.com/gasizdat/neradio-catalog`.
+- [x] 6.2 Settings ends with the credit line and the link to `https://github.com/gasizdat/neradio-catalog`.
   Verify with "Credit shown". "Link opens the browser" is checked by hand in 7.2.
 
 ## 7. The apps

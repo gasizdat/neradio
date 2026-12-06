@@ -41,6 +41,33 @@ public sealed class StationPageTests : ScreenContext
     }
 
     [Fact]
+    public void StationLeftTheCatalog()
+    {
+        Folder.Put("library.json", """
+            {"version": 1, "stations": [{"name": "Gone Station", "streams": ["https://gone.example/live"]}],
+             "favorites": {"stations": [0]}, "groups": []}
+            """);
+        Serve(new Uri("https://gone.example/live"));
+        var page = RenderPage("Gone Station");
+
+        var note = page.Find(".tag--warn");
+        Assert.Equal("No longer in the catalog", note.TextContent);
+        Assert.Contains("It stays in your groups.", note.ParentElement!.TextContent);
+        page.Find(".now-controls .play-btn").Click();
+        Assert.Equal("Gone Station", Player.Station!.Name);
+        Assert.Equal(PlayerState.Connecting, Player.State);
+    }
+
+    [Fact]
+    public void StationInTheCatalog()
+    {
+        var page = RenderPage("SomaFM n5MD");
+
+        Assert.Empty(page.FindAll(".tag--warn"));
+        Assert.DoesNotContain("No longer in the catalog", page.Markup);
+    }
+
+    [Fact]
     public void StationWithOnlyAName()
     {
         var page = RenderPage("Plain Station");

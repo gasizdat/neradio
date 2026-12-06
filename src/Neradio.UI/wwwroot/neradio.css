@@ -400,6 +400,7 @@ p { margin: 0; }
   white-space: nowrap;
 }
 .tag--accent { background: var(--accent-soft); color: var(--fg); }
+.tag--warn { background: var(--warn-soft); color: var(--warn); }
 
 .search {
   display: flex;
