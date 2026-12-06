@@ -23,14 +23,19 @@ internal abstract class AppSession : IAsyncDisposable
     public abstract Platform Platform { get; }
 
     // With the files of the data folder to start with, by their names in it, such as "library.json".
-    public static async Task<AppSession> StartAsync(Platform platform, IReadOnlyDictionary<string, byte[]>? data = null)
+    // Unless it checks for the catalog, the app has just checked for it, so it lists the test's own
+    // station list and doesn't download the catalog from GitHub.
+    public static async Task<AppSession> StartAsync(Platform platform, IReadOnlyDictionary<string, byte[]>? data = null, bool checksCatalog = false)
     {
         AppTarget.SkipUnlessAsked(platform);
         AppSession app = platform == Platform.Windows ? new WindowsApp() : await PhoneApp.CreateAsync();
         try
         {
             var stations = TestStations.List(TestStreams.Shared);
-            await app.SeedAsync(stations, data ?? new Dictionary<string, byte[]>());
+            var files = new Dictionary<string, byte[]>(data ?? new Dictionary<string, byte[]>());
+            if (!checksCatalog)
+                files.TryAdd("catalog.state.json", JustChecked());
+            await app.SeedAsync(stations, files);
             await app.StartAsync();
             return app;
         }
@@ -136,6 +141,10 @@ internal abstract class AppSession : IAsyncDisposable
     }
 
     protected static string Js(string? value) => JsonSerializer.Serialize(value);
+
+    // A day is far longer than a run.
+    private static byte[] JustChecked() =>
+        JsonSerializer.SerializeToUtf8Bytes(new { etag = (string?)null, @checked = DateTimeOffset.UtcNow });
 
     // Every 250 ms, for up to 15 s.
     protected static async Task ReadUntilAsync<T>(Func<Task<T>> read, T expected)
