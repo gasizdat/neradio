@@ -142,9 +142,13 @@ internal abstract class AppSession : IAsyncDisposable
 
     protected static string Js(string? value) => JsonSerializer.Serialize(value);
 
-    // A day is far longer than a run.
-    private static byte[] JustChecked() =>
-        JsonSerializer.SerializeToUtf8Bytes(new { etag = (string?)null, @checked = DateTimeOffset.UtcNow });
+    // An hour back: the app takes a check time ahead of its own clock for none, and the phone's clock
+    // may be behind the PC's. A day is far longer than a run.
+    private static byte[] JustChecked()
+    {
+        var checkedAt = DateTimeOffset.UtcNow - TimeSpan.FromHours(1);
+        return JsonSerializer.SerializeToUtf8Bytes(new { etag = (string?)null, @checked = checkedAt });
+    }
 
     // Every 250 ms, for up to 15 s.
     protected static async Task ReadUntilAsync<T>(Func<Task<T>> read, T expected)
