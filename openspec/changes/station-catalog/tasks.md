@@ -94,7 +94,7 @@ the hand checks can see.
   through `MainThread.InvokeOnMainThreadAsync`. Verify with:
   - a test that a check whose response never comes doesn't delay `UserLibrary.GetStationsAsync`;
   - 7.1's first-run app test, which fails if the take-in throws off the main thread.
-- [ ] 4.4 Build both apps: `dotnet build Neradio.slnx`. Run `Neradio.Core.Tests`, then the full
+- [x] 4.4 Build both apps: `dotnet build Neradio.slnx`. Run `Neradio.Core.Tests`, then the full
   `dotnet test --solution Neradio.Tests.slnf`, and verify that everything passes.
 - [ ] 4.5 Measure, on the A73's release build, the time from the app's start to Browse's first rows,
   with the stored catalog and with the starter list. Log `StationLibrary`'s read and
