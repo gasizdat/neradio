@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<Settings>();
         services.AddSingleton<StationLibrary>();
         services.AddSingleton<UserLibrary>();
+        services.AddSingleton<CatalogUpdater>();
         return services;
     }
 }
