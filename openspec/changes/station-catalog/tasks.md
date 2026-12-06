@@ -77,7 +77,7 @@ the hand checks can see.
 
 ## 4. Core and app: taking the first catalog in
 
-- [ ] 4.1 `UserLibrary` takes a newly downloaded list when the library was read from the starter
+- [x] 4.1 `UserLibrary` takes a newly downloaded list when the library was read from the starter
   list. It adds the list's stations to `KnownStations` in order and raises `StationsAdded`, then
   `Changed`. A catalog downloaded while a stored catalog was read isn't taken in. Verify with:
   - "First catalog", with a station playing on the fake engine that keeps playing;
@@ -85,7 +85,7 @@ the hand checks can see.
   - "User's data survives", for a renamed starter station that the catalog lists with an ID;
   - "Favorite leaves the catalog", across two `UserLibrary` instances over one `MemoryFolder`;
   - a test that the station's page index from before is still the same station after.
-- [ ] 4.2 Add `UserLibrary.IsListed(station)`, backed by a set: true for the stations a list gave,
+- [x] 4.2 Add `UserLibrary.IsListed(station)`, backed by a set: true for the stations a list gave,
   including those a first catalog added, and false for those known only from the user's data.
   Verify with a test for each case, including a station known only from the user's data that comes
   before a first catalog's stations in `GetStationsAsync`'s order.
