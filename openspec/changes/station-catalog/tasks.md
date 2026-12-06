@@ -49,7 +49,7 @@ the hand checks can see.
 
 ## 2. Core: the stored catalog
 
-- [ ] 2.1 `StationLibrary` reads `catalog.json.gz` from `IUserDataFolder` through `GZipStream`
+- [x] 2.1 `StationLibrary` reads `catalog.json.gz` from `IUserDataFolder` through `GZipStream`
   when it exists and the reader accepts it, and the starter list from `IStationListFile` otherwise.
   It exposes which of the two it read. Verify with:
   - "Start with a stored catalog";

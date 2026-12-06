@@ -1128,7 +1128,7 @@ public sealed class UserLibraryTests
     private async Task<UserLibrary> StartAsync(string list = ThreeStations)
     {
         var file = new ListFile(list);
-        var stations = new StationLibrary(file);
+        var stations = new StationLibrary(file, _folder);
         var library = new UserLibrary(stations, _folder, new FakeTimeProvider());
         await library.GetStationsAsync();
         return library;
