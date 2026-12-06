@@ -54,11 +54,11 @@ A statement marked *(open: Qn)* depends on a question in [Open and unclear quest
 
 # Main Application Features
 
-1. The application must display a predefined list of radio stations: the station catalog *(open: Q15)*.
+1. The application must display a predefined list of radio stations: the station catalog. It's built from IPRD and published from `gasizdat/neradio-catalog`, under the MIT license (Q15).
    - The catalog lives in its own repository with its own data license, so it can be updated and contributed to without an app release.
    - Station logos aren't bundled with the catalog or the app. The app loads them from their URLs at runtime and shows a fallback when a logo is missing or too small.
 
-2. The application must update the catalog from a known URL: a GitHub release asset (`…/releases/latest/download/stations.json`) or a raw file in the catalog repository *(open: Q13, Q14)*.
+2. The application must update the catalog from a known URL: a GitHub release asset, `…/releases/latest/download/stations.json.gz`. It checks at startup, at most once a day (Q14). A grouped station that leaves the catalog stays in the user's groups (Q13).
    - A GitHub Actions artifact can't be used: downloading one requires a signed-in GitHub user, even from a public repository, and artifacts expire.
    - The app downloads the catalog only when it has changed (a conditional request, such as ETag).
    - The user's groups, overrides and playlists survive an update.
@@ -163,9 +163,9 @@ Where a question has a proposed default, it's given after it. An answered questi
 - **Q10. Resolved (#3):** one JSON format, with a format version, for the catalog, import and export. A station has a name, one or more stream URLs (primary first), and optionally an ID, a logo URL, genres, country, language and bitrate. The ID is a UUID; lists from elsewhere may leave it out.
 - **Q11. Resolved (#3):** http vs. https, the host's letter case, an explicit default port and a trailing slash don't count. Any other difference, such as a mirror's host or another access token, makes a different station.
 - **Q12.** Does an export carry only stations, or also the user's groups, overrides and playlists?
-- **Q13.** What happens to a station the user has grouped when it disappears from the catalog? *Default: it stays in the user's groups, marked as no longer in the catalog.*
-- **Q14.** How often does the app check for catalog updates? *Default: at startup, at most once a day.*
-- **Q15.** What are the catalog repository's name, its initial source of stations, and its data license? CC0 fits a list you compile yourself; a list taken from a source such as Radio Browser keeps that source's terms.
+- **Q13. Resolved (#4):** the default. A grouped station that leaves the catalog stays in the user's groups and still plays, and its page says it's no longer in the catalog.
+- **Q14. Resolved (#4):** the default. At startup, at most once a day, and only when the catalog has changed.
+- **Q15. Resolved (#4):** the repository is `gasizdat/neradio-catalog`, built weekly from IPRD (International Public Radio Directory, MIT). Its license is MIT, with IPRD's copyright notice. It keeps the stations that passed IPRD's stream check or haven't been checked, and gives each one a UUID that lasts from one release to the next.
 
 ## Groups, overrides and playlists
 
