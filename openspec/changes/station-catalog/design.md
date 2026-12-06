@@ -143,13 +143,14 @@ At startup, after `UserLibrary` has loaded, the app calls `CatalogUpdater` witho
 1. If `checked` is less than 24 hours ago, it stops.
 2. It sends `GET` with `If-None-Match` set to the stored ETag, if there is one.
 3. **304:** it saves the new `checked` time.
-4. **200:** it saves the body to a temporary file, reads it through `GZipStream` with
+4. **200:** it reads the body, 1.8 MB, into memory, reads that through `GZipStream` with
    `StationListReader`, and only if the list is accepted:
-   - moves the file over `catalog.json.gz`;
+   - writes it over `catalog.json.gz` with `IUserDataFolder.WriteAtomically`, which leaves the old
+     file whole if the write is cut off;
    - saves the ETag and `checked`;
    - takes the catalog in, if it's the first.
-5. **A 200 that arrives in full but that the reader rejects:** it deletes the temporary file and
-   saves `checked`, keeping the old ETag. So a broken release isn't downloaded again until the
+5. **A 200 that arrives in full but that the reader rejects:** it drops the body and saves
+   `checked`, keeping the old ETag. So a broken release isn't downloaded again until the
    next day, rather than at every start.
 6. **Any other answer, an interrupted body, or an exception:** it changes nothing, so the next
    start tries again.

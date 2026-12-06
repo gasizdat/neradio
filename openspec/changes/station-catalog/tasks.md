@@ -59,13 +59,13 @@ the hand checks can see.
 
 ## 3. Core: checking and downloading
 
-- [ ] 3.1 Add `CatalogUpdater`, with the catalog's URL as a constant, and its state in
+- [x] 3.1 Add `CatalogUpdater`, with the catalog's URL as a constant, and its state in
   `catalog.state.json`. It checks only when the last successful check is 24 hours old or more, or
   missing. Verify with:
   - "Second start in a day", "Next day" and "Offline start";
   - a test that a damaged `catalog.state.json` counts as no check and no ETag.
-- [ ] 3.2 Send `If-None-Match` with the stored ETag. On 304, save only the check time. On 200, write
-  the body to a temporary file, read it, and keep it only if the reader accepts it, as design.md
+- [x] 3.2 Send `If-None-Match` with the stored ETag. On 304, save only the check time. On 200, write
+  the body to memory, read it, and keep it only if the reader accepts it, as design.md
   says. Verify with:
   - "Catalog unchanged" and "Catalog changed", where the request carries the stored ETag;
   - "Unreadable download", which keeps the old `catalog.json.gz` byte for byte and the old ETag,

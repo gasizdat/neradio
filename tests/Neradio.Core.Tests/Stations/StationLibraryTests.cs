@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text;
 using Neradio.Core.Stations;
 
@@ -66,7 +65,7 @@ public sealed class StationLibraryTests
     {
         var starter = new ListFile(StarterList);
         var folder = new MemoryFolder();
-        folder.Files["catalog.json.gz"] = Gzip(Catalog);
+        folder.Files["catalog.json.gz"] = Gzip.Pack(Catalog);
         var library = new StationLibrary(starter, folder);
 
         var stations = await library.GetStationsAsync();
@@ -94,7 +93,7 @@ public sealed class StationLibraryTests
     {
         var folder = new MemoryFolder();
         var notAList = Encoding.UTF8.GetBytes("<html>Not found</html>");
-        folder.Files["catalog.json.gz"] = gzipped ? Gzip("<html>Not found</html>") : notAList;
+        folder.Files["catalog.json.gz"] = gzipped ? Gzip.Pack("<html>Not found</html>") : notAList;
         var library = new StationLibrary(new ListFile(StarterList), folder);
 
         var stations = await library.GetStationsAsync();
@@ -111,15 +110,4 @@ public sealed class StationLibraryTests
             {"name": "Catalog two", "streams": ["https://c2.example/live"]}
         ]}
         """;
-
-    private static byte[] Gzip(string text)
-    {
-        using var packed = new MemoryStream();
-        using (var gzip = new GZipStream(packed, CompressionMode.Compress))
-        {
-            var bytes = Encoding.UTF8.GetBytes(text);
-            gzip.Write(bytes);
-        }
-        return packed.ToArray();
-    }
 }
