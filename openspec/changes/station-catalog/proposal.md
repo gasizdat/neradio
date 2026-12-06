@@ -42,13 +42,17 @@ different genres, each of which would get a chip.
   ships with. A catalog the app can't read is ignored, and the one it had stays.
 - **When an update takes effect.** The first catalog takes effect as soon as it's downloaded. A
   later one takes effect at the next start, so the list never changes while the user is in it.
-- **Stations that leave the catalog** stay in the user's groups and keep playing, as `user-library`
-  already says. Their page now says the station is no longer in the catalog (Q13's default).
+- **Stations that leave the catalog** stay in Favorites and the user's groups, and play from the
+  stream URL they last had, as `user-library` already says. Their page now says the station is no longer in the catalog (Q13's default).
 - **Browse at scale:**
   - only the rows on screen are drawn;
-  - a country filter is added beside the genre filter;
+  - search gets a choice of what it searches: All, Name, Genre or Country. A country now matches
+    by its English name as well as its code, so `germ` finds German stations;
   - the genre chips are limited to the 30 genres the most stations have. Search still finds a
-    station by any of its genres.
+    station by any of its genres;
+  - while Browse lists the starter list, a notice says so: that the full catalog is on its way, or
+    that it comes at a later start.
+  Sorting by name, with a jump to a letter, is left to a later change.
 - **Credit.** Settings says that the stations come from IPRD, under the MIT license, and links to the
   catalog repository.
 
@@ -74,8 +78,9 @@ User story: Features 1 and 2. Settled:
 
 - `browse`:
   - "Station list" draws only the rows on screen, at any number of stations.
+  - "Search" gets a choice of All, Name, Genre or Country, and matches a country's English name.
   - "Genre filter" offers chips for the 30 most common genres.
-  - A new "Country filter" requirement.
+  - A new "Catalog notice" requirement.
 - `station-page`: a new "No longer in the catalog note" requirement.
 - `settings`: a new "Catalog credit" requirement.
 
@@ -88,14 +93,15 @@ User story: Features 1 and 2. Settled:
   - a catalog updater, using the `HttpClient` the app already has, `IUserDataFolder` and
     `TimeProvider`;
   - `StationLibrary` reads the stored catalog, falling back to the starter list;
-  - a filter for Browse's country chips.
+  - the updater tells whether a check is running, for Browse's notice.
 - **`Neradio.UI`:**
-  - Browse renders through `Virtualize` and gets the country filter and the limited genre chips;
+  - Browse renders through `Virtualize`, and gets the search scope, the limited genre chips and
+    the catalog notice;
   - the station page gets its "no longer in the catalog" note;
   - Settings gets the credit.
 - **`Neradio.App`:** `StationListFile` stays as the starter list's source. No platform-specific code.
 - **Tests:**
-  - `Neradio.Core.Tests` for the updater, the fallback and the filters, on fake HTTP and a fake time;
+  - `Neradio.Core.Tests` for the updater and the fallback, on fake HTTP and a fake time;
   - `Neradio.UI.Tests` for Browse, the station page and Settings;
   - app tests for a first run that downloads the catalog.
 - **No new dependency.**

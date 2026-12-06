@@ -34,8 +34,61 @@ Browse SHALL list every station the app knows, once each, in the order of the li
 - **THEN** the page holds rows only for the stations on screen and a few around them
 - **AND** scrolling to the end shows the last station's row
 
+### Requirement: Search
+Browse SHALL have a search field, and a choice of what it searches: All, Name, Genre or Country. While the field holds text, Browse SHALL list only the stations that contain that text, ignoring letter case and the spaces around it:
+- for Name, in their name;
+- for Genre, in one of their genres;
+- for Country, in their country's code or its English name;
+- for All, in any of these.
+
+For a station the user renamed, both the user's name and its list's name count as its name. All SHALL be chosen when Browse first opens. When no station matches, Browse SHALL say that no station matches the text.
+
+#### Scenario: Search by name
+- **WHEN** the user types `lounge` and a station is named `Jazz Lounge`
+- **THEN** `Jazz Lounge` is listed
+
+#### Scenario: Search by country
+- **WHEN** the user types `de`
+- **THEN** every station whose country is `DE` is listed, along with any whose name or genre contains `de`
+
+#### Scenario: Search by country name
+- **WHEN** the user types `germ`
+- **THEN** every station whose country is `DE` is listed, along with any whose name or genre contains `germ`
+
+#### Scenario: Search in names only
+- **WHEN** the user chooses Name and types `rock`
+- **THEN** a station named `Rock Antenne` is listed, and a station with the genre `rock` whose name doesn't contain `rock` isn't
+
+#### Scenario: Search in genres only
+- **WHEN** the user chooses Genre and types `rock`
+- **THEN** a station with the genre `rock` is listed, and a station named `Rock Antenne` without that genre isn't
+
+#### Scenario: Search in countries only
+- **WHEN** the user chooses Country and types `germany`
+- **THEN** Browse lists only the stations whose country is `DE`
+
+#### Scenario: Back to All
+- **WHEN** Name is chosen with `rock` typed, and the user chooses All
+- **THEN** Browse lists the stations whose name, genres or country contain `rock`
+
+#### Scenario: Nothing matches
+- **WHEN** the user types text that no station's name, genres or country contains
+- **THEN** Browse lists no station and says that no station matches the text
+
+#### Scenario: Search cleared
+- **WHEN** the user clears the search field
+- **THEN** Browse lists every station again, or every one of the chosen genre
+
+#### Scenario: Search by the user's name
+- **WHEN** a station is renamed `Glitch` and the user types `glitch`
+- **THEN** Browse lists the station
+
+#### Scenario: Renamed station's list name
+- **WHEN** a station named `SomaFM n5MD` in its list is renamed `Glitch`, and the user types `n5md`
+- **THEN** Browse lists the station, under the name `Glitch`
+
 ### Requirement: Genre filter
-Browse SHALL show a chip for each of the 30 genres that the most stations have, in alphabetical order, after a chip for all genres. Genres that differ only in letter case SHALL count as one. Choosing a genre's chip SHALL list only the stations with that genre, together with the search and the country filter. All SHALL be chosen when Browse first opens.
+Browse SHALL show a chip for each of the 30 genres that the most stations have, in alphabetical order, after a chip for all genres. Genres that differ only in letter case SHALL count as one. Choosing a genre's chip SHALL list only the stations with that genre, together with the search. All SHALL be chosen when Browse first opens.
 
 #### Scenario: Filter by genre
 - **WHEN** the user chooses the `jazz` chip
@@ -59,21 +112,17 @@ Browse SHALL show a chip for each of the 30 genres that the most stations have, 
 
 ## ADDED Requirements
 
-### Requirement: Country filter
-Browse SHALL have a country filter, offering All countries and then each country that one of the stations has, by its English name, in alphabetical order. Choosing a country SHALL list only the stations of that country, together with the search and the genre filter. All countries SHALL be chosen when Browse first opens.
+### Requirement: Catalog notice
+While Browse lists the starter list (station-catalog), it SHALL say so under the search field: while the app checks for the catalog, that it's getting the full catalog; otherwise, that it shows a few starter stations and gets the full catalog at a later start. Once the app lists a catalog, Browse SHALL NOT show the notice.
 
-#### Scenario: Filter by country
-- **WHEN** the user chooses Germany in the country filter
-- **THEN** Browse lists only the stations whose country is `DE`
+#### Scenario: Getting the catalog
+- **WHEN** the app lists its starter list and checks for the catalog
+- **THEN** Browse says that it's getting the full catalog
 
-#### Scenario: Country, genre and search together
-- **WHEN** the user chooses Germany, the `jazz` chip, and types `lounge`
-- **THEN** Browse lists only the stations of `DE` that have the genre `jazz` and match `lounge`
+#### Scenario: Catalog not yet downloaded
+- **WHEN** the app lists its starter list and its check has failed
+- **THEN** Browse says that it shows a few starter stations and gets the full catalog at a later start
 
-#### Scenario: Countries the stations have
-- **WHEN** the stations' countries are `DE` and `US` only
-- **THEN** the country filter offers All countries, Germany and United States, in that order
-
-#### Scenario: Back to all countries
-- **WHEN** a country is chosen and the user chooses All countries
-- **THEN** Browse lists the stations of every country that match the search and the genre
+#### Scenario: Catalog listed
+- **WHEN** the app lists a catalog
+- **THEN** Browse shows no notice

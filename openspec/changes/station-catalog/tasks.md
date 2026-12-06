@@ -83,6 +83,7 @@ the hand checks can see.
   - "First catalog", with a station playing on the fake engine that keeps playing;
   - "Later catalog";
   - "User's data survives", for a renamed starter station that the catalog lists with an ID;
+  - "Favorite leaves the catalog", across two `UserLibrary` instances over one `MemoryFolder`;
   - a test that the station's page index from before is still the same station after.
 - [ ] 4.2 Add `UserLibrary.IsListed(station)`, backed by a set: true for the stations a list gave,
   including those a first catalog added, and false for those known only from the user's data.
@@ -103,7 +104,7 @@ the hand checks can see.
 ## 5. Browse at scale
 
 - [ ] 5.1 Render Browse's rows through `Virtualize`, with a fixed row height, over a filter result
-  that's computed once per change of query, genre or country. Re-read the stations on
+  that's computed once per change of query, search scope or genre. Re-read the stations on
   `StationsAdded`. Verify with:
   - browse's "Long list" (bUnit with 20,000 stations: the row count rendered is well under 100, and
     the last station is reachable);
@@ -113,12 +114,20 @@ the hand checks can see.
 - [ ] 5.2 Make the genre chips the 30 most common genres, ignoring case, labelled with the most
   common spelling and sorted alphabetically. Verify with "Only the most common genres", "Genres in
   different case", "Filter by genre", "Genre and search together" and "Back to all genres".
-- [ ] 5.3 Add the country filter: a `<select>` under the search field, its options from
-  `RegionInfo.EnglishName` (the code when .NET doesn't know it), and `BrowseFilter.Country`. Port the
-  select's CSS from the search field's. Verify with:
-  - "Filter by country", "Country, genre and search together", "Countries the stations have" and
-    "Back to all countries";
-  - a test that the chosen country is kept when the user leaves Browse and comes back.
+- [ ] 5.3 Add the search scope: the `All · Name · Genre · Country` control under the search field,
+  `BrowseFilter.SearchIn`, and country matching by code and by `RegionInfo.EnglishName` (the code
+  only when .NET doesn't know it). Verify with:
+  - "Search by country", "Search by country name", "Search in names only", "Search in genres
+    only", "Search in countries only" and "Back to All";
+  - the other search scenarios, which pass unchanged;
+  - a test that a code .NET doesn't know matches by the code;
+  - a test that the chosen scope is kept when the user leaves Browse and comes back.
+- [ ] 5.4 Add `CatalogUpdater.IsChecking` and `CheckingChanged`, and Browse's catalog notice.
+  Verify with:
+  - "Getting the catalog", "Catalog not yet downloaded" and "Catalog listed";
+  - a test that the notice changes from the first text to the second when `CheckingChanged`
+    reports the check has ended without a catalog;
+  - a test that the notice goes away on `StationsAdded`.
 
 ## 6. Station page and Settings
 
@@ -131,19 +140,22 @@ the hand checks can see.
 
 - [ ] 7.1 App tests on Windows and the A73 (`NERADIO_APP_TESTS=windows,phone`), with a fresh data
   folder, verify that:
-  - Browse first lists the starter list, then the catalog's stations, without a restart;
+  - Browse first lists the starter list with the "getting" notice, then the catalog's stations
+    without the notice, without a restart;
   - after a restart, Browse lists the catalog's stations in the catalog's order;
-  - the country filter set to Germany lists only `DE` stations, and one of them plays.
+  - Country search for `germany` lists only `DE` stations, and one of them plays.
 
   Run the full suite and list the results in the PR.
 - [ ] 7.2 By hand, on both platforms, and listed in the PR:
   - "Link opens the browser";
-  - a first run in flight mode lists the starter list; turned back on, the catalog arrives at the
-    next start;
+  - a first run in flight mode lists the starter list with the "later start" notice; turned back
+    on, the catalog arrives at the next start;
   - scrolling Browse from top to end on the A73 is smooth, and the scroll position comes back
     after opening a station's page;
   - a station that plays from the catalog in a few countries;
-  - a Favorite from the starter list is still in Favorites after the catalog arrives.
+  - a Favorite from the starter list is still in Favorites after the catalog arrives;
+  - a Favorite that a later catalog drops, made by hand-editing the stored catalog, stays in
+    Favorites after a restart and shows the page's note.
 
 ## Workflow follow-up
 

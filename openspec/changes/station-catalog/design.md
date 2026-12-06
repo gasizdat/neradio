@@ -55,7 +55,8 @@
 - **Probing streams ourselves.** IPRD's check is used as it is.
 - **Language and bitrate.** IPRD only guesses them.
 - **A way to send stations to the catalog.** IPRD takes contributions; ours would only fork them.
-- **Choosing the country from the device's region.** All countries is chosen at first.
+- **Sorting by name and jumping to a letter.** Browse keeps the list's order. Sorting, with an A–Z
+  strip, is a separate change after this one.
 - **The user's own lists (#5)** and **logos bundled with the catalog** (Feature 1 rules them out).
 - **Taking a later catalog in while the app runs.**
 
@@ -194,19 +195,30 @@ while the app runs would mean renumbering station pages.
   `ItemSize` and an overscan of a few rows.
   - `restoreBrowseScroll` already restores a pixel offset, and that works because the rows are all
     the same height.
-  - The filter result is computed once per change of query, genre or country, not once per render.
+  - The filter result is computed once per change of query, search scope or genre, not once per
+    render.
 - **Genre chips:**
   - computed once when Browse loads: genres grouped ignoring case, ordered by how many stations
     have them, the top 30 kept, then sorted alphabetically;
   - the label is the spelling most stations use;
   - search still matches any of a station's genres.
-- **Country filter:**
-  - a `<select>` styled like the search field, under it and next to the chips;
-  - its options are All countries, then each country code the stations have, by
-    `new RegionInfo(code).EnglishName`. A code .NET doesn't know shows as the code;
-  - `BrowseFilter` gains `Country` and keeps it like `Query` and `Genre`.
-  A chip row for 225 countries would be unusable, and a `<select>` gets the platform's own list
-  picker on both.
+- **Search scope:**
+  - a segmented control under the search field, `All · Name · Genre · Country`, styled apart from
+    the genre chips so the two rows don't read as one;
+  - `BrowseFilter` gains `SearchIn` and keeps it like `Query` and `Genre`;
+  - a country matches by its code and by `new RegionInfo(code).EnglishName`, looked up once per
+    code when Browse loads. A code .NET doesn't know matches by the code only.
+  With 225 countries, a chip row or a list to pick from would be long, and search already narrows
+  to one country in a few letters. So there's no separate country filter.
+- **Catalog notice:**
+  - `StationLibrary` already exposes whether it read the starter list (task 2.1), and `UserLibrary`
+    knows when it has taken a first catalog in.
+  - `CatalogUpdater` exposes `IsChecking` and raises `CheckingChanged` when it starts and ends.
+  - Browse shows the notice while it lists the starter list: "Getting the full station catalog…"
+    while `IsChecking`, and otherwise "Showing a few starter stations. neradio gets the full
+    catalog at a later start." It re-renders on `CheckingChanged` and `StationsAdded`.
+  - A check that isn't due, because a broken release was refused within the last 24 hours, shows
+    the second text, which is still true.
 
 ### Station page note and the credit
 

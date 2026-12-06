@@ -125,3 +125,7 @@ A catalog downloaded while the app lists its starter list SHALL take effect at o
 #### Scenario: User's data survives
 - **WHEN** a station in Favorites, renamed by the user, is in the starter list and in the downloaded catalog
 - **THEN** after the catalog takes effect, Favorites still holds the station, under the user's name
+
+#### Scenario: Favorite leaves the catalog
+- **WHEN** a station in Favorites and in the group `Night drive` isn't in a newer catalog, and the app restarts
+- **THEN** Favorites and `Night drive` still hold it, it plays from the stream URL it last had, and Browse lists it after the catalog's stations
