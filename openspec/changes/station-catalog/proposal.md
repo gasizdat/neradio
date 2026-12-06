@@ -46,14 +46,13 @@ different genres, each of which would get a chip.
   stream URL they last had, as `user-library` already says. Their page now says the station is no longer in the catalog (Q13's default).
 - **Browse at scale:**
   - only the rows on screen are drawn;
-  - search gets a choice of what it searches: All, Name, Genre or Country. A country now matches
-    by its English name as well as its code, so `germ` finds German stations;
+  - search gets a choice of what it searches: All, Name, Genre or Country. Name matches from the
+    start of a word, so `z` finds `Radio Zeta` and not `Jazz FM`. A country now matches by its
+    English name as well as its code, so `germ` finds German stations;
   - the genre chips are limited to the 30 genres the most stations have. Search still finds a
     station by any of its genres;
   - while Browse lists the starter list, a notice says so: that the full catalog is on its way, or
-    that it comes at a later start.
-  Sorting by name, with a jump to a letter, is left to a later change.
-- **Credit.** Settings says that the stations come from IPRD, under the MIT license, and links to the
+    that it comes at a later start.- **Credit.** Settings says that the stations come from IPRD, under the MIT license, and links to the
   catalog repository.
 
 User story: Features 1 and 2. Settled:
@@ -78,7 +77,8 @@ User story: Features 1 and 2. Settled:
 
 - `browse`:
   - "Station list" draws only the rows on screen, at any number of stations.
-  - "Search" gets a choice of All, Name, Genre or Country, and matches a country's English name.
+  - "Search" gets a choice of All, Name, Genre or Country. Name matches from a word's start, and a
+    country matches by its English name.
   - "Genre filter" offers chips for the 30 most common genres.
   - A new "Catalog notice" requirement.
 - `station-page`: a new "No longer in the catalog note" requirement.

@@ -55,8 +55,8 @@
 - **Probing streams ourselves.** IPRD's check is used as it is.
 - **Language and bitrate.** IPRD only guesses them.
 - **A way to send stations to the catalog.** IPRD takes contributions; ours would only fork them.
-- **Sorting by name and jumping to a letter.** Browse keeps the list's order. Sorting, with an A–Z
-  strip, is a separate change after this one.
+- **Sorting by name and jumping to a letter.** Browse keeps the list's order. A name search that
+  matches from a word's start covers finding stations by their first letter (#99, closed).
 - **The user's own lists (#5)** and **logos bundled with the catalog** (Feature 1 rules them out).
 - **Taking a later catalog in while the app runs.**
 
@@ -206,6 +206,10 @@ while the app runs would mean renumbering station pages.
   - a segmented control under the search field, `All · Name · Genre · Country`, styled apart from
     the genre chips so the two rows don't read as one;
   - `BrowseFilter` gains `SearchIn` and keeps it like `Query` and `Genre`;
+  - Name matches where the text starts a word: at the start of the name, or after a character
+    that's neither a letter nor a digit (`Radio-Zeta`, `(Z)ero`). So `z` finds `Radio Zeta` and not
+    `Jazz FM`, which is what sorting by name with a letter strip would have been for (#99, closed).
+    All keeps matching anywhere, as search does today;
   - a country matches by its code and by `new RegionInfo(code).EnglishName`, looked up once per
     code when Browse loads. A code .NET doesn't know matches by the code only.
   With 225 countries, a chip row or a list to pick from would be long, and search already narrows

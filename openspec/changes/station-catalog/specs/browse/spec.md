@@ -36,7 +36,7 @@ Browse SHALL list every station the app knows, once each, in the order of the li
 
 ### Requirement: Search
 Browse SHALL have a search field, and a choice of what it searches: All, Name, Genre or Country. While the field holds text, Browse SHALL list only the stations that contain that text, ignoring letter case and the spaces around it:
-- for Name, in their name;
+- for Name, in their name, starting at the start of one of its words;
 - for Genre, in one of their genres;
 - for Country, in their country's code or its English name;
 - for All, in any of these.
@@ -58,6 +58,11 @@ For a station the user renamed, both the user's name and its list's name count a
 #### Scenario: Search in names only
 - **WHEN** the user chooses Name and types `rock`
 - **THEN** a station named `Rock Antenne` is listed, and a station with the genre `rock` whose name doesn't contain `rock` isn't
+
+#### Scenario: Name search from a word's start
+- **WHEN** the user chooses Name and types `z`
+- **THEN** `Zen FM` and `Radio Zeta` are listed, and `Jazz FM` isn't
+- **AND** with All chosen, `Jazz FM` is listed too
 
 #### Scenario: Search in genres only
 - **WHEN** the user chooses Genre and types `rock`

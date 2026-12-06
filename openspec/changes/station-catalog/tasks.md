@@ -117,8 +117,10 @@ the hand checks can see.
 - [ ] 5.3 Add the search scope: the `All · Name · Genre · Country` control under the search field,
   `BrowseFilter.SearchIn`, and country matching by code and by `RegionInfo.EnglishName` (the code
   only when .NET doesn't know it). Verify with:
-  - "Search by country", "Search by country name", "Search in names only", "Search in genres
-    only", "Search in countries only" and "Back to All";
+  - "Search by country", "Search by country name", "Search in names only", "Name search from a
+    word's start", "Search in genres only", "Search in countries only" and "Back to All";
+  - a test that Name matches after a hyphen or a bracket, and a test that a renamed station is
+    found by a word of its list name;
   - the other search scenarios, which pass unchanged;
   - a test that a code .NET doesn't know matches by the code;
   - a test that the chosen scope is kept when the user leaves Browse and comes back.
