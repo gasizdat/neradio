@@ -16,7 +16,7 @@ public sealed class UserLibraryTests
     private const string StationB = """{"name": "SomaFM n5MD", "streams": ["https://b.example/live"], "genres": ["jazz"]}""";
     private const string StationC = $$"""{"id": "{{IdC}}", "name": "Night Owl", "streams": ["https://c.example/live"], "country": "US"}""";
     private const string StationD = """{"name": "Lounge Radio", "streams": ["https://d.example/live"]}""";
-    private const string ThreeStations =$$"""{"version": 1, "stations": [{{StationA}}, {{StationB}}, {{StationC}}]}""";
+    private const string ThreeStations = $$"""{"version": 1, "stations": [{{StationA}}, {{StationB}}, {{StationC}}]}""";
 
     private static readonly byte[] PictureBytes = [1, 2, 3, 4];
 

@@ -28,13 +28,13 @@ public sealed class StarTests : ScreenContext
         Library.Add(favorites, bremen);
         var browse = Render<Browse>();
 
-        var star = browse.WaitForElement(".row:nth-child(2) .star");
+        var star = browse.WaitForElement(".row + .row .star");
         Assert.Equal("false", star.GetAttribute("aria-pressed"));
         star.Click();
 
         Assert.Equal([bremen, Known("Jazz Lounge")], favorites.Stations);
-        browse.WaitForAssertion(() => Assert.Equal("true", browse.Find(".row:nth-child(2) .star").GetAttribute("aria-pressed")));
-        Assert.Equal("Remove from Favorites", browse.Find(".row:nth-child(2) .star").GetAttribute("aria-label"));
+        browse.WaitForAssertion(() => Assert.Equal("true", browse.Find(".row + .row .star").GetAttribute("aria-pressed")));
+        Assert.Equal("Remove from Favorites", browse.Find(".row + .row .star").GetAttribute("aria-label"));
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class StarTests : ScreenContext
 
         Assert.Empty(favorites.Stations);
         now.WaitForAssertion(() => Assert.Equal("false", now.Find(".star").GetAttribute("aria-pressed")));
-        browse.WaitForAssertion(() => Assert.Equal("false", browse.Find(".row:nth-child(2) .star").GetAttribute("aria-pressed")));
+        browse.WaitForAssertion(() => Assert.Equal("false", browse.Find(".row + .row .star").GetAttribute("aria-pressed")));
         page.WaitForAssertion(() => Assert.Equal("false", page.Find(".now-controls .star").GetAttribute("aria-pressed")));
         bar.WaitForAssertion(() => Assert.Equal("false", bar.Find(".star").GetAttribute("aria-pressed")));
         Assert.Equal("Add to Favorites", bar.Find(".star").GetAttribute("aria-label"));

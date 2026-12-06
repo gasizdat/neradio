@@ -1,7 +1,9 @@
 @page "/"
 @inherits PlayerView
 @inject BrowseFilter Filter
+@inject CatalogUpdater Updater
 @inject IJSRuntime JS
+@using Microsoft.AspNetCore.Components.Web.Virtualization
 
 <div class="page browse">
     <div class="page-head"><h1>Browse</h1></div>
@@ -10,6 +12,16 @@
         <span class="sr-only">Search stations</span>
         <input type="search" placeholder="Search stations, genres, countries" autocomplete="off" @bind="Filter.Query" @bind:event="oninput" />
     </label>
+    <div class="segmented" role="group" aria-label="Search in">
+        @foreach (var scope in Enum.GetValues<SearchIn>())
+        {
+            <button class="segment" aria-pressed="@(Filter.SearchIn == scope ? "true" : "false")" @onclick="() => Filter.SearchIn = scope">@scope</button>
+        }
+    </div>
+    @if (_stations is not null && Library.ListsStarterList)
+    {
+        <p class="hint catalog-notice">@(Updater.IsChecking ? "Getting the full station catalog…" : "Showing a few starter stations. neradio gets the full catalog at a later start.")</p>
+    }
     <div class="chips chips--scroll" role="group" aria-label="Genre">
         <button class="chip" aria-pressed="@(Filter.Genre is null ? "true" : "false")" @onclick="() => Filter.Genre = null">All</button>
         @foreach (var genre in _genres)
@@ -19,7 +31,7 @@
     </div>
     @if (_stations is not null)
     {
-        var matching = Filter.Apply(_stations).ToArray();
+        var matching = Matching();
         if (_stations.Length == 0)
         {
             <p class="hint">There are no stations to show.</p>
@@ -31,34 +43,42 @@
         else
         {
             <div class="list">
-                @foreach (var station in matching)
-                {
-                    var index = Array.IndexOf(_stations, station);
-                    <StationRow @key="station" Station="station" Index="index">
+                <Virtualize Items="matching" ItemSize="RowHeight" OverscanCount="10" Context="station">
+                    <StationRow @key="station" Station="station" Index="_indexes[station]">
                         <Star Station="station" />
                         <PlayButton Station="station" />
                     </StationRow>
-                }
+                </Virtualize>
             </div>
         }
     }
 </div>
 
 @code {
+    // A row's height in the CSS, .browse .row: only the rows on screen are drawn, and the list's
+    // height is reckoned from it.
+    private const float RowHeight = 65;
+    private const int GenreChips = 30;
+
     // Null until the library has read them.
     private Station[]? _stations;
+    private Dictionary<Station, int> _indexes = [];
     private string[] _genres = [];
     private bool _isScrollRestored;
+    // What the matching stations were worked out for: they're worked out again only when it changes,
+    // not at each render.
+    private (string Query, SearchIn SearchIn, string? Genre)? _matchedFor;
+    private Station[] _matching = [];
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
-        _stations = await Library.GetStationsAsync();
-        _genres = _stations
-            .SelectMany(station => station.Genres)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Order(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        base.OnInitialized();
+        Library.Changed += ForgetMatching;
+        Library.StationsAdded += ReadAgain;
+        Updater.CheckingChanged += Refresh;
     }
+
+    protected override async Task OnInitializedAsync() => await ReadAsync();
 
     // Once the list is there to scroll, back to where the user left it.
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -68,5 +88,56 @@
         _isScrollRestored = true;
         await JS.InvokeVoidAsync("neradio.restoreBrowseScroll");
     }
-}
 
+    public override void Dispose()
+    {
+        base.Dispose();
+        Library.Changed -= ForgetMatching;
+        Library.StationsAdded -= ReadAgain;
+        Updater.CheckingChanged -= Refresh;
+    }
+
+    private async Task ReadAsync()
+    {
+        _stations = await Library.GetStationsAsync();
+        _indexes = _stations.Index().ToDictionary(pair => pair.Item, pair => pair.Index);
+        _genres = _stations
+            .SelectMany(station => station.Genres.Distinct(StringComparer.OrdinalIgnoreCase))
+            .GroupBy(genre => genre, StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(group => group.Count())
+            .ThenBy(group => group.Key, StringComparer.OrdinalIgnoreCase)
+            .Take(GenreChips)
+            .Select(MostCommonSpelling)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        _matchedFor = null;
+    }
+
+    private static string MostCommonSpelling(IEnumerable<string> spellings) =>
+        spellings
+            .GroupBy(spelling => spelling, StringComparer.Ordinal)
+            .MaxBy(group => group.Count())!
+            .Key;
+
+    private Station[] Matching()
+    {
+        var key = (Filter.Query, Filter.SearchIn, Filter.Genre);
+        if (_matchedFor != key)
+        {
+            _matching = Filter.Apply(_stations!).ToArray();
+            _matchedFor = key;
+        }
+        return _matching;
+    }
+
+    // A renamed station may match the search differently.
+    private void ForgetMatching() => _matchedFor = null;
+
+    private void ReadAgain() => _ = InvokeAsync(async () =>
+    {
+        await ReadAsync();
+        StateHasChanged();
+    });
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+}

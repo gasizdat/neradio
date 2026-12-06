@@ -217,7 +217,10 @@ while the app runs would mean renumbering station pages.
 - **Catalog notice:**
   - `StationLibrary` already exposes whether it read the starter list (task 2.1), and `UserLibrary`
     knows when it has taken a first catalog in.
-  - `CatalogUpdater` exposes `IsChecking` and raises `CheckingChanged` when it starts and ends.
+  - `CatalogUpdater` exposes `IsChecking`, true from the start until the check ends without a
+    catalog or isn't due, and raises `CheckingChanged` once when it turns false. A check that
+    stores a catalog leaves it true, as the catalog is taken in next: Browse goes from "Getting…"
+    straight to the catalog, never showing the second text for a moment in between.
   - Browse shows the notice while it lists the starter list: "Getting the full station catalog…"
     while `IsChecking`, and otherwise "Showing a few starter stations. neradio gets the full
     catalog at a later start." It re-renders on `CheckingChanged` and `StationsAdded`.

@@ -413,6 +413,30 @@ p { margin: 0; }
 }
 .search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; }
 .search:focus-within { border-color: var(--accent); }
+/* What the search looks in: a control of its own, apart from the genre chips. */
+.segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  margin-top: -10px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.segment {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+.segment[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); }
+/* Every row the same height, as Browse draws only the rows on screen: RowHeight in Browse.razor. */
+.browse .row { height: 65px; }
 
 .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
 .facts dt { color: var(--muted); font-size: var(--step--1); }

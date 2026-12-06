@@ -15,8 +15,34 @@ public sealed class CatalogUpdater(HttpClient http, IUserDataFolder folder, Time
     private static readonly TimeSpan CheckEvery = TimeSpan.FromHours(24);
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
-    // The stations of a catalog this check stored, or null.
+    // From the start until this start's check has ended without a new catalog, or found it wasn't due.
+    // A check that stored one leaves it on: the catalog is taken in next, so Browse goes from getting
+    // the catalog to listing it, without showing that it failed in between.
+    public bool IsChecking { get; private set; } = true;
+
+    // Once, when IsChecking turns false, on any thread.
+    public event Action? CheckingChanged;
+
+    // The stations of a catalog this check stored, or null. Once per start.
     public async Task<Station[]?> UpdateAsync(CancellationToken cancellation)
+    {
+        Station[]? stored = null;
+        try
+        {
+            stored = await CheckAsync(cancellation).ConfigureAwait(false);
+            return stored;
+        }
+        finally
+        {
+            if (stored is null)
+            {
+                IsChecking = false;
+                CheckingChanged?.Invoke();
+            }
+        }
+    }
+
+    private async Task<Station[]?> CheckAsync(CancellationToken cancellation)
     {
         var (etag, checkedAt) = ReadState();
         var now = time.GetUtcNow();

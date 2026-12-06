@@ -2,6 +2,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Neradio.Core.Playback;
+using Neradio.Core.Stations;
 using Neradio.UI.Pages;
 
 namespace Neradio.UI.Tests;
@@ -65,6 +66,38 @@ public sealed class BrowseTests : ScreenContext
         var browse = RenderBrowse();
 
         Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station", "Gone Station"], Names(browse));
+    }
+
+    // The script reports an 800-pixel viewport, as Blazor's does: 13 rows, and 10 drawn on each side.
+    [Fact]
+    public void LongList()
+    {
+        var entries = Enumerable.Range(0, 20_000).Select(n => $$"""{"name": "Station {{n}}", "streams": ["https://s{{n}}.example/live"]}""");
+        StationList = $$"""{"version": 1, "stations": [{{string.Join(",", entries)}}]}""";
+        JSInterop.SetupVoid("Blazor._internal.Virtualize.init");
+        var browse = Render<Browse>();
+        browse.WaitForElement(".row");
+
+        ScrollList(browse, "OnSpacerBeforeVisible", 0, 800);
+
+        browse.WaitForAssertion(() => Assert.InRange(browse.FindAll(".row").Count, 13, 40));
+        Assert.Equal("Station 0", Names(browse)[0]);
+
+        ScrollList(browse, "OnSpacerAfterVisible", 0, 800);
+
+        browse.WaitForAssertion(() => Assert.Equal("Station 19999", Names(browse)[^1]));
+        Assert.InRange(browse.FindAll(".row").Count, 13, 40);
+    }
+
+    [Fact]
+    public void FirstCatalogsStationsListedOnceTakenIn()
+    {
+        var browse = RenderBrowse();
+
+        browse.InvokeAsync(() => Library.TakeInCatalog([Station("Catalog FM", new Uri("https://catalog.example/live"))]));
+
+        browse.WaitForAssertion(() => Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station", "Catalog FM"], Names(browse)));
+        Assert.Equal(Routes.OfStation(3), browse.FindAll(".row-link")[3].GetAttribute("href"));
     }
 
     [Fact]
@@ -383,6 +416,252 @@ public sealed class BrowseTests : ScreenContext
         Assert.Equal(["Jazz Lounge", "Jazz Cafe"], Names(browse));
     }
 
+    // Genres g01 to g30 have two stations each, g31 to g40 one.
+    [Fact]
+    public void OnlyTheMostCommonGenres()
+    {
+        var entries = Enumerable.Range(1, 40).SelectMany(n =>
+        {
+            var genre = $"g{n:00}";
+            var copies = n <= 30 ? 2 : 1;
+            return Enumerable.Range(0, copies).Select(copy => $$"""{"name": "{{genre}} station {{copy}}", "genres": ["{{genre}}"], "streams": ["https://{{genre}}-{{copy}}.example/live"]}""");
+        });
+        StationList = $$"""{"version": 1, "stations": [{{string.Join(",", entries)}}]}""";
+        var browse = RenderBrowse();
+
+        var chips = browse.FindAll(".chip").Select(chip => chip.TextContent).ToArray();
+        Assert.Equal(["All", .. Enumerable.Range(1, 30).Select(n => $"g{n:00}")], chips);
+        Search(browse, "g35");
+        Assert.Equal(["g35 station 0"], Names(browse));
+    }
+
+    [Fact]
+    public void ChipShowsTheMostCommonSpelling()
+    {
+        StationList = $$"""
+            {"version": 1, "stations": [
+                {"name": "One", "genres": ["pop"], "streams": ["{{Lounge}}"]},
+                {"name": "Two", "genres": ["Pop"], "streams": ["{{News}}"]},
+                {"name": "Three", "genres": ["Pop"], "streams": ["{{Plain}}"]}
+            ]}
+            """;
+        var browse = RenderBrowse();
+
+        Assert.Equal(["All", "Pop"], browse.FindAll(".chip").Select(chip => chip.TextContent));
+        Chip(browse, "Pop").Click();
+        Assert.Equal(["One", "Two", "Three"], Names(browse));
+    }
+
+    // What the search looks in
+
+    [Fact]
+    public void SearchByCountryName()
+    {
+        var browse = RenderBrowse();
+
+        Search(browse, "germ");
+
+        Assert.Equal(["Radio Bremen"], Names(browse));
+    }
+
+    [Fact]
+    public void SearchInNamesOnly()
+    {
+        StationList = $$"""
+            {"version": 1, "stations": [
+                {"name": "Rock Antenne", "streams": ["{{Lounge}}"]},
+                {"name": "Classic Hits", "genres": ["rock"], "streams": ["{{News}}"]}
+            ]}
+            """;
+        var browse = RenderBrowse();
+
+        Scope(browse, "Name").Click();
+        Search(browse, "rock");
+
+        Assert.Equal(["Rock Antenne"], Names(browse));
+    }
+
+    [Fact]
+    public void NameSearchFromAWordsStart()
+    {
+        StationList = $$"""
+            {"version": 1, "stations": [
+                {"name": "Zen FM", "streams": ["{{Lounge}}"]},
+                {"name": "Radio Zeta", "streams": ["{{News}}"]},
+                {"name": "Jazz FM", "streams": ["{{Plain}}"]}
+            ]}
+            """;
+        var browse = RenderBrowse();
+
+        Scope(browse, "Name").Click();
+        Search(browse, "z");
+        Assert.Equal(["Zen FM", "Radio Zeta"], Names(browse));
+
+        Scope(browse, "All").Click();
+        Assert.Equal(["Zen FM", "Radio Zeta", "Jazz FM"], Names(browse));
+    }
+
+    [Theory]
+    [InlineData("Radio-Zeta")]
+    [InlineData("(Z)ero")]
+    public void NameSearchAfterAHyphenOrABracket(string name)
+    {
+        StationList = $$"""{"version": 1, "stations": [{"name": "{{name}}", "streams": ["{{Lounge}}"]}]}""";
+        var browse = RenderBrowse();
+
+        Scope(browse, "Name").Click();
+        Search(browse, "z");
+
+        Assert.Equal([name], Names(browse));
+    }
+
+    [Fact]
+    public void NameSearchByAWordOfTheListsName()
+    {
+        StationList = $$"""{"version": 1, "stations": [{"name": "SomaFM n5MD", "streams": ["{{Lounge}}"]}]}""";
+        var station = Known("SomaFM n5MD");
+        Library.Edit(station, "Glitch", null, null);
+        var browse = RenderBrowse();
+
+        Scope(browse, "Name").Click();
+        Search(browse, "n5md");
+
+        Assert.Equal(["Glitch"], Names(browse));
+    }
+
+    [Fact]
+    public void SearchInGenresOnly()
+    {
+        StationList = $$"""
+            {"version": 1, "stations": [
+                {"name": "Rock Antenne", "streams": ["{{Lounge}}"]},
+                {"name": "Classic Hits", "genres": ["rock"], "streams": ["{{News}}"]}
+            ]}
+            """;
+        var browse = RenderBrowse();
+
+        Scope(browse, "Genre").Click();
+        Search(browse, "rock");
+
+        Assert.Equal(["Classic Hits"], Names(browse));
+    }
+
+    [Fact]
+    public void SearchInCountriesOnly()
+    {
+        StationList = $$"""
+            {"version": 1, "stations": [
+                {"name": "Radio Bremen", "country": "DE", "streams": ["{{News}}"]},
+                {"name": "Germany Hits", "country": "US", "streams": ["{{Lounge}}"]}
+            ]}
+            """;
+        var browse = RenderBrowse();
+
+        Scope(browse, "Country").Click();
+        Search(browse, "germany");
+
+        Assert.Equal(["Radio Bremen"], Names(browse));
+    }
+
+    [Fact]
+    public void CountryDotNetDoesntKnowMatchesByItsCode()
+    {
+        StationList = $$"""{"version": 1, "stations": [{"name": "Somewhere FM", "country": "QQ", "streams": ["{{Lounge}}"]}]}""";
+        var browse = RenderBrowse();
+
+        Scope(browse, "Country").Click();
+        Search(browse, "qq");
+
+        Assert.Equal(["Somewhere FM"], Names(browse));
+    }
+
+    [Fact]
+    public void BackToAll()
+    {
+        StationList = $$"""
+            {"version": 1, "stations": [
+                {"name": "Rock Antenne", "streams": ["{{Lounge}}"]},
+                {"name": "Classic Hits", "genres": ["rock"], "streams": ["{{News}}"]}
+            ]}
+            """;
+        var browse = RenderBrowse();
+        Scope(browse, "Name").Click();
+        Search(browse, "rock");
+
+        Scope(browse, "All").Click();
+
+        Assert.Equal(["Rock Antenne", "Classic Hits"], Names(browse));
+    }
+
+    [Fact]
+    public void AllIsChosenFirst()
+    {
+        var browse = RenderBrowse();
+
+        Assert.Equal(["All", "Name", "Genre", "Country"], browse.FindAll(".segment").Select(segment => segment.TextContent));
+        Assert.Equal("true", Scope(browse, "All").GetAttribute("aria-pressed"));
+    }
+
+    [Fact]
+    public void ScopeKeptOnComingBack()
+    {
+        var app = RenderApp();
+        app.WaitForElement(".segment").Click();
+        app.FindAll(".segment").Single(segment => segment.TextContent == "Country").Click();
+        NavigateTo("groups");
+        app.WaitForElement(".group-card");
+
+        NavigateTo("");
+
+        app.WaitForAssertion(() => Assert.Equal(
+            ["false", "false", "false", "true"],
+            app.FindAll(".segment").Select(segment => segment.GetAttribute("aria-pressed"))));
+    }
+
+    // The catalog notice
+
+    [Fact]
+    public void GettingTheCatalog()
+    {
+        var browse = RenderBrowse();
+
+        Assert.Equal("Getting the full station catalog…", browse.Find(".catalog-notice").TextContent);
+    }
+
+    // Offline: FakeHttp refuses the catalog's address.
+    [Fact]
+    public async Task CatalogNotYetDownloaded()
+    {
+        var browse = RenderBrowse();
+        Assert.Contains("Getting", browse.Find(".catalog-notice").TextContent);
+
+        await Updater.UpdateAsync(CancellationToken.None);
+
+        browse.WaitForAssertion(() => Assert.Equal(
+            "Showing a few starter stations. neradio gets the full catalog at a later start.",
+            browse.Find(".catalog-notice").TextContent));
+    }
+
+    [Fact]
+    public void CatalogListed()
+    {
+        Folder.Files["catalog.json.gz"] = Core.Tests.Stations.Gzip.Pack(StationList);
+
+        var browse = RenderBrowse();
+
+        Assert.Empty(browse.FindAll(".catalog-notice"));
+    }
+
+    [Fact]
+    public void NoticeGoesOnceTheCatalogIsTakenIn()
+    {
+        var browse = RenderBrowse();
+
+        browse.InvokeAsync(() => Library.TakeInCatalog([Station("Catalog FM", new Uri("https://catalog.example/live"))]));
+
+        browse.WaitForAssertion(() => Assert.Empty(browse.FindAll(".catalog-notice")));
+    }
+
     [Fact]
     public void NoStationsAtAll()
     {
@@ -423,8 +702,23 @@ public sealed class BrowseTests : ScreenContext
         return browse;
     }
 
+    // What Blazor's script calls on Virtualize as a spacer scrolls into view: the spacer is the space
+    // for the rows not drawn before the list's rows, or after them.
+    private void ScrollList(IRenderedComponent<Browse> browse, string spacerVisible, float spacerSize, float containerSize)
+    {
+        var reference = JSInterop.Invocations["Blazor._internal.Virtualize.init"][^1].Arguments[0]!;
+        var callbacks = reference.GetType().GetProperty("Value")!.GetValue(reference)!;
+        var method = callbacks.GetType().GetMethod(spacerVisible)!;
+        browse.InvokeAsync(() => method.Invoke(callbacks, [spacerSize, 0f, containerSize]));
+    }
+
     private static void Search(IRenderedComponent<Browse> browse, string text) =>
         browse.Find("input[type='search']").Input(text);
+
+    private CatalogUpdater Updater => Services.GetRequiredService<CatalogUpdater>();
+
+    private static AngleSharp.Dom.IElement Scope(IRenderedComponent<Browse> browse, string name) =>
+        browse.FindAll(".segment").Single(segment => segment.TextContent == name);
 
     private static AngleSharp.Dom.IElement Chip(IRenderedComponent<Browse> browse, string name) =>
         browse.FindAll(".chip").Single(chip => chip.TextContent == name);

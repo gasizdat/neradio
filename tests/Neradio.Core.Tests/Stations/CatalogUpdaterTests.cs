@@ -218,6 +218,44 @@ public sealed class CatalogUpdaterTests
     }
 
     [Fact]
+    public async Task CheckingUntilTheCheckFails()
+    {
+        _http.Refuse(Url);
+        var changes = 0;
+        _updater.CheckingChanged += () => changes++;
+        Assert.True(_updater.IsChecking);
+
+        await _updater.UpdateAsync(CancellationToken.None);
+
+        Assert.False(_updater.IsChecking);
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
+    public async Task CheckNotDueEndsChecking()
+    {
+        StoreState("\"v1\"", _time.GetUtcNow() - TimeSpan.FromHours(3));
+
+        await _updater.UpdateAsync(CancellationToken.None);
+
+        Assert.False(_updater.IsChecking);
+    }
+
+    // The catalog is taken in next, which ends Browse's notice.
+    [Fact]
+    public async Task StillCheckingWhenACatalogIsStored()
+    {
+        _http.Bytes(Url, Gzip.Pack(Catalog), etag: "\"v2\"");
+        var changes = 0;
+        _updater.CheckingChanged += () => changes++;
+
+        await _updater.UpdateAsync(CancellationToken.None);
+
+        Assert.True(_updater.IsChecking);
+        Assert.Equal(0, changes);
+    }
+
+    [Fact]
     public async Task CheckWithoutAnAnswerDoesntDelayTheStations()
     {
         _http.Hang(Url);
