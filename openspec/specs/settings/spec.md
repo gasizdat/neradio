@@ -51,3 +51,14 @@ When a changed setting can't be saved, it SHALL go back to what it was, and the 
 #### Scenario: Disk full
 - **WHEN** the user turns the crossfade off while the device's storage is full
 - **THEN** the switch is on again, the crossfade still applies, and the app says that the change couldn't be saved
+
+### Requirement: Catalog credit
+Settings SHALL say that the station catalog comes from IPRD, the International Public Radio Directory, under the MIT license, and SHALL link to the catalog repository, `https://github.com/gasizdat/neradio-catalog`. The link SHALL open in the system's browser.
+
+#### Scenario: Credit shown
+- **WHEN** the user opens Settings
+- **THEN** it says that the stations come from IPRD under the MIT license, with a link to the catalog repository
+
+#### Scenario: Link opens the browser
+- **WHEN** the user taps the catalog repository's link
+- **THEN** the system's browser opens `https://github.com/gasizdat/neradio-catalog`, and the app stays where it was
