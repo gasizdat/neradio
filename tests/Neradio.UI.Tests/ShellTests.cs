@@ -58,6 +58,18 @@ public sealed class ShellTests : ScreenContext
         Assert.Equal("page", Screens(app)[1].GetAttribute("aria-current"));
     }
 
+    [Fact]
+    public void FirstCatalogsStationNameAsTheHeading()
+    {
+        var app = RenderApp();
+        app.WaitForElement(".row");
+        app.InvokeAsync(() => Library.TakeInCatalog([Station("Catalog FM", new Uri("https://catalog.example/live"))]));
+
+        NavigateTo(Routes.OfStation(2));
+
+        app.WaitForAssertion(() => Assert.Equal("Catalog FM", app.Find(".topbar h1").TextContent));
+    }
+
     // Without the wait for the library, the side bar would show no group until another screen opened.
     [Fact]
     public void GroupsInTheSideBar()
