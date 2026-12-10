@@ -14,7 +14,7 @@ the hand checks can see.
 
 ## 1. The catalog repository
 
-- [ ] 1.1 The owner creates the public repository `gasizdat/neradio-catalog`. Add:
+- [x] 1.1 The owner creates the public repository `gasizdat/neradio-catalog`. Add:
   - `LICENSE`: MIT, with neradio's copyright line and "Copyright (c) 2025 IPRD Contributors";
   - `README.md`: the source, the update URL, what's kept and dropped, and that stations are
     reported to IPRD.
@@ -36,7 +36,7 @@ the hand checks can see.
     fail with a non-zero exit;
   - the output reads in `Neradio.Core`'s `StationListReader` with every station kept, checked with
     a one-off test run against a full build.
-- [ ] 1.3 Add `.github/workflows/build.yml`. It runs weekly on Thursdays and by hand:
+- [x] 1.3 Add `.github/workflows/build.yml`. It runs weekly on Thursdays and by hand:
   - it reads IPRD at the commit `main` points to, and runs the build and its `--test`;
   - when `stations.json` differs from the latest release's, it commits `ids.json` and publishes a
     release tagged with the date, with `stations.json.gz` and IPRD's commit in its notes;
