@@ -1,0 +1,192 @@
+# Design
+
+## Context
+
+- **One list is read, once, at start.**
+  - `StationLibrary` reads the stored catalog, or the starter list while there's none.
+  - `UserLibrary.LoadAsync` adds its stations to `KnownStations`, marks them listed, and then reads
+    `library.json`. The stations that file names, and no list has, come last.
+- **Stations are only appended while the app runs.** A station's page is `stations/{index}`, the
+  index into `UserLibrary.GetStationsAsync()` (`Routes.OfStation`). So nothing may remove a station
+  from `KnownStations`, or reorder them, until the app exits.
+  - A first catalog is appended through `TakeInCatalog`, which raises `StationsAdded`. Shell and
+    Browse read the stations again on it.
+- **`KnownStations.Add` returns the station an entry matches**, by the station-lists rules. The match
+  keeps its own values and only takes a missing ID. That is already UC2's "a station that already
+  exists is skipped".
+- **What's shown.** Browse lists every known station. `UserLibrary.IsListed` tells whether a list
+  has the station, and the station page shows the "no longer in the catalog" note when none does.
+- **`CatalogUpdater`** makes the conditional download: the ETag, 24 h between checks, a 60 s timeout,
+  and the state in `catalog.state.json`. `App` starts it after the library is read, on the thread
+  pool.
+- **Pickers.** `IPicturePicker` (UI) is implemented per platform in `Neradio.App`. Android uses
+  MAUI's `MediaPicker`. Windows uses WinRT's `FileOpenPicker`, which the app tests drive through
+  window messages.
+- **Data folder.** `IUserDataFolder` offers `OpenRead`, `WriteAtomically`, `List`, `Rename` and
+  `Delete`. `UserLibrary` writes pictures before the file that names them, and sweeps the ones no
+  file names at start.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Lists the user adds that behave like the catalog: read at start, from a copy in the data folder,
+  and checked for updates by the same rules.
+- Adding and removing at once, without breaking the stations' page addresses.
+- No new dependency. The pickers and the save dialog are platform APIs.
+
+**Non-Goals:**
+- **Renaming a list, reordering lists, or refreshing one by hand.** The daily check covers updates.
+- **A filter in Browse by list.** Search and genres work across all lists.
+- **Other formats**, such as M3U or PLS files of several stations. Only the station-list format is
+  read, as Q10 decided.
+- **Exporting recordings**, which don't exist yet, or a whole-library backup (Q12).
+
+## Decisions
+
+### Stored lists: an index file and one copy per list
+
+- **`lists.json`** holds `{"version": 1, "lists": [...]}`. Each entry has:
+  - `id`, a UUID;
+  - `name`, as list-sources' "Station lists screen" defines it;
+  - `url`, for a list from a web address, with its `etag` and `checked` time.
+- **`lists/<id>`** is the copy, exactly as it was read: plain or gzipped.
+  - The reader tells the two apart by gzip's first two bytes, `1f 8b`, not by the file's name.
+  - The copy is written before the index that names it, as pictures are, so `lists.json` never
+    names a missing copy.
+  - A copy that no entry names, as after a crash between the two writes, is deleted at start.
+- **An index that can't be read** is set aside as `lists.<time>.json`, as `library.json` is, and the
+  app starts with no lists of the user's. A copy that can't be read is skipped for that start, and
+  kept.
+- **Why not inside `library.json`?** That file is rewritten at every star and rename. A list's
+  update would then rewrite the user's data, and a large list would slow every save.
+- **Why keep the bytes as read, rather than parsed?** It's what the catalog does, and a list comes
+  back exactly as its author wrote it.
+
+### One `ListSources` service in Core
+
+`ListSources` owns `lists.json`, the copies, adding from bytes or a URL, removing, and the daily
+check. `UserLibrary` gets the lists' stations from it:
+- **At start, `UserLibrary.LoadAsync`** reads the catalog's stations, then each list's copy in
+  index order, on the thread pool, as `StationLibrary` reads the catalog. Then it reads
+  `library.json`.
+- **For each list, `UserLibrary` keeps the known stations it gave.** A station is listed while the
+  catalog or any list has it.
+- **`AddListAsync(name, bytes, url)`** returns a result: added (with the counts of new and known
+  stations), not a list, too large, already there, or couldn't be saved. The UI turns it into a
+  message.
+- **The counts.** "New" are the stations `KnownStations.Add` appended. "Known" are the ones it
+  matched to a station that was already there.
+
+Alternative: a list could be a second `StationLibrary`. It reads a single file lazily, though, and
+has no place for adding, removing or the index.
+
+### Adding and removing while the app runs
+
+- **Adding a list** appends its new stations to `KnownStations` and marks all of its stations
+  listed. Indexes stay valid.
+- **Removing a list** never removes a station from `KnownStations`. It only unmarks the list's
+  stations that no other list has.
+- **What Browse shows.** A station shows while it's listed or is in the user's data: in a group, or
+  with the user's name or logo. So a removed list's ungrouped station drops out of Browse, while
+  its page, reached through Back, still opens until the app exits. At the next start it isn't
+  read at all.
+- **One event.** `StationsAdded` becomes `ListsChanged`, raised for the first catalog, for an added
+  list and for a removed one. Shell and Browse already read the stations again on it.
+- **Alternative: routes by station ID.** Stations without an ID have no stable key, and the index
+  rule already holds once removal only hides stations.
+
+### Updates share the catalog's conditional download
+
+- `CatalogUpdater`'s request becomes a small `ConditionalDownload`:
+  - `If-None-Match` from a stored ETag;
+  - a 60 s timeout;
+  - 200, 304 or "no answer".
+  - Both the catalog and `ListSources` use it.
+- The 24 h gate and the state differ: the catalog keeps `catalog.state.json`, and a list keeps its
+  entry in `lists.json`.
+- **The rule that the ETag is sent only while the copy is in use** (#100's review) carries over. A
+  list whose copy couldn't be read at this start is downloaded whole.
+- **`App` checks the lists after the catalog**, one at a time, on the same thread-pool task. A
+  list's update only replaces its copy, and the next start reads it.
+
+### Size and format checks
+
+- **Reading is capped at 32 MB**, before and after unpacking. The read counts the bytes, so a
+  gzip bomb stops at the cap; the `Content-Length` isn't trusted.
+- The catalog is 6.4 MB unpacked, so 32 MB leaves room for a list five times its size.
+- **A list is read twice:** once to accept or reject it, and again into `KnownStations`. Only the
+  first read decides, so nothing changes for a list that's rejected.
+
+### Web addresses
+
+- **Accepted:** absolute http and https URLs, compared by `StreamUrl.Normalize`'s rules for "already
+  there".
+- **Plain http** goes through the app's one `HttpClient`, which already allows it on Android.
+- **No credentials or headers.** A list that needs them is out of scope.
+
+### Export writes the shared format
+
+- **`StationListWriter`** in Core writes version 1 with `System.Text.Json`'s `Utf8JsonWriter`:
+  - `name` is `Station.Name`, the name the app shows;
+  - `logo` is the list's logo URL, never `UserLogo`;
+  - `id`, `streams`, `genres`, `country`, `language` and `bitrate` are written where the station
+    has them.
+  - A test reads every export back through `StationListReader`, which pins "An export reads back".
+- **The file's name** is the group's shown name plus `.json`, with the characters Windows doesn't
+  allow in a file's name replaced by `_`.
+
+### Platform pickers
+
+- **`IListFilePicker`** (UI), implemented per platform in `Neradio.App`:
+  - `PickAsync()`: MAUI's `FilePicker.Default.PickAsync` on both platforms, with no type filter,
+    since Android doesn't know `.json.gz`. It returns the file's name and bytes, or null when
+    cancelled. A file over the cap is rejected while it's read.
+  - `SaveAsync(suggestedName, bytes)`: on Windows, WinRT's `FileSavePicker`, initialized with the
+    window's handle as `FileOpenPicker` is. On Android, `Intent.ActionCreateDocument` with
+    `application/json`, through `ActivityResult`. Then it writes to the returned URI with
+    `ContentResolver.OpenOutputStream`. It returns whether a file was written.
+- Neither needs a storage permission on Android 13+. The A73 runs Android 16.
+- **Alternative:** CommunityToolkit.Maui's `FileSaver` (MIT). It would add a package for one call
+  per platform.
+- **A save that fails partway.** On Windows, the bytes are written to the picked file with
+  `FileIO.WriteBytesAsync`, which leaves the old content or the new. On Android, a failed write
+  deletes the document it created (`DocumentsContract.DeleteDocument`).
+
+### Screens
+
+- **Settings** gets a "Station lists" row, with the count, that opens `/settings/lists`.
+- **The Station lists page** follows the concept's `listsView`. Its rows are:
+  - the catalog, tagged "Built in", with its count; the starter list shows its own count until the
+    catalog comes;
+  - each of the user's lists: its name, then "From a file" or "From `host`", and its count, with
+    a remove button.
+- **"Add a list"** opens a sheet with "Choose a file" and a web address field with "Add". While a
+  download runs, the field and buttons are disabled and the sheet says it's downloading.
+- **The group page's "Export"** sits beside "Name and logo".
+- **The note's text** becomes "Not in any station list now. It stays in your groups."
+
+## Risks / Trade-offs
+
+- **[A list of 32 MB takes seconds to read at every start on the phone]**
+  - Lists are read after the catalog, on the thread pool, so Browse appears when they're read.
+  - The catalog's 6.4 MB took about 1 s on the A73, so the cap is the worst case. Real lists are
+    expected to be tiny.
+- **[Removal hides rather than forgets until the app exits]** The station's page, reached through
+  Back, still opens. The cost is one hidden entry per removed station until the next start.
+- **[A list from a web address can change at any time]** It takes effect only at the next start, as
+  the catalog's update does.
+- **[Android's file picker offers cloud files that aren't downloaded]** A read that fails is
+  reported as a file that can't be read. Nothing is added.
+- **[The app tests can't easily drive Android's DocumentsUI pickers]**
+  - The core and UI tests cover both paths with fakes.
+  - App tests cover adding a list from the test server's web address on both platforms, and
+    picking a file on Windows through window messages.
+  - Picking a file and saving an export on Android are hand checks, postponed to #97's hand-check
+    row.
+
+## Migration Plan
+
+- No existing data changes. A first start with this build finds no `lists.json`, and has no lists
+  of the user's.
+- Going back to an older build leaves `lists.json` and `lists/` unread. Its stations that the user
+  grouped stay known from `library.json`.
