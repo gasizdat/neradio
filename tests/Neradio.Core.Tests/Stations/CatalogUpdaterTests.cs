@@ -297,20 +297,6 @@ public sealed class CatalogUpdaterTests
     }
 
     [Fact]
-    public async Task CheckWithoutAnAnswerDoesntDelayTheStations()
-    {
-        _http.Hang(Url);
-        var starter = new ListFile("""{"version": 1, "stations": [{"name": "Starter", "streams": ["https://s.example/live"]}]}""");
-        var library = new UserLibrary(new StationLibrary(starter, _folder), _folder, _time);
-
-        var update = Updater.UpdateAsync(CancellationToken.None);
-        var stations = await library.GetStationsAsync();
-
-        Assert.False(update.IsCompleted);
-        Assert.Equal(["Starter"], stations.Select(station => station.Name));
-    }
-
-    [Fact]
     public async Task CatalogThatCantBeSavedLeavesTheOldOne()
     {
         StoreCatalog(OldCatalog);

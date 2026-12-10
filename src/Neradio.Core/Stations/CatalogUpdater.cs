@@ -140,6 +140,7 @@ public sealed class CatalogUpdater(HttpClient http, IUserDataFolder folder, Time
             writer.WriteString("checked", checkedAt);
             writer.WriteEndObject();
         }
-        folder.WriteAtomically(StateFileName, buffer.ToArray());
+        var content = buffer.ToArray();
+        folder.WriteAtomically(StateFileName, content);
     }
 }
