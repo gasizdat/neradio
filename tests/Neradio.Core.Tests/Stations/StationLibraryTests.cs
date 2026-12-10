@@ -111,6 +111,22 @@ public sealed class StationLibraryTests
         Assert.True(library.IsStarterList);
     }
 
+    // As one written before the reader skipped such names: the byte 0xFF, which UTF-8 never has.
+    [Fact]
+    public async Task StoredCatalogWithANameThatIsntUtf8()
+    {
+        var text = Encoding.UTF8.GetBytes(Catalog.Replace("Catalog two", "Catalog ?"));
+        text[Array.IndexOf(text, (byte)'?')] = 0xFF;
+        var folder = new MemoryFolder();
+        folder.Files["catalog.json.gz"] = Gzip.Pack(text);
+        var library = new StationLibrary(new ListFile(StarterList), folder);
+
+        var stations = await library.GetStationsAsync();
+
+        Assert.Equal(["Catalog one"], stations.Select(station => station.Name));
+        Assert.False(library.IsStarterList);
+    }
+
     // The catalog is read without an await, which a caller on the UI's thread mustn't wait out.
     [Fact]
     public async Task ReadingTheCatalogDoesntHoldUpTheCaller()
