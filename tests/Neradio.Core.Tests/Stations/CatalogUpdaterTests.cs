@@ -188,6 +188,25 @@ public sealed class CatalogUpdaterTests
         Assert.Equal(["\"v1\""], _http.Requests[1].Message.Headers.GetValues("If-None-Match"));
     }
 
+    // A name with the byte 0xFF, which UTF-8 never has: the reader throws for it as it reads the name.
+    [Fact]
+    public async Task DownloadThatIsntUtf8()
+    {
+        StoreCatalog(OldCatalog);
+        StoreState("\"v1\"", _time.GetUtcNow() - TimeSpan.FromHours(25));
+        var text = Encoding.UTF8.GetBytes("""{"version": 1, "stations": [{"name": "Bad ?name", "streams": ["https://x.example/live"]}]}""");
+        text[Array.IndexOf(text, (byte)'?')] = 0xFF;
+        _http.Bytes(Url, Gzip.Pack(text), "application/octet-stream", "\"v2\"");
+
+        var stored = await Updater.UpdateAsync(CancellationToken.None);
+        _time.Advance(TimeSpan.FromHours(2));
+        await NextStart().UpdateAsync(CancellationToken.None);
+
+        Assert.Null(stored);
+        Assert.Equal(Gzip.Pack(OldCatalog), _folder.Files["catalog.json.gz"]);
+        Assert.Single(_http.Requests);
+    }
+
     [Fact]
     public async Task InterruptedDownload()
     {

@@ -97,8 +97,9 @@ public sealed class CatalogUpdater(HttpClient http, IUserDataFolder folder, Time
         {
             return StationListReader.TryRead(json, out stations);
         }
-        // What GZipStream throws for a body that isn't gzip.
-        catch (InvalidDataException)
+        // InvalidDataException: what GZipStream throws for a body that isn't gzip. InvalidOperationException:
+        // what the reader throws for a string that isn't UTF-8.
+        catch (Exception e) when (e is InvalidDataException or InvalidOperationException)
         {
             stations = [];
             return false;
