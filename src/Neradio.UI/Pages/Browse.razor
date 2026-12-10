@@ -55,8 +55,8 @@
 </div>
 
 @code {
-    // A row's height in the CSS, .browse .row: only the rows on screen are drawn, and the list's
-    // height is reckoned from it.
+    // A row's least height in the CSS, .browse .row. Only the rows on screen are drawn, and the list's
+    // height is reckoned from it until Virtualize has measured the drawn rows.
     private const float RowHeight = 65;
     private const int GenreChips = 30;
 

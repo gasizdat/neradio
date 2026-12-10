@@ -84,6 +84,55 @@ public sealed class LayoutTests
         await app.ScreenshotAsync("browse-rows-phone");
     }
 
+    // The phone's WebView scales text with the system's font size, and a row of a fixed height would let
+    // its text spill into the next.
+    [Fact]
+    public async Task BrowseRowsGrowWithALargerSystemFont()
+    {
+        AppTarget.SkipUnlessAsked(Platform.Phone);
+        var scale = (await Adb.ShellAsync("settings get system font_scale")).Trim();
+        await Adb.ShellAsync("settings put system font_scale 2.0");
+        try
+        {
+            await using var app = await AppSession.StartAsync(Platform.Phone);
+
+            var overlaps = await app.Page.EvaluateAsync<string[]>("""
+                [...document.querySelectorAll('.list .row')].flatMap((row, i, rows) => {
+                    const r = row.getBoundingClientRect();
+                    const main = row.querySelector('.row-main').getBoundingClientRect();
+                    const name = row.querySelector('.row-title span').textContent.trim();
+                    const problems = [];
+                    if (main.top < r.top - 0.5 || main.bottom > r.bottom + 0.5) problems.push(name + ': text outside the row');
+                    if (i > 0 && r.top < rows[i - 1].getBoundingClientRect().bottom - 0.5) problems.push(name + ': row over the one before');
+                    return problems;
+                })
+                """);
+
+            Assert.Empty(overlaps);
+            Assert.True(await app.Page.EvaluateAsync<double>("parseFloat(getComputedStyle(document.querySelector('.row-title')).fontSize)") > 15);
+            await app.ScreenshotAsync("browse-rows-larger-font");
+        }
+        finally
+        {
+            await Adb.ShellAsync($"settings put system font_scale {(scale == "null" ? "1.0" : scale)}");
+        }
+    }
+
+    // Browse's list ends with Virtualize's spacer, after its last row.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task BrowsesLastRowHasNoDivider(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+
+        await app.ShowRowAsync(TestStations.HugeLogo);
+
+        // A device pixel on the phone: 0.71 px there.
+        var borders = await app.Page.EvaluateAsync<double[]>("[...document.querySelectorAll('.list .row')].slice(-2).map(row => parseFloat(getComputedStyle(row).borderBottomWidth))");
+        Assert.True(borders[0] > 0);
+        Assert.Equal(0, borders[1]);
+    }
+
     // Through the app: the test logos are on http://localhost, which a WebView counts as secure and
     // could load itself, but an http logo from anywhere else it doesn't load on the app's https page.
     [Theory]

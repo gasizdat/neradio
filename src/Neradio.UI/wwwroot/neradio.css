@@ -375,7 +375,8 @@ p { margin: 0; }
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
 }
-.row:last-child { border-bottom: 0; }
+/* Virtualize puts a spacer after Browse's last row. */
+.row:last-child, .row:has(+ :not(.row)) { border-bottom: 0; }
 /* Everything but the buttons opens the station's page. */
 .row-link { display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; }
 .row-main { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
@@ -436,8 +437,9 @@ p { margin: 0; }
   font-weight: 600;
 }
 .segment[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); }
-/* Every row the same height, as Browse draws only the rows on screen: RowHeight in Browse.razor. */
-.browse .row { height: 65px; }
+/* RowHeight in Browse.razor at the usual font size. A larger system font makes rows taller, which
+   Virtualize measures, as it draws only the rows on screen. */
+.browse .row { min-height: 65px; }
 
 .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
 .facts dt { color: var(--muted); font-size: var(--step--1); }
