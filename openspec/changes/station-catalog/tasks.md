@@ -89,7 +89,7 @@ the hand checks can see.
   including those a first catalog added, and false for those known only from the user's data.
   Verify with a test for each case, including a station known only from the user's data that comes
   before a first catalog's stations in `GetStationsAsync`'s order.
-- [ ] 4.3 Register `CatalogUpdater` in `AddNeradioCore`. Start it from `App` once the library has
+- [x] 4.3 Register `CatalogUpdater` in `AddNeradioCore`. Start it from `App` once the library has
   loaded, without waiting for it, with its own cancellation. Hand a first catalog to `UserLibrary`
   through `MainThread.InvokeOnMainThreadAsync`. Verify with:
   - a test that a check whose response never comes doesn't delay `UserLibrary.GetStationsAsync`;
@@ -140,7 +140,7 @@ the hand checks can see.
 
 ## 7. The apps
 
-- [ ] 7.1 App tests on Windows and the A73 (`NERADIO_APP_TESTS=windows,phone`), with a fresh data
+- [x] 7.1 App tests on Windows and the A73 (`NERADIO_APP_TESTS=windows,phone`), with a fresh data
   folder, verify that:
   - Browse first lists the starter list with the "getting" notice, then the catalog's stations
     without the notice, without a restart;
