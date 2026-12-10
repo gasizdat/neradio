@@ -51,11 +51,11 @@ public sealed class CatalogUpdater(HttpClient http, IUserDataFolder folder, Time
         if (age >= TimeSpan.Zero && age < CheckEvery)
             return null;
 
-        using var timeout = new CancellationTokenSource(Timeout, time);
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, timeout.Token);
         // Without a stored catalog the list accepts, as when the file was deleted, a 304 would keep the
         // starter list until the next release.
         await list.GetStationsAsync().ConfigureAwait(false);
+        using var timeout = new CancellationTokenSource(Timeout, time);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, timeout.Token);
         using var request = new HttpRequestMessage(HttpMethod.Get, CatalogUrl);
         if (etag is not null && !list.IsStarterList)
             request.Headers.TryAddWithoutValidation("If-None-Match", etag);

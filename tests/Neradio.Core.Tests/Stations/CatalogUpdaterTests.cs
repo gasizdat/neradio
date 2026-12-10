@@ -296,6 +296,20 @@ public sealed class CatalogUpdaterTests
     }
 
     [Fact]
+    public async Task CheckWithoutAnAnswerDoesntHoldUpItsList()
+    {
+        _http.Hang(Url);
+        var list = new StationLibrary(new ListFile(StarterList), _folder);
+        var updater = new CatalogUpdater(new HttpClient(_http), _folder, _time, list);
+
+        var update = updater.UpdateAsync(CancellationToken.None);
+        var stations = await list.GetStationsAsync();
+
+        Assert.False(update.IsCompleted);
+        Assert.Equal(["Starter"], stations.Select(station => station.Name));
+    }
+
+    [Fact]
     public async Task CatalogThatCantBeSavedLeavesTheOldOne()
     {
         StoreCatalog(OldCatalog);
