@@ -96,7 +96,7 @@ the hand checks can see.
   - 7.1's first-run app test, which fails if the take-in throws off the main thread.
 - [x] 4.4 Build both apps: `dotnet build Neradio.slnx`. Run `Neradio.Core.Tests`, then the full
   `dotnet test --solution Neradio.Tests.slnf`, and verify that everything passes.
-- [ ] 4.5 Measure, on the A73's release build, the time from the app's start to Browse's first rows,
+- [x] 4.5 Measure, on the A73's release build, the time from the app's start to Browse's first rows,
   with the stored catalog and with the starter list. Log `StationLibrary`'s read and
   `KnownStations`' indexing separately. Verify by recording both times in the PR. If the catalog
   adds more than 0.5 s, raise it in the PR before going on (design.md's risks).
