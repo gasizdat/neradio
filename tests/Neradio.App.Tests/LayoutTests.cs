@@ -126,6 +126,8 @@ public sealed class LayoutTests
         await using var app = await AppSession.StartAsync(platform);
 
         await app.ShowRowAsync(TestStations.HugeLogo);
+        var rows = await app.RowsAsync();
+        Assert.Equal(TestStations.HugeLogo, rows[^1]);
 
         // A device pixel on the phone: 0.71 px there.
         var borders = await app.Page.EvaluateAsync<double[]>("[...document.querySelectorAll('.list .row')].slice(-2).map(row => parseFloat(getComputedStyle(row).borderBottomWidth))");

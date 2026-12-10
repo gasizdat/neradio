@@ -17,6 +17,8 @@ public abstract class ScreenContext : BunitContext
 {
     private const int MetaInt = 4;
 
+    private static readonly Uri CatalogStream = new("https://catalog.example/live");
+
     protected ScreenContext()
     {
         Http = new FakeHttp(Time);
@@ -30,7 +32,11 @@ public abstract class ScreenContext : BunitContext
         Services.AddSingleton<StationLibrary>();
         Services.AddSingleton<IUserDataFolder>(Folder);
         Services.AddSingleton<UserLibrary>();
-        Services.AddSingleton(services => new CatalogUpdater(client, Folder, Time, services.GetRequiredService<StationLibrary>()));
+        Services.AddSingleton(services =>
+        {
+            var list = services.GetRequiredService<StationLibrary>();
+            return new CatalogUpdater(client, Folder, Time, list);
+        });
         Services.AddNeradioUI();
         Services.AddSingleton<IPicturePicker>(Picker);
         JSInterop.SetupVoid("history.back");
@@ -45,6 +51,8 @@ public abstract class ScreenContext : BunitContext
     protected Player Player { get; }
     protected Settings Settings { get; }
     protected UserLibrary Library => Services.GetRequiredService<UserLibrary>();
+    // A first catalog, with a station no test's station list has.
+    protected static Station[] OneStationCatalog => [Station("Catalog FM", CatalogStream)];
     private protected FakeEngine Engine { get; } = new();
     private protected FakeHttp Http { get; }
     private protected MemoryFolder Folder { get; } = new();

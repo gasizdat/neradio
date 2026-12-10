@@ -59,11 +59,11 @@ public sealed class ShellTests : ScreenContext
     }
 
     [Fact]
-    public void FirstCatalogsStationNameAsTheHeading()
+    public async Task FirstCatalogsStationNameAsTheHeading()
     {
         var app = RenderApp();
         app.WaitForElement(".row");
-        app.InvokeAsync(() => Library.TakeInCatalog([Station("Catalog FM", new Uri("https://catalog.example/live"))]));
+        await app.InvokeAsync(() => Library.TakeInCatalog(OneStationCatalog));
 
         NavigateTo(Routes.OfStation(2));
 

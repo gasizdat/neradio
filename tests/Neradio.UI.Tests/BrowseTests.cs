@@ -92,11 +92,11 @@ public sealed class BrowseTests : ScreenContext
     }
 
     [Fact]
-    public void FirstCatalogsStationsListedOnceTakenIn()
+    public async Task FirstCatalogsStationsListedOnceTakenIn()
     {
         var browse = RenderBrowse();
 
-        browse.InvokeAsync(() => Library.TakeInCatalog([Station("Catalog FM", new Uri("https://catalog.example/live"))]));
+        await browse.InvokeAsync(() => Library.TakeInCatalog(OneStationCatalog));
 
         browse.WaitForAssertion(() => Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station", "Catalog FM"], Names(browse)));
         Assert.Equal(Routes.OfStation(3), browse.FindAll(".row-link")[3].GetAttribute("href"));
@@ -384,32 +384,39 @@ public sealed class BrowseTests : ScreenContext
     }
 
     [Fact]
-    public void ChosenGenreKeptUnderAFirstCatalogsSpelling()
+    public async Task ChosenGenreKeptUnderAFirstCatalogsSpelling()
     {
         var browse = RenderBrowse();
         Chip(browse, "jazz").Click();
-
-        browse.InvokeAsync(() => Library.TakeInCatalog(
+        var one = new Uri("https://j1.example/live");
+        var two = new Uri("https://j2.example/live");
+        Station[] catalog =
         [
-            new Station { Name = "Jazz One", PrimaryStream = new Uri("https://j1.example/live"), Genres = ["Jazz"] },
-            new Station { Name = "Jazz Two", PrimaryStream = new Uri("https://j2.example/live"), Genres = ["Jazz"] },
-        ]));
+            new Station { Name = "Jazz One", PrimaryStream = one, Genres = ["Jazz"] },
+            new Station { Name = "Jazz Two", PrimaryStream = two, Genres = ["Jazz"] },
+        ];
+
+        await browse.InvokeAsync(() => Library.TakeInCatalog(catalog));
 
         browse.WaitForAssertion(() => Assert.Equal("true", Chip(browse, "Jazz").GetAttribute("aria-pressed")));
         Assert.Equal(["Jazz Lounge", "Jazz One", "Jazz Two"], Names(browse));
     }
 
     [Fact]
-    public void ChosenGenreThatAFirstCatalogPushesOutOfTheChips()
+    public async Task ChosenGenreThatAFirstCatalogPushesOutOfTheChips()
     {
         var browse = RenderBrowse();
         Chip(browse, "news").Click();
         var catalog = Enumerable
             .Range(0, 60)
-            .Select(number => new Station { Name = $"Catalog {number}", PrimaryStream = new Uri($"https://c{number}.example/live"), Genres = [$"genre {number % 30:00}"] })
+            .Select(number =>
+            {
+                var stream = new Uri($"https://c{number}.example/live");
+                return new Station { Name = $"Catalog {number}", PrimaryStream = stream, Genres = [$"genre {number % 30:00}"] };
+            })
             .ToArray();
 
-        browse.InvokeAsync(() => Library.TakeInCatalog(catalog));
+        await browse.InvokeAsync(() => Library.TakeInCatalog(catalog));
 
         browse.WaitForAssertion(() => Assert.Equal("true", Chip(browse, "All").GetAttribute("aria-pressed")));
         Assert.DoesNotContain(browse.FindAll(".chip"), chip => chip.TextContent == "news");
@@ -701,11 +708,11 @@ public sealed class BrowseTests : ScreenContext
     }
 
     [Fact]
-    public void NoticeGoesOnceTheCatalogIsTakenIn()
+    public async Task NoticeGoesOnceTheCatalogIsTakenIn()
     {
         var browse = RenderBrowse();
 
-        browse.InvokeAsync(() => Library.TakeInCatalog([Station("Catalog FM", new Uri("https://catalog.example/live"))]));
+        await browse.InvokeAsync(() => Library.TakeInCatalog(OneStationCatalog));
 
         browse.WaitForAssertion(() => Assert.Empty(browse.FindAll(".catalog-notice")));
     }
