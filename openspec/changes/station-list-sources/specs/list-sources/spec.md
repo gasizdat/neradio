@@ -86,11 +86,30 @@ The app SHALL check each list from a web address at startup, at most once a day,
 - **THEN** the app keeps the copy it has, and lists its stations
 
 ### Requirement: Order of the lists' stations
-The catalog's stations, or the starter list's, SHALL come first. Then each added list's new stations SHALL follow, list by list in the order the lists were added, each list's in its own order. A list added while the app runs SHALL take effect at once, and its stations SHALL come after all the others.
+The built-in list's stations SHALL come first: the catalog's, or the starter list's and then a first catalog's. Then each added list's new stations SHALL follow, list by list in the order the lists were added, each list's in its own order. A list added while the app runs SHALL take effect at once, in that order.
 
 #### Scenario: Two lists
 - **WHEN** the user added `kitchen.json`, then `club.json`
 - **THEN** Browse lists the catalog's stations, then `kitchen.json`'s new ones, then `club.json`'s
+
+#### Scenario: List added before the first catalog
+- **WHEN** the user adds `kitchen.json` while the starter list is listed, and then the first catalog arrives
+- **THEN** Browse lists the starter list's stations, then the catalog's new ones, then `kitchen.json`'s
+
+#### Scenario: List added while a removed list's station is shown
+- **WHEN** the user removed a list whose station A is in Favorites, and then adds `club.json`
+- **THEN** Browse lists `club.json`'s new stations before A
+
+### Requirement: Lists that add nothing
+A file whose content is the same as one of the user's lists SHALL add nothing, and the app SHALL say that the list is already there. A list the reader accepts but that has no usable station SHALL add nothing, and the app SHALL say that it holds no stations.
+
+#### Scenario: Same file twice
+- **WHEN** the user picks `kitchen.json` again, unchanged since they added it
+- **THEN** no list is added, and the app says that the list is already there
+
+#### Scenario: List without stations
+- **WHEN** the user picks `{"version": 1, "stations": []}`
+- **THEN** no list is added, and the app says that the list holds no stations
 
 ### Requirement: Removing a list
 Each of the user's lists SHALL have a button that removes it. Its stations SHALL leave Browse at once, except those another list also has, and those the user's data refers to: in a group, or with the user's name or logo (user-library). Those SHALL stay, and still play. The app SHALL say that the list was removed, and that its stations in the user's groups stay. The catalog SHALL NOT be removable.

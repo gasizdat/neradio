@@ -49,7 +49,8 @@
   - `id`, a UUID;
   - `name`, as list-sources' "Station lists screen" defines it;
   - `url`, for a list from a web address, with its `etag` and `checked` time.
-- **`lists/<id>`** is the copy, exactly as it was read: plain or gzipped.
+  - `file`, the name of its copy. A new version gets a new copy (see "Who writes `lists.json`").
+- **`lists/<file>`** is the copy, exactly as it was read: plain or gzipped.
   - The reader tells the two apart by gzip's first two bytes, `1f 8b`, not by the file's name.
   - The copy is written before the index that names it, as pictures are, so `lists.json` never
     names a missing copy.
@@ -71,9 +72,13 @@ check. `UserLibrary` gets the lists' stations from it:
   `library.json`.
 - **For each list, `UserLibrary` keeps the known stations it gave.** A station is listed while the
   catalog or any list has it.
-- **`AddListAsync(name, bytes, url)`** returns a result: added (with the counts of new and known
-  stations), not a list, too large, already there, or couldn't be saved. The UI turns it into a
-  message.
+- **`AddListAsync(name, bytes, url)`** returns one result, which the UI turns into a message:
+  - added, with the counts of new and known stations;
+  - not a list;
+  - no stations;
+  - too large;
+  - already there, for the same URL, or for bytes equal to a list's copy;
+  - couldn't be saved.
 - **The counts.** "New" are the stations `KnownStations.Add` appended. "Known" are the ones it
   matched to a station that was already there.
 
@@ -90,6 +95,17 @@ has no place for adding, removing or the index.
   with the user's name or logo. So a removed list's ungrouped station drops out of Browse, while
   its page, reached through Back, still opens until the app exits. At the next start it isn't
   read at all.
+- **Browse's order isn't the index order.** At run time, a first catalog, an added list and a
+  removed list each append or hide stations. The order list-sources asks for has to come from the
+  sources instead:
+  - the built-in list's stations come first, in index order: the starter list's or the stored
+    catalog's, then a first catalog's;
+  - then each added list's new stations, list by list in `lists.json`'s order;
+  - then the shown stations that no list has, in index order.
+
+  `UserLibrary.GetShownAsync()` returns that order. Browse already maps each row to its route
+  through `_indexes[station]`, which stays the index into `GetStationsAsync()`. So routes don't
+  change, and only the order rows are drawn in does.
 - **One event.** `StationsAdded` becomes `ListsChanged`, raised for the first catalog, for an added
   list and for a removed one. Shell and Browse already read the stations again on it.
 - **Alternative: routes by station ID.** Stations without an ID have no stable key, and the index
@@ -108,6 +124,23 @@ has no place for adding, removing or the index.
   list whose copy couldn't be read at this start is downloaded whole.
 - **`App` checks the lists after the catalog**, one at a time, on the same thread-pool task. A
   list's update only replaces its copy, and the next start reads it.
+
+### Who writes `lists.json`
+
+- **Only the UI's thread changes the index**, as only it changes `library.json`. That covers
+  adding, removing, and a check's result.
+- **The check works on a snapshot** of the entries to check, taken when the check starts, and
+  downloads off the UI's thread.
+- **A downloaded version goes to a new copy, `lists/<new id>`**, written off the UI's thread.
+  Each entry names its copy in a `file` field. On the UI's thread, the check's result is then
+  applied:
+  - if the entry is still there, it gets the new `file`, ETag and check time, and its old copy
+    is deleted;
+  - if the user removed it meanwhile, the new copy is deleted. A crash in between leaves a copy
+    that no entry names, which the next start sweeps.
+- So a check that ends after the user removed its list can't bring the list back. A check that
+  ends after the user added a list can't drop the new one, because the result changes only its own
+  entry, in the index as it is then.
 
 ### Size and format checks
 
@@ -177,12 +210,12 @@ has no place for adding, removing or the index.
   the catalog's update does.
 - **[Android's file picker offers cloud files that aren't downloaded]** A read that fails is
   reported as a file that can't be read. Nothing is added.
-- **[The app tests can't easily drive Android's DocumentsUI pickers]**
-  - The core and UI tests cover both paths with fakes.
-  - App tests cover adding a list from the test server's web address on both platforms, and
-    picking a file on Windows through window messages.
-  - Picking a file and saving an export on Android are hand checks, postponed to #97's hand-check
-    row.
+- **[Driving Android's file picker and save dialog from the app tests]**
+  - The harness already drives the system's photo picker through `uiautomator` (`PhoneApp`).
+    DocumentsUI's picker and save screen are driven the same way: a test file is pushed to
+    Downloads, and its name is tapped, or the save button. The A73 is in Russian, so the
+    buttons are found by their place, as the photo picker's "Done" is.
+  - A file from a cloud drive, such as Google Drive, is a hand check, listed in the PR.
 
 ## Migration Plan
 
