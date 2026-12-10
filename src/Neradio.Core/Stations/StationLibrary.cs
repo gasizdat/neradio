@@ -26,7 +26,11 @@ public sealed class StationLibrary
 
     private async Task<Station[]> ReadAsync()
     {
-        if (TryReadCatalog(out var catalog))
+        // On the thread pool: the catalog is read without an await, and the first caller may be the UI's
+        // thread, which would wait it out on the Lazy's lock.
+        var hasCatalog = _folder.List("").Contains(CatalogFileName);
+        var catalog = hasCatalog ? await Task.Run(ReadCatalog).ConfigureAwait(false) : null;
+        if (catalog is not null)
             return catalog;
         IsStarterList = true;
         await using var json = await _file.OpenAsync().ConfigureAwait(false);
@@ -34,21 +38,21 @@ public sealed class StationLibrary
         return stations;
     }
 
-    private bool TryReadCatalog(out Station[] stations)
+    // Null when there's none the reader accepts.
+    private Station[]? ReadCatalog()
     {
-        stations = [];
         using var stored = _folder.OpenRead(CatalogFileName);
         if (stored is null)
-            return false;
+            return null;
         using var json = new GZipStream(stored, CompressionMode.Decompress);
         try
         {
-            return StationListReader.TryRead(json, out stations);
+            return StationListReader.TryRead(json, out var stations) ? stations : null;
         }
         // What GZipStream throws for a file that isn't gzip.
         catch (InvalidDataException)
         {
-            return false;
+            return null;
         }
     }
 }

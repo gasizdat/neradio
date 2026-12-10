@@ -5,6 +5,15 @@ namespace Neradio.Core.Tests.Stations;
 
 public sealed class StationLibraryTests
 {
+    private const string StarterList = """{"version": 1, "stations": [{"name": "Starter", "streams": ["https://s.example/live"]}]}""";
+
+    private const string Catalog = """
+        {"version": 1, "stations": [
+            {"name": "Catalog one", "streams": ["https://c1.example/live"]},
+            {"name": "Catalog two", "streams": ["https://c2.example/live"]}
+        ]}
+        """;
+
     [Fact]
     public async Task StationsComeInListOrder()
     {
@@ -102,12 +111,30 @@ public sealed class StationLibraryTests
         Assert.True(library.IsStarterList);
     }
 
-    private const string StarterList = """{"version": 1, "stations": [{"name": "Starter", "streams": ["https://s.example/live"]}]}""";
+    // The catalog is read without an await, which a caller on the UI's thread mustn't wait out.
+    [Fact]
+    public async Task ReadingTheCatalogDoesntHoldUpTheCaller()
+    {
+        using var gate = new ManualResetEventSlim();
+        var folder = new MemoryFolder { HoldOpens = gate };
+        folder.Files["catalog.json.gz"] = Gzip.Pack(Catalog);
+        var library = new StationLibrary(new ListFile(StarterList), folder);
+        try
+        {
+            var call = Task.Factory.StartNew(library.GetStationsAsync, TaskCreationOptions.LongRunning);
+            var timeout = Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            var first = await Task.WhenAny(call, timeout);
 
-    private const string Catalog = """
-        {"version": 1, "stations": [
-            {"name": "Catalog one", "streams": ["https://c1.example/live"]},
-            {"name": "Catalog two", "streams": ["https://c2.example/live"]}
-        ]}
-        """;
+            Assert.Same(call, first);
+            var reading = await call;
+            Assert.False(reading.IsCompleted);
+            gate.Set();
+            var stations = await reading;
+            Assert.Equal(["Catalog one", "Catalog two"], stations.Select(station => station.Name));
+        }
+        finally
+        {
+            gate.Set();
+        }
+    }
 }
