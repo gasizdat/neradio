@@ -24,6 +24,8 @@ public sealed class BrowseTests : ScreenContext
             """;
     }
 
+    private CatalogUpdater Updater => Services.GetRequiredService<CatalogUpdater>();
+
     // Station list
 
     [Fact]
@@ -236,6 +238,19 @@ public sealed class BrowseTests : ScreenContext
     }
 
     [Fact]
+    public void RenamedWhileSearching()
+    {
+        var browse = RenderBrowse();
+        Search(browse, "glitch");
+        Assert.Empty(Names(browse));
+
+        var bremen = Known("Radio Bremen");
+        Library.Edit(bremen, "Glitch", null, null);
+
+        browse.WaitForAssertion(() => Assert.Equal(["Glitch"], Names(browse)));
+    }
+
+    [Fact]
     public void PlayButtonNamesTheUsersName()
     {
         var bremen = Known("Radio Bremen");
@@ -366,6 +381,39 @@ public sealed class BrowseTests : ScreenContext
         var chips = browse.FindAll(".chip").Select(chip => chip.TextContent);
         Assert.Equal(["All", "jazz", "lounge", "news"], chips);
         Assert.Equal("true", Chip(browse, "All").GetAttribute("aria-pressed"));
+    }
+
+    [Fact]
+    public void ChosenGenreKeptUnderAFirstCatalogsSpelling()
+    {
+        var browse = RenderBrowse();
+        Chip(browse, "jazz").Click();
+
+        browse.InvokeAsync(() => Library.TakeInCatalog(
+        [
+            new Station { Name = "Jazz One", PrimaryStream = new Uri("https://j1.example/live"), Genres = ["Jazz"] },
+            new Station { Name = "Jazz Two", PrimaryStream = new Uri("https://j2.example/live"), Genres = ["Jazz"] },
+        ]));
+
+        browse.WaitForAssertion(() => Assert.Equal("true", Chip(browse, "Jazz").GetAttribute("aria-pressed")));
+        Assert.Equal(["Jazz Lounge", "Jazz One", "Jazz Two"], Names(browse));
+    }
+
+    [Fact]
+    public void ChosenGenreThatAFirstCatalogPushesOutOfTheChips()
+    {
+        var browse = RenderBrowse();
+        Chip(browse, "news").Click();
+        var catalog = Enumerable
+            .Range(0, 60)
+            .Select(number => new Station { Name = $"Catalog {number}", PrimaryStream = new Uri($"https://c{number}.example/live"), Genres = [$"genre {number % 30:00}"] })
+            .ToArray();
+
+        browse.InvokeAsync(() => Library.TakeInCatalog(catalog));
+
+        browse.WaitForAssertion(() => Assert.Equal("true", Chip(browse, "All").GetAttribute("aria-pressed")));
+        Assert.DoesNotContain(browse.FindAll(".chip"), chip => chip.TextContent == "news");
+        Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station", "Catalog 0"], Names(browse)[..4]);
     }
 
     [Fact]
@@ -714,8 +762,6 @@ public sealed class BrowseTests : ScreenContext
 
     private static void Search(IRenderedComponent<Browse> browse, string text) =>
         browse.Find("input[type='search']").Input(text);
-
-    private CatalogUpdater Updater => Services.GetRequiredService<CatalogUpdater>();
 
     private static AngleSharp.Dom.IElement Scope(IRenderedComponent<Browse> browse, string name) =>
         browse.FindAll(".segment").Single(segment => segment.TextContent == name);

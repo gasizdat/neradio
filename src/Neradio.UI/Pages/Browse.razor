@@ -110,6 +110,9 @@
             .Select(MostCommonSpelling)
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToArray();
+        // A genre chosen before a first catalog keeps its chip under the catalog's spelling, or goes with it.
+        if (Filter.Genre is { } genre)
+            Filter.Genre = _genres.FirstOrDefault(chip => string.Equals(chip, genre, StringComparison.OrdinalIgnoreCase));
         _matchedFor = null;
     }
 
@@ -130,8 +133,13 @@
         return _matching;
     }
 
-    // A renamed station may match the search differently.
-    private void ForgetMatching() => _matchedFor = null;
+    // A renamed station may match the search differently. Drawn again here, as the page's own refresh on
+    // the change may come first.
+    private void ForgetMatching() => _ = InvokeAsync(() =>
+    {
+        _matchedFor = null;
+        StateHasChanged();
+    });
 
     private void ReadAgain() => _ = InvokeAsync(async () =>
     {
