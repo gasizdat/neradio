@@ -13,6 +13,8 @@ public sealed class CatalogTests
     {
         await using var app = await AppSession.StartAsync(platform, checksCatalog: true);
         Assert.Equal(TestStations.First, (await app.RowsAsync())[0]);
+        // The download may already be done, so the "getting" text is pinned in Browse's own tests.
+        Assert.False(await app.IsShownAsync(".catalog-notice", "neradio gets the full catalog at a later start."));
 
         var catalog = await DownloadedCatalogAsync(app);
         await app.WaitGoneAsync(".catalog-notice");
