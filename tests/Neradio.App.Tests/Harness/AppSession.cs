@@ -117,7 +117,7 @@ internal abstract class AppSession : IAsyncDisposable
     public async Task ClickInRowAsync(string station, string selector)
     {
         await ShowRowAsync(station);
-        var find =$"[...document.querySelectorAll('.row')].find(row => row.getClientRects().length > 0 && row.querySelector('.row-title span').textContent.trim() === {Js(station)})?.querySelector({Js(selector)})";
+        var find = $"[...document.querySelectorAll('.row')].find(row => row.getClientRects().length > 0 && row.querySelector('.row-title span').textContent.trim() === {Js(station)})?.querySelector({Js(selector)})";
         await Page.WaitAsync(find, what: $"{selector} in {station}'s row");
         await Page.EvaluateAsync($"{find}.click()");
     }
