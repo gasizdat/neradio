@@ -4,10 +4,10 @@ using System.Text.Json;
 
 namespace Neradio.Core.Stations;
 
-// Checks for a newer catalog at most once a day, asking with the ETag of the one it holds. A catalog
+// Checks for a newer catalog at most once a day, asking with the ETag of the one it lists. A catalog
 // the reader accepts replaces the stored one; one it rejects is dropped, and not asked for again until
 // the next day. A check without a full answer changes nothing, so the next start tries again.
-public sealed class CatalogUpdater(HttpClient http, IUserDataFolder folder, TimeProvider time)
+public sealed class CatalogUpdater(HttpClient http, IUserDataFolder folder, TimeProvider time, StationLibrary list)
 {
     internal static readonly Uri CatalogUrl = new("https://github.com/gasizdat/neradio-catalog/releases/latest/download/stations.json.gz");
 
@@ -53,8 +53,11 @@ public sealed class CatalogUpdater(HttpClient http, IUserDataFolder folder, Time
 
         using var timeout = new CancellationTokenSource(Timeout, time);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, timeout.Token);
+        // Without a stored catalog the list accepts, as when the file was deleted, a 304 would keep the
+        // starter list until the next release.
+        await list.GetStationsAsync().ConfigureAwait(false);
         using var request = new HttpRequestMessage(HttpMethod.Get, CatalogUrl);
-        if (etag is not null)
+        if (etag is not null && !list.IsStarterList)
             request.Headers.TryAddWithoutValidation("If-None-Match", etag);
         try
         {

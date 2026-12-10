@@ -30,7 +30,7 @@ public abstract class ScreenContext : BunitContext
         Services.AddSingleton<StationLibrary>();
         Services.AddSingleton<IUserDataFolder>(Folder);
         Services.AddSingleton<UserLibrary>();
-        Services.AddSingleton(_ => new CatalogUpdater(client, Folder, Time));
+        Services.AddSingleton(services => new CatalogUpdater(client, Folder, Time, services.GetRequiredService<StationLibrary>()));
         Services.AddNeradioUI();
         Services.AddSingleton<IPicturePicker>(Picker);
         JSInterop.SetupVoid("history.back");
