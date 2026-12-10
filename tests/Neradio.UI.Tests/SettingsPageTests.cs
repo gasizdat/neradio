@@ -20,6 +20,16 @@ public sealed class SettingsPageTests : ScreenContext
     }
 
     [Fact]
+    public void CreditShown()
+    {
+        var settings = Render<SettingsPage>();
+
+        var credit = settings.Find(".credit");
+        Assert.Contains("IPRD, the International Public Radio Directory, under the MIT license", credit.TextContent);
+        Assert.Equal("https://github.com/gasizdat/neradio-catalog", credit.QuerySelector("a")!.GetAttribute("href"));
+    }
+
+    [Fact]
     public void OpensAtTheTop()
     {
         var settings = Render<SettingsPage>();

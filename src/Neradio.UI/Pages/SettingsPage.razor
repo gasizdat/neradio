@@ -13,6 +13,11 @@
         @* Through @bind, so a change that can't be saved turns the switch back in the page too. *@
         <input type="checkbox" role="switch" @bind:get="Settings.Crossfade" @bind:set="Turn" />
     </label>
+    @* BlazorWebView opens a link to another site in the system's browser. *@
+    <p class="hint credit">
+        Stations from IPRD, the International Public Radio Directory, under the MIT license.
+        <a href="https://github.com/gasizdat/neradio-catalog">The station catalog</a>
+    </p>
 </div>
 
 @code {

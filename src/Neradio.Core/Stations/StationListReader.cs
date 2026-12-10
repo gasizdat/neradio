@@ -99,8 +99,20 @@ public static class StationListReader
     internal static JsonElement Property(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) ? value : default;
 
-    internal static string? ReadString(JsonElement value) =>
-        value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+    internal static string? ReadString(JsonElement value)
+    {
+        if (value.ValueKind != JsonValueKind.String)
+            return null;
+        try
+        {
+            return value.GetString();
+        }
+        // What GetString throws for a string that isn't UTF-8, which Parse lets through.
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
 
     internal static IEnumerable<JsonElement> ReadArray(JsonElement value) =>
         value.ValueKind == JsonValueKind.Array ? value.EnumerateArray() : [];

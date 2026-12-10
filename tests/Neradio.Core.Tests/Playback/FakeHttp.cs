@@ -39,11 +39,13 @@ sealed class FakeHttp(TimeProvider time) : HttpMessageHandler
         Bytes(url, bytes, contentType);
     }
 
-    public void Bytes(Uri url, byte[] bytes, string? contentType = "video/mp2t") =>
+    public void Bytes(Uri url, byte[] bytes, string? contentType = "video/mp2t", string? etag = null) =>
         _answers[url] = _ =>
         {
             var body = new MemoryStream(bytes);
             var response = Response(HttpStatusCode.OK, contentType, body);
+            if (etag is not null)
+                response.Headers.ETag = EntityTagHeaderValue.Parse(etag);
             return Task.FromResult(response);
         };
 

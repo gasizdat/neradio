@@ -68,6 +68,7 @@
     {
         Navigation.LocationChanged += OnLocationChanged;
         Library.Changed += Refresh;
+        Library.StationsAdded += ReadAgain;
         Messages.Changed += Refresh;
         _stations = await Library.GetStationsAsync();
     }
@@ -76,6 +77,7 @@
     {
         Navigation.LocationChanged -= OnLocationChanged;
         Library.Changed -= Refresh;
+        Library.StationsAdded -= ReadAgain;
         Messages.Changed -= Refresh;
     }
 
@@ -116,4 +118,11 @@
 
     // Raised on any thread.
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    // A first catalog's stations come after those read before, so a station page's index can be one of them.
+    private void ReadAgain() => _ = InvokeAsync(async () =>
+    {
+        _stations = await Library.GetStationsAsync();
+        StateHasChanged();
+    });
 }

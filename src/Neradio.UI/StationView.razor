@@ -26,6 +26,13 @@
                     <button class="btn btn--quiet" @onclick="ResetLogo"><Icon Name="reset" />Reset logo</button>
                 </div>
             }
+            @if (!Library.IsListed(Station))
+            {
+                <div class="original">
+                    <span class="tag tag--warn">No longer in the catalog</span>
+                    <span>It stays in your groups.</span>
+                </div>
+            }
         </div>
         @* Another station's page would otherwise show the selected one's title. *@
         @if (Station == Player.Station)

@@ -6,7 +6,7 @@ Lets the user find a station among those the app knows and play it: the Browse s
 ## Requirements
 
 ### Requirement: Station list
-Browse SHALL list every station the app knows, once each, in the order of the list they came from. Stations that are in no list any more, and are known only from the user's data, SHALL come after the list's stations. Each row SHALL show the station's logo, its name, and its genres and country where the station has them, the star (group-screens), and a button that plays the station, or stops it while it's the one playing, connecting, reconnecting or interrupted. Tapping the row outside its buttons SHALL open the station's page.
+Browse SHALL list every station the app knows, once each, in the order of the list they came from. Stations that are in no list any more, and are known only from the user's data, SHALL come after the list's stations. Each row SHALL show the station's logo, its name, and its genres and country where the station has them, the star (group-screens), and a button that plays the station, or stops it while it's the one playing, connecting, reconnecting or interrupted. Tapping the row outside its buttons SHALL open the station's page. Browse SHALL draw only the rows on screen and a few around them, so that a list of tens of thousands of stations opens and scrolls as a short one does.
 
 #### Scenario: Rows show what the list says
 - **WHEN** the app knows a station named `Jazz Lounge` with the genre `jazz` and the country `US`
@@ -32,6 +32,11 @@ Browse SHALL list every station the app knows, once each, in the order of the li
 - **WHEN** the user taps the row of `Jazz Lounge`, away from its buttons
 - **THEN** the page of `Jazz Lounge` opens
 
+#### Scenario: Long list
+- **WHEN** the app knows 20,000 stations and the user opens Browse
+- **THEN** the page holds rows only for the stations on screen and a few around them
+- **AND** scrolling to the end shows the last station's row
+
 ### Requirement: Playing from Browse
 Pressing a row's play button SHALL play that station, and stop the one that was playing. The row of the selected station SHALL be marked while it plays, connects, reconnects or is interrupted.
 
@@ -48,7 +53,13 @@ Pressing a row's play button SHALL play that station, and stop the one that was 
 - **THEN** playback stops, and the row is no longer marked
 
 ### Requirement: Search
-Browse SHALL have a search field. While it holds text, Browse SHALL list only the stations whose name, one of whose genres, or whose country contains that text, ignoring letter case and the spaces around it. For a station the user renamed, both the user's name and its list's name count as its name. When no station matches, Browse SHALL say that no station matches the text.
+Browse SHALL have a search field, and a choice of what it searches: All, Name, Genre or Country. While the field holds text, Browse SHALL list only the stations that contain that text, ignoring letter case and the spaces around it:
+- for Name, in their name, starting at the start of one of its words;
+- for Genre, in one of their genres;
+- for Country, in their country's code or its English name;
+- for All, in any of these.
+
+For a station the user renamed, both the user's name and its list's name count as its name. All SHALL be chosen when Browse first opens. When no station matches, Browse SHALL say that no station matches the text.
 
 #### Scenario: Search by name
 - **WHEN** the user types `lounge` and a station is named `Jazz Lounge`
@@ -57,6 +68,31 @@ Browse SHALL have a search field. While it holds text, Browse SHALL list only th
 #### Scenario: Search by country
 - **WHEN** the user types `de`
 - **THEN** every station whose country is `DE` is listed, along with any whose name or genre contains `de`
+
+#### Scenario: Search by country name
+- **WHEN** the user types `germ`
+- **THEN** every station whose country is `DE` is listed, along with any whose name or genre contains `germ`
+
+#### Scenario: Search in names only
+- **WHEN** the user chooses Name and types `rock`
+- **THEN** a station named `Rock Antenne` is listed, and a station with the genre `rock` whose name doesn't contain `rock` isn't
+
+#### Scenario: Name search from a word's start
+- **WHEN** the user chooses Name and types `z`
+- **THEN** `Zen FM` and `Radio Zeta` are listed, and `Jazz FM` isn't
+- **AND** with All chosen, `Jazz FM` is listed too
+
+#### Scenario: Search in genres only
+- **WHEN** the user chooses Genre and types `rock`
+- **THEN** a station with the genre `rock` is listed, and a station named `Rock Antenne` without that genre isn't
+
+#### Scenario: Search in countries only
+- **WHEN** the user chooses Country and types `germany`
+- **THEN** Browse lists only the stations whose country is `DE`
+
+#### Scenario: Back to All
+- **WHEN** Name is chosen with `rock` typed, and the user chooses All
+- **THEN** Browse lists the stations whose name, genres or country contain `rock`
 
 #### Scenario: Nothing matches
 - **WHEN** the user types text that no station's name, genres or country contains
@@ -75,7 +111,7 @@ Browse SHALL have a search field. While it holds text, Browse SHALL list only th
 - **THEN** Browse lists the station, under the name `Glitch`
 
 ### Requirement: Genre filter
-Browse SHALL show a chip for each genre that one of the stations has, in alphabetical order, after a chip for all genres. Choosing a genre's chip SHALL list only the stations with that genre, together with the search. All SHALL be chosen when Browse first opens.
+Browse SHALL show a chip for each of the 30 genres that the most stations have, in alphabetical order, after a chip for all genres. Genres that differ only in letter case SHALL count as one. Choosing a genre's chip SHALL list only the stations with that genre, together with the search. All SHALL be chosen when Browse first opens.
 
 #### Scenario: Filter by genre
 - **WHEN** the user chooses the `jazz` chip
@@ -88,3 +124,26 @@ Browse SHALL show a chip for each genre that one of the stations has, in alphabe
 #### Scenario: Back to all genres
 - **WHEN** a genre is chosen and the user chooses All
 - **THEN** Browse lists the stations of every genre that match the search
+
+#### Scenario: Only the most common genres
+- **WHEN** the stations have 40 different genres
+- **THEN** Browse shows chips for the 30 genres that the most stations have, and a station with one of the other 10 is still found by searching for that genre
+
+#### Scenario: Genres in different case
+- **WHEN** one station has the genre `Pop` and another has `pop`
+- **THEN** Browse shows one chip for the genre, and choosing it lists both stations
+
+### Requirement: Catalog notice
+While Browse lists the starter list (station-catalog), it SHALL say so under the search field: while the app checks for the catalog, that it's getting the full catalog; otherwise, that it shows a few starter stations and gets the full catalog at a later start. Once the app lists a catalog, Browse SHALL NOT show the notice.
+
+#### Scenario: Getting the catalog
+- **WHEN** the app lists its starter list and checks for the catalog
+- **THEN** Browse says that it's getting the full catalog
+
+#### Scenario: Catalog not yet downloaded
+- **WHEN** the app lists its starter list and its check has failed
+- **THEN** Browse says that it shows a few starter stations and gets the full catalog at a later start
+
+#### Scenario: Catalog listed
+- **WHEN** the app lists a catalog
+- **THEN** Browse shows no notice

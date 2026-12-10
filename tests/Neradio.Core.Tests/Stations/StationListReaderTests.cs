@@ -165,6 +165,26 @@ public sealed class StationListReaderTests
         Assert.Empty(stations);
     }
 
+    // The byte 0xFF, which UTF-8 never has, for each ?.
+    [Fact]
+    public void ValuesThatArentUtf8AreSkipped()
+    {
+        var text = Encoding.UTF8.GetBytes("""
+            {"version": 1, "stations": [
+                {"name": "Bad ?", "streams": ["https://a.example/live"]},
+                {"name": "Good", "genres": ["?", "jazz"], "streams": ["https://b.example/live"]}
+            ]}
+            """);
+        var json = text.Select(at => at == (byte)'?' ? (byte)0xFF : at).ToArray();
+        using var stream = new MemoryStream(json);
+
+        Assert.True(StationListReader.TryRead(stream, out var stations));
+
+        var station = Assert.Single(stations);
+        Assert.Equal("Good", station.Name);
+        Assert.Equal(["jazz"], station.Genres);
+    }
+
     [Fact]
     public void UnusableStreamAmongUsableOnes()
     {

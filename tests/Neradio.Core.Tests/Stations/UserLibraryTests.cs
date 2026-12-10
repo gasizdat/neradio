@@ -1,17 +1,21 @@
 using System.Text;
 using Microsoft.Extensions.Time.Testing;
+using Neradio.Core.Playback;
 using Neradio.Core.Stations;
+using Neradio.Core.Tests.Playback;
 
 namespace Neradio.Core.Tests.Stations;
 
 public sealed class UserLibraryTests
 {
+    private const string IdA = "9a1d4c2e-7b3f-4e8a-8c5d-1f2e3a4b5c6d";
     private const string IdC = "5f0c2b7e-3d4a-4c1b-9e8f-0a1b2c3d4e5f";
     private const string IdNight = "0b6f3a52-8c1d-4e7a-9f20-6d5e4c3b2a19";
 
     private const string StationA = """{"name": "SomaFM Groove Salad Classic", "streams": ["https://a.example/live"], "logo": "https://a.example/logo.png", "genres": ["ambient"]}""";
     private const string StationB = """{"name": "SomaFM n5MD", "streams": ["https://b.example/live"], "genres": ["jazz"]}""";
     private const string StationC = $$"""{"id": "{{IdC}}", "name": "Night Owl", "streams": ["https://c.example/live"], "country": "US"}""";
+    private const string StationD = """{"name": "Lounge Radio", "streams": ["https://d.example/live"]}""";
     private const string ThreeStations = $$"""{"version": 1, "stations": [{{StationA}}, {{StationB}}, {{StationC}}]}""";
 
     private static readonly byte[] PictureBytes = [1, 2, 3, 4];
@@ -631,6 +635,147 @@ public sealed class UserLibraryTests
         Assert.Equal(new Uri("https://a.example/new.png"), station.Logo);
     }
 
+    [Fact]
+    public async Task FavoriteLeavesTheCatalog()
+    {
+        StoreCatalog($$"""{"version": 1, "stations": [{{StationA}}, {{StationB}}]}""");
+        var library = await StartAsync();
+        var (a, _) = await TwoStationsAsync(library);
+        var night = library.CreateGroup("Night drive")!;
+        library.Add(library.Groups.First(), a);
+        library.Add(night, a);
+        StoreCatalog($$"""{"version": 1, "stations": [{{StationB}}]}""");
+
+        var restarted = await StartAsync();
+
+        var stations = await restarted.GetStationsAsync();
+        Assert.Equal(["SomaFM n5MD", "SomaFM Groove Salad Classic"], stations.Select(station => station.Name));
+        var kept = stations[^1];
+        Assert.Equal([kept], restarted.Groups.ElementAt(0).Stations);
+        Assert.Equal([kept], restarted.Groups.ElementAt(1).Stations);
+        Assert.Equal(new Uri("https://a.example/live"), kept.PrimaryStream);
+        Assert.False(restarted.IsListed(kept));
+    }
+
+    // A first catalog
+
+    [Fact]
+    public async Task FirstCatalog()
+    {
+        var library = await StartAsync();
+        var (a, b, c) = await StationsAsync(library);
+        var time = new FakeTimeProvider();
+        var http = new FakeHttp(time);
+        var engine = new FakeEngine();
+        var player = new Player(new HttpClient(http), time, engine, new Settings(new MemoryFolder()));
+        http.Stream(a.PrimaryStream);
+        player.Play(a);
+        http.LastBody(a.PrimaryStream).Send([1]);
+        engine.Streams[^1].Play();
+        var events = new List<string>();
+        library.StationsAdded += () => events.Add("StationsAdded");
+        library.Changed += () => events.Add("Changed");
+        Assert.True(library.ListsStarterList);
+
+        library.TakeInCatalog(Read($$"""{"version": 1, "stations": [{{StationD}}, {{StationB}}]}"""));
+
+        var stations = await library.GetStationsAsync();
+        Assert.Equal([a, b, c], stations[..3]);
+        Assert.Equal(["SomaFM Groove Salad Classic", "SomaFM n5MD", "Night Owl", "Lounge Radio"], stations.Select(station => station.Name));
+        Assert.Equal(["StationsAdded", "Changed"], events);
+        Assert.False(library.ListsStarterList);
+        Assert.Same(a, player.Station);
+        Assert.Equal(PlayerState.Playing, player.State);
+        Assert.False(engine.Streams[^1].IsStopped);
+    }
+
+    [Fact]
+    public async Task LaterCatalog()
+    {
+        StoreCatalog($$"""{"version": 1, "stations": [{{StationA}}]}""");
+        var library = await StartAsync();
+        var changes = 0;
+        library.StationsAdded += () => changes++;
+        library.Changed += () => changes++;
+        Assert.False(library.ListsStarterList);
+        StoreCatalog($$"""{"version": 1, "stations": [{{StationB}}]}""");
+
+        library.TakeInCatalog(Read($$"""{"version": 1, "stations": [{{StationB}}]}"""));
+
+        var stations = await library.GetStationsAsync();
+        Assert.Equal(["SomaFM Groove Salad Classic"], stations.Select(station => station.Name));
+        Assert.Equal(0, changes);
+        var restarted = await StartAsync();
+        var afterRestart = await restarted.GetStationsAsync();
+        Assert.Equal(["SomaFM n5MD"], afterRestart.Select(station => station.Name));
+    }
+
+    [Fact]
+    public async Task UsersDataSurvives()
+    {
+        var library = await StartAsync();
+        var (a, _, _) = await StationsAsync(library);
+        library.Add(library.Groups.First(), a);
+        library.Edit(a, "Morning ambient", null, null);
+        var listedA = $$"""{"id": "{{IdA}}", "name": "Groove Salad Classic", "streams": ["http://a.example/live/"]}""";
+
+        library.TakeInCatalog(Read($$"""{"version": 1, "stations": [{{listedA}}]}"""));
+
+        var favorite = library.Groups.First().Stations.Single();
+        Assert.Same(a, favorite);
+        Assert.Equal("Morning ambient", favorite.DisplayName);
+        Assert.Equal(new Guid(IdA), favorite.Id);
+        var stations = await library.GetStationsAsync();
+        Assert.Equal(3, stations.Length);
+    }
+
+    [Fact]
+    public async Task StationKeepsItsPlaceWhenACatalogIsTakenIn()
+    {
+        var library = await StartAsync();
+        var before = await library.GetStationsAsync();
+
+        library.TakeInCatalog(Read($$"""{"version": 1, "stations": [{{StationD}}, {{StationC}}, {{StationA}}]}"""));
+
+        var after = await library.GetStationsAsync();
+        for (var index = 0; index < before.Length; index++)
+            Assert.Same(before[index], after[index]);
+    }
+
+    [Fact]
+    public async Task ListedStations()
+    {
+        _folder.Put("library.json", $$"""
+            {"version": 1, "stations": [{"name": "Kept", "streams": ["https://kept.example/live"]}],
+             "favorites": {"stations": [0]}, "groups": []}
+            """);
+        var library = await StartAsync();
+        var (a, _, _) = await StationsAsync(library);
+
+        library.TakeInCatalog(Read($$"""{"version": 1, "stations": [{{StationD}}]}"""));
+
+        var stations = await library.GetStationsAsync();
+        Assert.Equal(["SomaFM Groove Salad Classic", "SomaFM n5MD", "Night Owl", "Kept", "Lounge Radio"], stations.Select(station => station.Name));
+        Assert.True(library.IsListed(a));
+        Assert.True(library.IsListed(stations[^1]));
+        Assert.False(library.IsListed(stations[3]));
+    }
+
+    [Fact]
+    public async Task UserDataStationListedByAFirstCatalog()
+    {
+        _folder.Put("library.json", $$"""
+            {"version": 1, "stations": [{"name": "Kept", "streams": ["https://kept.example/live"]}],
+             "favorites": {"stations": [0]}, "groups": []}
+            """);
+        var library = await StartAsync();
+        var kept = library.Groups.First().Stations.Single();
+
+        library.TakeInCatalog(Read("""{"version": 1, "stations": [{"name": "Kept FM", "streams": ["https://kept.example/live"]}]}"""));
+
+        Assert.True(library.IsListed(kept));
+    }
+
     // Pictures
 
     [Fact]
@@ -1128,7 +1273,7 @@ public sealed class UserLibraryTests
     private async Task<UserLibrary> StartAsync(string list = ThreeStations)
     {
         var file = new ListFile(list);
-        var stations = new StationLibrary(file);
+        var stations = new StationLibrary(file, _folder);
         var library = new UserLibrary(stations, _folder, new FakeTimeProvider());
         await library.GetStationsAsync();
         return library;
@@ -1139,5 +1284,20 @@ public sealed class UserLibraryTests
     {
         var stations = await library.GetStationsAsync();
         return (stations[0], stations[1], stations[2]);
+    }
+
+    private static async Task<(Station A, Station B)> TwoStationsAsync(UserLibrary library)
+    {
+        var stations = await library.GetStationsAsync();
+        return (stations[0], stations[1]);
+    }
+
+    private void StoreCatalog(string json) => _folder.Files["catalog.json.gz"] = Gzip.Pack(json);
+
+    private static Station[] Read(string json)
+    {
+        var bytes = Encoding.UTF8.GetBytes(json);
+        StationListReader.TryRead(new MemoryStream(bytes), out var stations);
+        return stations;
     }
 }

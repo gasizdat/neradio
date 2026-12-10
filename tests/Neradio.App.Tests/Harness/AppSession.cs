@@ -23,14 +23,19 @@ internal abstract class AppSession : IAsyncDisposable
     public abstract Platform Platform { get; }
 
     // With the files of the data folder to start with, by their names in it, such as "library.json".
-    public static async Task<AppSession> StartAsync(Platform platform, IReadOnlyDictionary<string, byte[]>? data = null)
+    // Unless it checks for the catalog, the app has just checked for it, so it lists the test's own
+    // station list and doesn't download the catalog from GitHub.
+    public static async Task<AppSession> StartAsync(Platform platform, IReadOnlyDictionary<string, byte[]>? data = null, bool checksCatalog = false)
     {
         AppTarget.SkipUnlessAsked(platform);
         AppSession app = platform == Platform.Windows ? new WindowsApp() : await PhoneApp.CreateAsync();
         try
         {
             var stations = TestStations.List(TestStreams.Shared);
-            await app.SeedAsync(stations, data ?? new Dictionary<string, byte[]>());
+            var files = new Dictionary<string, byte[]>(data ?? new Dictionary<string, byte[]>());
+            if (!checksCatalog)
+                files.TryAdd("catalog.state.json", JustChecked());
+            await app.SeedAsync(stations, files);
             await app.StartAsync();
             return app;
         }
@@ -91,9 +96,27 @@ internal abstract class AppSession : IAsyncDisposable
             """);
     }
 
+    // Browse draws only the rows on screen and near it, so this scrolls the list, half a screen at a
+    // time and round to the top again, until the station's row is drawn, then puts it mid-screen.
+    public Task ShowRowAsync(string station) =>
+        Page.WaitAsync($$"""
+            (() => {
+                const row = [...document.querySelectorAll('.row')].find(row => row.getClientRects().length > 0 && row.querySelector('.row-title span').textContent.trim() === {{Js(station)}});
+                if (row) {
+                    row.scrollIntoView({ block: 'center' });
+                    return true;
+                }
+                const main = document.querySelector('.main');
+                const atEnd = main.scrollTop + main.clientHeight >= main.scrollHeight - 1;
+                main.scrollTop = atEnd ? 0 : main.scrollTop + main.clientHeight / 2;
+                return false;
+            })()
+            """, what: $"{station}'s row");
+
     // In the shown row of the station of that name, as Browse and a group's page list them.
     public async Task ClickInRowAsync(string station, string selector)
     {
+        await ShowRowAsync(station);
         var find = $"[...document.querySelectorAll('.row')].find(row => row.getClientRects().length > 0 && row.querySelector('.row-title span').textContent.trim() === {Js(station)})?.querySelector({Js(selector)})";
         await Page.WaitAsync(find, what: $"{selector} in {station}'s row");
         await Page.EvaluateAsync($"{find}.click()");
@@ -136,6 +159,14 @@ internal abstract class AppSession : IAsyncDisposable
     }
 
     protected static string Js(string? value) => JsonSerializer.Serialize(value);
+
+    // An hour back: the app takes a check time ahead of its own clock for none, and the phone's clock
+    // may be behind the PC's. A day is far longer than a run.
+    private static byte[] JustChecked()
+    {
+        var checkedAt = DateTimeOffset.UtcNow - TimeSpan.FromHours(1);
+        return JsonSerializer.SerializeToUtf8Bytes(new { etag = (string?)null, @checked = checkedAt });
+    }
 
     // Every 250 ms, for up to 15 s.
     protected static async Task ReadUntilAsync<T>(Func<Task<T>> read, T expected)

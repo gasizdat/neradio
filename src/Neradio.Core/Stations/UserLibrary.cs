@@ -18,6 +18,9 @@ public sealed class UserLibrary
     private readonly TimeProvider _time;
     private readonly Lazy<Task> _loaded;
     private readonly KnownStations _known = new();
+    // The stations a list gave, rather than only the user's data. A set, as a first catalog's come after
+    // those known only from the user's data.
+    private readonly HashSet<Station> _listed = [];
     private readonly List<Group> _groups = [];
 
     public UserLibrary(StationLibrary list, IUserDataFolder folder, TimeProvider time)
@@ -28,17 +31,44 @@ public sealed class UserLibrary
         _loaded = new Lazy<Task>(LoadAsync);
     }
 
-    // After each change, once it's saved.
+    // After each change, once it's saved, and after a first catalog is taken in.
     public event Action? Changed;
+
+    // When a first catalog is taken in, before Changed.
+    public event Action? StationsAdded;
 
     // Favorites first, then the user's own, in their order. None until the stations are read.
     public IEnumerable<Group> Groups => _groups;
 
-    // The list's stations, in list order, then those known only from the user's data.
+    // Known once the stations are read: the stations came from the starter list, and no catalog has been
+    // taken in since.
+    public bool ListsStarterList { get; private set; }
+
+    // The list's stations, in list order, then those known only from the user's data, then a first
+    // catalog's that the starter list didn't have.
     public async Task<Station[]> GetStationsAsync()
     {
         await _loaded.Value.ConfigureAwait(false);
         return _known.Stations.ToArray();
+    }
+
+    public bool IsListed(Station station) => _listed.Contains(station);
+
+    // Takes a downloaded catalog in at once while the starter list is listed, once the stations are read.
+    // A later catalog takes effect at the next start instead: stations are only ever appended, so a
+    // station's place, which its page goes by, stays the same.
+    public void TakeInCatalog(Station[] catalog)
+    {
+        if (!ListsStarterList)
+            return;
+        foreach (var station in catalog)
+        {
+            var known = _known.Add(station);
+            _listed.Add(known);
+        }
+        ListsStarterList = false;
+        StationsAdded?.Invoke();
+        Changed?.Invoke();
     }
 
     // In the order the groups are listed.
@@ -161,7 +191,11 @@ public sealed class UserLibrary
     {
         var listed = await _list.GetStationsAsync().ConfigureAwait(false);
         foreach (var station in listed)
-            _known.Add(station);
+        {
+            var known = _known.Add(station);
+            _listed.Add(known);
+        }
+        ListsStarterList = _list.IsStarterList;
         var groups = Read();
         _groups.AddRange(groups);
     }

@@ -76,4 +76,14 @@ public sealed class ServiceCollectionExtensionsTests
 
         Assert.Same(first, second);
     }
+
+    // Browse follows the one check that runs.
+    [Fact]
+    public void OneCatalogUpdaterForTheWholeApp()
+    {
+        var first = _provider.GetRequiredService<CatalogUpdater>();
+        var second = _provider.GetRequiredService<CatalogUpdater>();
+
+        Assert.Same(first, second);
+    }
 }

@@ -21,6 +21,9 @@ internal sealed class MemoryFolder : IUserDataFolder
     // Each open of a file that's there throws it, as for one deleted or locked as it's opened.
     public Exception? FailOpensWith { get; set; }
 
+    // Each open of a file that's there waits until it's set, as a slow read does.
+    public ManualResetEventSlim? HoldOpens { get; set; }
+
     public string Text(string name) => Encoding.UTF8.GetString(Files[name]);
 
     public void Put(string name, string text) => Files[name] = Encoding.UTF8.GetBytes(text);
@@ -31,6 +34,7 @@ internal sealed class MemoryFolder : IUserDataFolder
             return null;
         if (FailOpensWith is { } failure)
             throw failure;
+        HoldOpens?.Wait();
         return new MemoryStream(content);
     }
 

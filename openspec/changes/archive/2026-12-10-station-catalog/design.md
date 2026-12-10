@@ -93,10 +93,9 @@ up.
 
 ### What the build keeps and writes
 
-- **Which stations:** those whose `reliability` isn't `0.3`.
-  - If IPRD drops that mapping, the build reads `validation-results.json` itself, counting `ok`
-    and no result as kept.
-  - If neither file looks as expected, the build fails and publishes nothing.
+- **Which stations:** those whose `reliability` isn't `0.3`. If IPRD's file has no `stations`
+  array, or a stream without `reliability`, the build fails and publishes nothing, and the last
+  release stays up until `build.cs` is adapted.
 - **Duplicates:** an entry whose normalized stream URL equals an earlier one's is dropped. The
   normalization is station-lists', written again in `build.cs`, as the build can't reference
   `Neradio.Core`.
@@ -144,13 +143,14 @@ At startup, after `UserLibrary` has loaded, the app calls `CatalogUpdater` witho
 1. If `checked` is less than 24 hours ago, it stops.
 2. It sends `GET` with `If-None-Match` set to the stored ETag, if there is one.
 3. **304:** it saves the new `checked` time.
-4. **200:** it saves the body to a temporary file, reads it through `GZipStream` with
+4. **200:** it reads the body, 1.8 MB, into memory, reads that through `GZipStream` with
    `StationListReader`, and only if the list is accepted:
-   - moves the file over `catalog.json.gz`;
+   - writes it over `catalog.json.gz` with `IUserDataFolder.WriteAtomically`, which leaves the old
+     file whole if the write is cut off;
    - saves the ETag and `checked`;
    - takes the catalog in, if it's the first.
-5. **A 200 that arrives in full but that the reader rejects:** it deletes the temporary file and
-   saves `checked`, keeping the old ETag. So a broken release isn't downloaded again until the
+5. **A 200 that arrives in full but that the reader rejects:** it drops the body and saves
+   `checked`, keeping the old ETag. So a broken release isn't downloaded again until the
    next day, rather than at every start.
 6. **Any other answer, an interrupted body, or an exception:** it changes nothing, so the next
    start tries again.
@@ -217,7 +217,10 @@ while the app runs would mean renumbering station pages.
 - **Catalog notice:**
   - `StationLibrary` already exposes whether it read the starter list (task 2.1), and `UserLibrary`
     knows when it has taken a first catalog in.
-  - `CatalogUpdater` exposes `IsChecking` and raises `CheckingChanged` when it starts and ends.
+  - `CatalogUpdater` exposes `IsChecking`, true from the start until the check ends without a
+    catalog or isn't due, and raises `CheckingChanged` once when it turns false. A check that
+    stores a catalog leaves it true, as the catalog is taken in next: Browse goes from "Getting…"
+    straight to the catalog, never showing the second text for a moment in between.
   - Browse shows the notice while it lists the starter list: "Getting the full station catalog…"
     while `IsChecking`, and otherwise "Showing a few starter stations. neradio gets the full
     catalog at a later start." It re-renders on `CheckingChanged` and `StationsAdded`.
@@ -246,7 +249,9 @@ while the app runs would mean renumbering station pages.
   repository is planned. A format change fails our build loudly, and the last release stays up
   until `build.cs` is adapted.
 - **A one-maintainer source** → If IPRD stops, the catalog freezes at its last release, which still
-  works. Reading another source is a change to `build.cs` only.
+  works. Reading another source is a change to `build.cs` only. GitHub turns a public repository's
+  schedule off after 60 days without a commit, and the workflow commits only when the catalog
+  changes, so after two quiet months the schedule needs turning back on by hand.
 - **Start time on the A73** → Parsing a 6.4 MB list and indexing ~19,000 stations at each start.
   Task 4.5 measures it. If it's over half a second, the reader moves off the UI thread's path, or
   the stored catalog becomes a faster format. Neither changes the spec.
