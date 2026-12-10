@@ -96,10 +96,28 @@ internal abstract class AppSession : IAsyncDisposable
             """);
     }
 
+    // Browse draws only the rows on screen and near it, so this scrolls the list, half a screen at a
+    // time and round to the top again, until the station's row is drawn, then puts it mid-screen.
+    public Task ShowRowAsync(string station) =>
+        Page.WaitAsync($$"""
+            (() => {
+                const row = [...document.querySelectorAll('.row')].find(row => row.getClientRects().length > 0 && row.querySelector('.row-title span').textContent.trim() === {{Js(station)}});
+                if (row) {
+                    row.scrollIntoView({ block: 'center' });
+                    return true;
+                }
+                const main = document.querySelector('.main');
+                const atEnd = main.scrollTop + main.clientHeight >= main.scrollHeight - 1;
+                main.scrollTop = atEnd ? 0 : main.scrollTop + main.clientHeight / 2;
+                return false;
+            })()
+            """, what: $"{station}'s row");
+
     // In the shown row of the station of that name, as Browse and a group's page list them.
     public async Task ClickInRowAsync(string station, string selector)
     {
-        var find = $"[...document.querySelectorAll('.row')].find(row => row.getClientRects().length > 0 && row.querySelector('.row-title span').textContent.trim() === {Js(station)})?.querySelector({Js(selector)})";
+        await ShowRowAsync(station);
+        var find =$"[...document.querySelectorAll('.row')].find(row => row.getClientRects().length > 0 && row.querySelector('.row-title span').textContent.trim() === {Js(station)})?.querySelector({Js(selector)})";
         await Page.WaitAsync(find, what: $"{selector} in {station}'s row");
         await Page.EvaluateAsync($"{find}.click()");
     }

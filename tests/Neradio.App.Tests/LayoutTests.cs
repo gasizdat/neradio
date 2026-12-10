@@ -96,8 +96,11 @@ public sealed class LayoutTests
         var shown = $"{throughTheApp} && img.complete && img.naturalWidth > 0 && !img.hidden";
         var hidden = $"{throughTheApp} && img.hidden";
         await app.Page.WaitAsync(RowLogo(TestStations.First, shown), what: $"{TestStations.First}'s logo");
+        await app.ShowRowAsync(TestStations.SvgLogo);
         await app.Page.WaitAsync(RowLogo(TestStations.SvgLogo, shown), what: $"{TestStations.SvgLogo}'s logo");
+        await app.ShowRowAsync(TestStations.MissingLogo);
         await app.Page.WaitAsync(RowLogo(TestStations.MissingLogo, hidden), what: $"{TestStations.MissingLogo}'s initials");
+        await app.ShowRowAsync(TestStations.HugeLogo);
         await app.Page.WaitAsync(RowLogo(TestStations.HugeLogo, hidden), what: $"{TestStations.HugeLogo}'s initials");
     }
 
