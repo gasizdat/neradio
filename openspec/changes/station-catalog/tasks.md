@@ -148,7 +148,7 @@ the hand checks can see.
   - Country search for `germany` lists only `DE` stations, and one of them plays.
 
   Run the full suite and list the results in the PR.
-- [ ] 7.2 By hand, on both platforms, and listed in the PR:
+- [x] 7.2 By hand, on both platforms, and listed in the PR:
   - "Link opens the browser";
   - a first run in flight mode lists the starter list with the "later start" notice; turned back
     on, the catalog arrives at the next start;
