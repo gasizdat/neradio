@@ -17,12 +17,12 @@ public sealed class App : Application
 #endif
     private readonly HttpClient _http;
 
-    public App(HttpClient http, UserLibrary library, CatalogUpdater updater)
+    public App(HttpClient http, StartupUpdates updates)
     {
         _http = http;
-        // Not awaited, so the check never delays the start or playback; on the thread pool, as reading
+        // Not awaited, so the checks never delay the start or playback; on the thread pool, as reading
         // the stored catalog parses megabytes.
-        _ = Task.Run(() => UpdateCatalogAsync(library, updater));
+        _ = Task.Run(() => updates.RunAsync(CancellationToken.None));
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
@@ -45,15 +45,6 @@ public sealed class App : Application
         });
     }
 #endif
-
-    // The library is changed only on the UI's thread.
-    private static async Task UpdateCatalogAsync(UserLibrary library, CatalogUpdater updater)
-    {
-        await library.GetStationsAsync().ConfigureAwait(false);
-        var catalog = await updater.UpdateAsync(CancellationToken.None).ConfigureAwait(false);
-        if (catalog is not null)
-            await MainThread.InvokeOnMainThreadAsync(() => library.TakeInCatalog(catalog)).ConfigureAwait(false);
-    }
 
     private BlazorWebView NewWebView(Window window)
     {

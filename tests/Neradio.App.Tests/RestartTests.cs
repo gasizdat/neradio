@@ -49,10 +49,12 @@ public sealed class RestartTests
         Assert.Contains("Renamed three", await app.RowsAsync());
         await app.GoToAsync("groups/favorites");
         await app.WaitForAsync(".group-head h1", "Favorites");
+        await app.WaitForAsync(".list .row");
         Assert.Equal([TestStations.First], await app.RowsAsync());
         await app.GoToAsync("groups");
         await app.ClickAsync(".group-card .row-title", "Kept");
         await app.WaitForAsync(".group-head h1", "Kept");
+        await app.WaitForAsync(".list .row");
         Assert.Equal(["Renamed three"], await app.RowsAsync());
         await app.GoToAsync("settings");
         await app.WaitForAsync("[role=switch]");

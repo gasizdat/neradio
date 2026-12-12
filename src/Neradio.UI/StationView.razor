@@ -29,8 +29,11 @@
             @if (!Library.IsListed(Station))
             {
                 <div class="original">
-                    <span class="tag tag--warn">No longer in the catalog</span>
-                    <span>It stays in your groups.</span>
+                    <span class="tag tag--warn">Not in any station list now</span>
+                    @if (Library.GroupsOf(Station).Any())
+                    {
+                        <span>It stays in your groups.</span>
+                    }
                 </div>
             }
         </div>

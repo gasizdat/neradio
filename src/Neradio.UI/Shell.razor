@@ -17,6 +17,7 @@
     {
         "station" => "browse",
         "group" => "groups",
+        "lists" => "settings",
         _ => screen,
     };
 }
@@ -39,7 +40,7 @@
         }
     </nav>
     <header class="topbar">
-        @if (screen is "now" or "station" or "group")
+        @if (screen is "now" or "station" or "group" or "lists")
         {
             <button class="icon-btn" aria-label="Back" @onclick="BackAsync"><Icon Name="back" /></button>
         }
@@ -68,7 +69,7 @@
     {
         Navigation.LocationChanged += OnLocationChanged;
         Library.Changed += Refresh;
-        Library.StationsAdded += ReadAgain;
+        Library.ListsChanged += ReadAgain;
         Messages.Changed += Refresh;
         _stations = await Library.GetStationsAsync();
     }
@@ -77,7 +78,7 @@
     {
         Navigation.LocationChanged -= OnLocationChanged;
         Library.Changed -= Refresh;
-        Library.StationsAdded -= ReadAgain;
+        Library.ListsChanged -= ReadAgain;
         Messages.Changed -= Refresh;
     }
 
@@ -90,6 +91,7 @@
             ["groups", var key] => ("group", key),
             ["stations", var index] => ("station", index),
             ["settings"] => ("settings", null),
+            ["settings", "lists"] => ("lists", null),
             _ => ("browse", null),
         };
 
@@ -103,6 +105,7 @@
         "now" => Player.Station?.DisplayName ?? "Now playing",
         "groups" => "Groups",
         "settings" => "Settings",
+        "lists" => "Station lists",
         "station" => StationAt(key)?.DisplayName ?? "Station",
         "group" => Routes.FindGroup(Library.Groups, key!)?.Name ?? "Group",
         _ => "Browse",

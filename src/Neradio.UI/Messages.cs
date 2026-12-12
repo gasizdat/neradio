@@ -35,7 +35,7 @@ public sealed class Messages(TimeProvider time)
 
     // Runs a change to the library or the settings. False when it couldn't be saved, which the user is
     // told. Only that is caught, so an error of another kind is never taken for it.
-    public bool Save(Action change)
+    public bool Save(Action change, string failure = "The change couldn't be saved.")
     {
         try
         {
@@ -44,7 +44,7 @@ public sealed class Messages(TimeProvider time)
         }
         catch (SaveFailedException)
         {
-            Show("The change couldn't be saved.");
+            Show(failure);
             return false;
         }
     }

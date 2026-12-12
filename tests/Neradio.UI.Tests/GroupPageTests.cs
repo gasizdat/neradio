@@ -337,6 +337,152 @@ public sealed class GroupPageTests : ScreenContext
         return night;
     }
 
+    // Export
+
+    [Fact]
+    public void ExportOnAGroupsPage()
+    {
+        Load();
+        var night = Library.CreateGroup("Night drive")!;
+
+        foreach (var group in new[] { Library.Groups.First(), night })
+        {
+            var page = RenderPage(group);
+            Assert.Single(page.FindAll(".station-head .btn"), button => button.TextContent == "Export");
+        }
+    }
+
+    [Fact]
+    public void ExportAGroup()
+    {
+        var night = NightDrive("Radio Bremen", "Jazz Lounge");
+        var target = new FakeListTarget();
+        ListPicker.Target = target;
+        var page = RenderPage(night);
+
+        Export(page);
+
+        page.WaitForAssertion(() => Assert.Equal("Saved Night drive.json.", Messages.Text));
+        using var written = new MemoryStream(target.Content);
+        Assert.True(StationListReader.TryRead(written, out var stations));
+        Assert.Equal(["Radio Bremen", "Jazz Lounge"], stations.Select(station => station.Name));
+        Assert.False(target.IsDeleted);
+    }
+
+    [Fact]
+    public void SavedNamesTheFileAsItWasSaved()
+    {
+        var night = NightDrive("Jazz Lounge");
+        ListPicker.Target = new FakeListTarget { Name = "Night drive (1).json" };
+        var page = RenderPage(night);
+
+        Export(page);
+
+        page.WaitForAssertion(() => Assert.Equal("Saved Night drive (1).json.", Messages.Text));
+    }
+
+    [Fact]
+    public void DialogsFileName()
+    {
+        var night = NightDrive("Jazz Lounge");
+        var page = RenderPage(night);
+
+        Export(page);
+
+        page.WaitForAssertion(() => Assert.Equal("Night drive.json", ListPicker.SuggestedName));
+    }
+
+    [Fact]
+    public void FileNameReplacesWhatWindowsDoesntAllow()
+    {
+        Load();
+        var group = Library.CreateGroup("Rock/Pop: \"best\" <live>?*|\\")!;
+        var page = RenderPage(group);
+
+        Export(page);
+
+        page.WaitForAssertion(() => Assert.Equal("Rock_Pop_ _best_ _live_____.json", ListPicker.SuggestedName));
+    }
+
+    [Fact]
+    public void DialogCancelled()
+    {
+        var night = NightDrive("Jazz Lounge");
+        var page = RenderPage(night);
+
+        Export(page);
+
+        page.WaitForAssertion(() => Assert.Equal("Night drive.json", ListPicker.SuggestedName));
+        Assert.Null(Messages.Text);
+    }
+
+    [Fact]
+    public void WriteThatFailsDeletesANewFile()
+    {
+        var night = NightDrive("Jazz Lounge");
+        var target = new FakeListTarget(isNew: true) { FailsWrite = true };
+        ListPicker.Target = target;
+        var page = RenderPage(night);
+
+        Export(page);
+
+        page.WaitForAssertion(() => Assert.Equal("The list couldn't be saved.", Messages.Text));
+        Assert.True(target.IsDeleted);
+    }
+
+    [Fact]
+    public void WriteThatFailsKeepsAFileTheUserReplaced()
+    {
+        var night = NightDrive("Jazz Lounge");
+        var target = new FakeListTarget(isNew: false) { FailsWrite = true };
+        ListPicker.Target = target;
+        var page = RenderPage(night);
+
+        Export(page);
+
+        page.WaitForAssertion(() => Assert.Equal("The list couldn't be saved.", Messages.Text));
+        Assert.False(target.IsDeleted);
+    }
+
+    // The script reports an 800-pixel viewport, as Blazor's does: 13 rows, and 10 drawn on each side.
+    [Fact]
+    public async Task LargeGroup()
+    {
+        var entries = Enumerable.Range(0, 5_000).Select(n => $$"""{"name": "Station {{n}}", "streams": ["https://s{{n}}.example/live"]}""");
+        StationList = $$"""{"version": 1, "stations": [{{string.Join(",", entries)}}]}""";
+        JSInterop.SetupVoid("Blazor._internal.Virtualize.init");
+        Load();
+        var stations = await Library.GetStationsAsync();
+        var large = Library.CreateGroup("Large", stations)!;
+        var page = RenderPage(large);
+        page.WaitForElement(".row");
+
+        ScrollList(page, "OnSpacerBeforeVisible", 0, 800);
+
+        page.WaitForAssertion(() => Assert.InRange(page.FindAll(".row").Count, 13, 40));
+        Assert.Equal("Station 0", RowNames(page)[0]);
+
+        ScrollList(page, "OnSpacerAfterVisible", 0, 800);
+
+        page.WaitForAssertion(() => Assert.Equal("Station 4999", RowNames(page)[^1]));
+        Assert.InRange(page.FindAll(".row").Count, 13, 40);
+    }
+
+    private static void Export(IRenderedComponent<GroupPage> page) =>
+        page.FindAll(".station-head .btn").Single(button => button.TextContent == "Export").Click();
+
+    private static string[] RowNames(IRenderedComponent<GroupPage> page) =>
+        page.FindAll(".row-title > span:first-child").Select(title => title.TextContent).ToArray();
+
+    // What Blazor's script calls on Virtualize as a spacer scrolls into view, as in BrowseTests.
+    private void ScrollList(IRenderedComponent<GroupPage> page, string spacerVisible, float spacerSize, float containerSize)
+    {
+        var reference = JSInterop.Invocations["Blazor._internal.Virtualize.init"][^1].Arguments[0]!;
+        var callbacks = reference.GetType().GetProperty("Value")!.GetValue(reference)!;
+        var method = callbacks.GetType().GetMethod(spacerVisible)!;
+        page.InvokeAsync(() => method.Invoke(callbacks, [spacerSize, 0f, containerSize]));
+    }
+
     private IRenderedComponent<GroupPage> RenderPage(Group group)
     {
         var route = Routes.OfGroup(group);

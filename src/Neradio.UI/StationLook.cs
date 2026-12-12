@@ -67,8 +67,10 @@ public static partial class StationLook
     public static string Count(Group group)
     {
         var count = group.Stations.Count();
-        return count == 1 ? "1 station" : $"{count} stations";
+        return Count(count);
     }
+
+    public static string Count(int count) => count == 1 ? "1 station" : $"{count} stations";
 
     // The concept demo's hash, as string.GetHashCode changes with every process and the tile's
     // color has to survive a restart.

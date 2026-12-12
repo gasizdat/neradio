@@ -74,7 +74,7 @@
     {
         base.OnInitialized();
         Library.Changed += ForgetMatching;
-        Library.StationsAdded += ReadAgain;
+        Library.ListsChanged += ReadAgain;
         Updater.CheckingChanged += Refresh;
     }
 
@@ -93,14 +93,17 @@
     {
         base.Dispose();
         Library.Changed -= ForgetMatching;
-        Library.StationsAdded -= ReadAgain;
+        Library.ListsChanged -= ReadAgain;
         Updater.CheckingChanged -= Refresh;
     }
 
+    // The shown stations in the lists' order; each row's route is still the station's index among all
+    // the stations the app knows.
     private async Task ReadAsync()
     {
-        _stations = await Library.GetStationsAsync();
-        _indexes = _stations.Index().ToDictionary(pair => pair.Item, pair => pair.Index);
+        var known = await Library.GetStationsAsync();
+        _indexes = known.Index().ToDictionary(pair => pair.Item, pair => pair.Index);
+        _stations = await Library.GetShownAsync();
         _genres = _stations
             .SelectMany(station => station.Genres.Distinct(StringComparer.OrdinalIgnoreCase))
             .GroupBy(genre => genre, StringComparer.OrdinalIgnoreCase)

@@ -71,6 +71,13 @@ internal abstract class AppSession : IAsyncDisposable
     // Presses the open sheet's "Choose image…" and picks the picture, as a file of that name.
     public abstract Task ChooseImageAsync(string fileName, byte[] picture);
 
+    // Presses the open sheet's "Choose a file" and picks the list, as a file of that name.
+    public abstract Task ChooseListAsync(string fileName, byte[] list);
+
+    // Presses the group page's "Export", saves it as a new file of the name the app suggests, which is
+    // given, and reads back what was saved.
+    public abstract Task<byte[]> ExportAsync(string fileName);
+
     public async ValueTask DisposeAsync()
     {
         await StopAsync();

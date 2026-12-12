@@ -14,18 +14,24 @@ public sealed class UserLibrary
     private const string Pictures = "logos";
 
     private readonly StationLibrary _list;
+    private readonly ListSources _sources;
     private readonly IUserDataFolder _folder;
     private readonly TimeProvider _time;
     private readonly Lazy<Task> _loaded;
     private readonly KnownStations _known = new();
-    // The stations a list gave, rather than only the user's data. A set, as a first catalog's come after
-    // those known only from the user's data.
+    // The built-in list's stations: the starter list's or the catalog's, then a first catalog's.
+    private readonly List<Station> _builtIn = [];
+    // Each added list's stations, in its order, by its entry's ID. A list whose copy couldn't be read
+    // at this start has none.
+    private readonly Dictionary<Guid, Station[]> _lists = [];
+    // The stations any list has now, rather than only the user's data.
     private readonly HashSet<Station> _listed = [];
     private readonly List<Group> _groups = [];
 
-    public UserLibrary(StationLibrary list, IUserDataFolder folder, TimeProvider time)
+    public UserLibrary(StationLibrary list, ListSources sources, IUserDataFolder folder, TimeProvider time)
     {
         _list = list;
+        _sources = sources;
         _folder = folder;
         _time = time;
         _loaded = new Lazy<Task>(LoadAsync);
@@ -34,25 +40,53 @@ public sealed class UserLibrary
     // After each change, once it's saved, and after a first catalog is taken in.
     public event Action? Changed;
 
-    // When a first catalog is taken in, before Changed.
-    public event Action? StationsAdded;
+    // When a first catalog is taken in, and when a list is added or removed, before Changed.
+    public event Action? ListsChanged;
 
     // Favorites first, then the user's own, in their order. None until the stations are read.
     public IEnumerable<Group> Groups => _groups;
+
+    // The lists the user added, in the order they were added. None until the stations are read.
+    public IEnumerable<ListEntry> Lists => _sources.Entries;
 
     // Known once the stations are read: the stations came from the starter list, and no catalog has been
     // taken in since.
     public bool ListsStarterList { get; private set; }
 
-    // The list's stations, in list order, then those known only from the user's data, then a first
-    // catalog's that the starter list didn't have.
+    public int BuiltInCount => _builtIn.Count;
+
+    // Every station the app knows, in the order they became known: a station's index here is its page's
+    // address, so stations are only ever appended while the app runs.
     public async Task<Station[]> GetStationsAsync()
     {
         await _loaded.Value.ConfigureAwait(false);
         return _known.Stations.ToArray();
     }
 
+    // What Browse lists: the built-in list's stations, then each added list's in the lists' order, each
+    // station once, in the place of the first list that has it now. Then those shown only for the user's
+    // data, in the order they became known.
+    public async Task<Station[]> GetShownAsync()
+    {
+        await _loaded.Value.ConfigureAwait(false);
+        var listsStations = _sources.Entries
+            .Select(StationsOf)
+            .SelectMany(stations => stations);
+        var listed = _builtIn
+            .Concat(listsStations)
+            .Distinct();
+        var grouped = GroupedStations();
+        var kept = _known.Stations.Where(station => !_listed.Contains(station) && IsInUserData(station, grouped));
+        return listed
+            .Concat(kept)
+            .ToArray();
+    }
+
     public bool IsListed(Station station) => _listed.Contains(station);
+
+
+    // The list's distinct stations, in its order, appended and matched alike.
+    public Station[] StationsOf(ListEntry entry) => _lists.GetValueOrDefault(entry.Id, []);
 
     // Takes a downloaded catalog in at once while the starter list is listed, once the stations are read.
     // A later catalog takes effect at the next start instead: stations are only ever appended, so a
@@ -61,31 +95,66 @@ public sealed class UserLibrary
     {
         if (!ListsStarterList)
             return;
-        foreach (var station in catalog)
-        {
-            var known = _known.Add(station);
-            _listed.Add(known);
-        }
+        var known = TakeIn(catalog);
+        var added = known.Except(_builtIn).ToArray();
+        _builtIn.AddRange(added);
+        ListAgain();
         ListsStarterList = false;
-        StationsAdded?.Invoke();
+        ListsChanged?.Invoke();
         Changed?.Invoke();
+    }
+
+    // Adds a prepared list that isn't already there, and discards one that is. The counts are over the
+    // list's distinct stations: known are those another list has, new are the rest, including those
+    // known only from the user's data. An index that can't be written changes nothing, as stations can't
+    // be taken back out once known, and throws SaveFailedException.
+    public ListAdded AddList(PreparedList list)
+    {
+        if (_sources.IsAlreadyThere(list))
+        {
+            _sources.Discard(list);
+            return new ListAdded(ListResult.AlreadyThere, null, 0, 0);
+        }
+        var entry = _sources.Add(list);
+        var stations = TakeIn(list.Stations);
+        var knownCount = stations.Count(_listed.Contains);
+        _lists[entry.Id] = stations;
+        ListAgain();
+        ListsChanged?.Invoke();
+        Changed?.Invoke();
+        return new ListAdded(ListResult.Added, entry, stations.Length - knownCount, knownCount);
+    }
+
+    // Its stations stay known until the app exits, so every station's index stays its own; those no
+    // other list has are no longer listed. Returns how many of those stay for the user's data, or null
+    // for a list already removed. A removal that can't be saved changes nothing, and throws
+    // SaveFailedException.
+    public int? RemoveList(ListEntry entry)
+    {
+        if (!_sources.Remove(entry))
+            return null;
+        var stations = StationsOf(entry);
+        _lists.Remove(entry.Id);
+        ListAgain();
+        ListsChanged?.Invoke();
+        Changed?.Invoke();
+        var grouped = GroupedStations();
+        return stations.Count(station => !_listed.Contains(station) && IsInUserData(station, grouped));
     }
 
     // In the order the groups are listed.
     public IEnumerable<Group> GroupsOf(Station station) => _groups.Where(group => group.Members.Contains(station));
 
-    // Null when the name is empty after trimming. The station, when given, is the group's first.
-    public Group? CreateGroup(string name, Station? station = null)
+    // Null when the name is empty after trimming. The stations, each once, are the group's in their
+    // order, saved with it in one write.
+    public Group? CreateGroup(string name, params IEnumerable<Station> stations)
     {
         var trimmed = name.Trim();
         if (trimmed.Length == 0)
             return null;
         var group = new Group(Guid.NewGuid(), trimmed);
-        if (station is not null)
-        {
-            var known = _known.Add(station);
-            group.Members.Add(known);
-        }
+        var members = TakeIn(stations);
+        group.Members.AddRange(members);
         _groups.Add(group);
         Save(() => _groups.Remove(group));
         return group;
@@ -187,18 +256,42 @@ public sealed class UserLibrary
         }
     }
 
+    // The built-in list, then the added lists in index order, then library.json.
     private async Task LoadAsync()
     {
-        var listed = await _list.GetStationsAsync().ConfigureAwait(false);
-        foreach (var station in listed)
-        {
-            var known = _known.Add(station);
-            _listed.Add(known);
-        }
+        var builtIn = await _list.GetStationsAsync().ConfigureAwait(false);
+        var lists = await _sources.LoadAsync().ConfigureAwait(false);
+        var known = TakeIn(builtIn);
+        _builtIn.AddRange(known);
+        foreach (var (entry, stations) in lists)
+            _lists[entry.Id] = TakeIn(stations);
+        ListAgain();
         ListsStarterList = _list.IsStarterList;
         var groups = Read();
         _groups.AddRange(groups);
     }
+
+    // The known stations the given ones are, each once, in their order.
+    private Station[] TakeIn(IEnumerable<Station> stations) =>
+        stations
+            .Select(_known.Add)
+            .Distinct()
+            .ToArray();
+
+    private void ListAgain()
+    {
+        _listed.Clear();
+        _listed.UnionWith(_builtIn);
+        foreach (var stations in _lists.Values)
+            _listed.UnionWith(stations);
+    }
+
+    private HashSet<Station> GroupedStations() =>
+        _groups
+            .SelectMany(group => group.Members)
+            .ToHashSet();
+
+    private static bool IsInUserData(Station station, HashSet<Station> grouped) => station.IsEdited || grouped.Contains(station);
 
     // Favorites alone on a first run, and when the file is set aside.
     private Group[] Read()

@@ -70,6 +70,49 @@ public sealed class BrowseTests : ScreenContext
         Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station", "Gone Station"], Names(browse));
     }
 
+    // A station already known only from the user's data, as after a list was removed: its route stays
+    // its index among all the stations, while it shows in the list's place.
+    [Fact]
+    public void StationsOfAListTheUserAdded()
+    {
+        Folder.Put("library.json", """
+            {"version": 1, "stations": [{"name": "Kitchen One", "streams": ["https://k1.example/live"]}],
+             "favorites": {"stations": [0]}, "groups": []}
+            """);
+        Load();
+
+        AddList("""{"name": "Kitchen Two", "streams": ["https://k2.example/live"]}""", """{"name": "Kitchen One", "streams": ["https://k1.example/live"]}""");
+        var browse = RenderBrowse();
+
+        Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station", "Kitchen Two", "Kitchen One"], Names(browse));
+        var links = browse.FindAll(".row-link").Select(link => link.GetAttribute("href"));
+        string[] routes = ["Jazz Lounge", "Radio Bremen", "Plain Station", "Kitchen Two", "Kitchen One"];
+        Assert.Equal(routes.Select(name => Routes.OfStation(IndexOf(name))), links);
+        Assert.Equal(Routes.OfStation(3), Routes.OfStation(IndexOf("Kitchen One")));
+    }
+
+    [Fact]
+    public void StationOfARemovedList()
+    {
+        var entry = AddList("""{"name": "Kitchen One", "streams": ["https://k1.example/live"]}""");
+        var browse = RenderBrowse();
+        browse.WaitForAssertion(() => Assert.Contains("Kitchen One", Names(browse)));
+
+        browse.InvokeAsync(() => Library.RemoveList(entry));
+
+        browse.WaitForAssertion(() => Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station"], Names(browse)));
+    }
+
+    [Fact]
+    public void ListAddedWhileBrowsing()
+    {
+        var browse = RenderBrowse();
+
+        browse.InvokeAsync(() => AddList("""{"name": "Kitchen One", "streams": ["https://k1.example/live"]}"""));
+
+        browse.WaitForAssertion(() => Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station", "Kitchen One"], Names(browse)));
+    }
+
     // The script reports an 800-pixel viewport, as Blazor's does: 13 rows, and 10 drawn on each side.
     [Fact]
     public void LongList()
@@ -748,6 +791,16 @@ public sealed class BrowseTests : ScreenContext
         Chip(browse, "jazz").Click();
 
         JSInterop.VerifyInvoke("neradio.restoreBrowseScroll", calledTimes: 1);
+    }
+
+    private ListEntry AddList(params string[] entries)
+    {
+        Load();
+        var json = $$"""{"version": 1, "stations": [{{string.Join(", ", entries)}}]}""";
+        var bytes = System.Text.Encoding.UTF8.GetBytes(json);
+        var sources = Services.GetRequiredService<ListSources>();
+        var preparation = sources.PrepareFileAsync("kitchen.json", new MemoryStream(bytes)).GetAwaiter().GetResult();
+        return Library.AddList(preparation.List!).Entry!;
     }
 
     private IRenderedComponent<Browse> RenderBrowse()
