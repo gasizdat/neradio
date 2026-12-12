@@ -46,7 +46,6 @@ public sealed class App : Application
     }
 #endif
 
-
     private BlazorWebView NewWebView(Window window)
     {
         var root = new RootComponent { Selector = "#app", ComponentType = typeof(Main) };
