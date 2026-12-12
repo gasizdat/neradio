@@ -13,12 +13,12 @@ hand check can see.
 
 ## 1. Core: reading and writing lists
 
-- [ ] 1.1 Read a list from bytes, plain or gzipped by its first two bytes, with a 32 MB cap before
+- [x] 1.1 Read a list from bytes, plain or gzipped by its first two bytes, with a 32 MB cap before
   and after unpacking that counts the bytes read. Verify with:
   - "Plain list", "Gzipped list" and "File that isn't a list", at the reader's level;
   - "Huge file";
   - a test that a gzip stream unpacking past 32 MB stops at the cap, without reading on.
-- [ ] 1.2 Add `StationListWriter`, as design.md's "Export writes the shared format" says. Verify
+- [x] 1.2 Add `StationListWriter`, as design.md's "Export writes the shared format" says. Verify
   with:
   - "Renamed station" and "Station with the user's picture";
   - a test that every field the reader knows comes back through `StationListReader`;
