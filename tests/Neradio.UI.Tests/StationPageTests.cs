@@ -1,5 +1,8 @@
+using System.Text;
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
 using Neradio.Core.Playback;
+using Neradio.Core.Stations;
 using Neradio.UI.Pages;
 
 namespace Neradio.UI.Tests;
@@ -51,7 +54,7 @@ public sealed class StationPageTests : ScreenContext
         var page = RenderPage("Gone Station");
 
         var note = page.Find(".tag--warn");
-        Assert.Equal("No longer in the catalog", note.TextContent);
+        Assert.Equal("Not in any station list now", note.TextContent);
         Assert.Contains("It stays in your groups.", note.ParentElement!.TextContent);
         page.Find(".now-controls .play-btn").Click();
         Assert.Equal("Gone Station", Player.Station!.Name);
@@ -64,7 +67,47 @@ public sealed class StationPageTests : ScreenContext
         var page = RenderPage("SomaFM n5MD");
 
         Assert.Empty(page.FindAll(".tag--warn"));
-        Assert.DoesNotContain("No longer in the catalog", page.Markup);
+        Assert.DoesNotContain("Not in any station list now", page.Markup);
+    }
+
+    [Fact]
+    public void StationOfARemovedList()
+    {
+        var entry = AddList("""{"name": "Kitchen One", "streams": ["https://k1.example/live"]}""");
+        var station = Known("Kitchen One");
+        Library.Add(Library.Groups.First(), station);
+        Library.RemoveList(entry);
+
+        var page = RenderPage("Kitchen One");
+
+        var note = page.Find(".tag--warn");
+        Assert.Equal("Not in any station list now", note.TextContent);
+        Assert.Contains("It stays in your groups.", note.ParentElement!.TextContent);
+    }
+
+    [Fact]
+    public void RenamedStationOfARemovedListInNoGroup()
+    {
+        var entry = AddList("""{"name": "Kitchen One", "streams": ["https://k1.example/live"]}""");
+        var station = Known("Kitchen One");
+        Library.Edit(station, "Glitch", null, null);
+        Library.RemoveList(entry);
+
+        var page = RenderPage("Kitchen One");
+
+        var note = page.Find(".tag--warn");
+        Assert.Equal("Not in any station list now", note.TextContent);
+        Assert.DoesNotContain("group", note.ParentElement!.TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void StationInAListTheUserAdded()
+    {
+        AddList("""{"name": "Kitchen One", "streams": ["https://k1.example/live"]}""");
+
+        var page = RenderPage("Kitchen One");
+
+        Assert.Empty(page.FindAll(".tag--warn"));
     }
 
     [Fact]
@@ -580,6 +623,16 @@ public sealed class StationPageTests : ScreenContext
 
         Assert.Equal("https://a.example/logo.png", page.Find(".sheet .logo img").GetAttribute("src"));
         Assert.Equal(Messages.PictureUnreadable, Messages.Text);
+    }
+
+    private ListEntry AddList(params string[] entries)
+    {
+        Load();
+        var json = $$"""{"version": 1, "stations": [{{string.Join(", ", entries)}}]}""";
+        var bytes = Encoding.UTF8.GetBytes(json);
+        var sources = Services.GetRequiredService<ListSources>();
+        var preparation = sources.PrepareFileAsync("kitchen.json", new MemoryStream(bytes)).GetAwaiter().GetResult();
+        return Library.AddList(preparation.List!).Entry!;
     }
 
     private IRenderedComponent<StationPage> RenderPage(string name)

@@ -142,20 +142,20 @@ hand check can see.
 
 ## 6. Screens: Browse, the station page and export
 
-- [ ] 6.1 Browse lists `GetShownAsync()`'s stations in its order, with each row's route still its index
+- [x] 6.1 Browse lists `GetShownAsync()`'s stations in its order, with each row's route still its index
   in `GetStationsAsync()`, and reads them again on `ListsChanged`. Verify with:
   - browse's "Stations of a list the user added" and "Station of a removed list";
   - "Station that left its list" and "Same order as the list", which pass unchanged.
-- [ ] 6.2 The station page's note becomes the "no longer in a list" note. Verify with "Station left
+- [x] 6.2 The station page's note becomes the "no longer in a list" note. Verify with "Station left
   the catalog", "Station of a removed list", "Renamed station of a removed list, in no group",
   "Station in the catalog" and "Station in a list the user added".
-- [ ] 6.3 The group page gets "Export", which writes to `IListFilePicker.ChooseTargetAsync`'s target,
+- [x] 6.3 The group page gets "Export", which writes to `IListFilePicker.ChooseTargetAsync`'s target,
   deletes the target on a failed write when it's new, and says whether it was saved. Verify with:
   - "Export on a group's page", "Export a group", "Dialog's file name" and "Dialog cancelled";
   - with a fake target, tests that a write that fails deletes a new target, keeps one that isn't
     new, and says so; and that a write that succeeds deletes nothing;
   - a test that the file's name replaces the characters Windows doesn't allow.
-- [ ] 6.4 The group's page draws its rows with `Virtualize`, as Browse does. Verify with "Large
+- [x] 6.4 The group's page draws its rows with `Virtualize`, as Browse does. Verify with "Large
   group", and with group-screens' existing scenarios, which pass unchanged.
 
 ## 7. The platform pickers

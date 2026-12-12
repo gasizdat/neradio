@@ -71,12 +71,16 @@ internal sealed class FakeListTarget(bool isNew = true) : IListTarget
 
         public override void Write(ReadOnlySpan<byte> buffer)
         {
-            if (Fails)
-                throw new IOException("The disk is full.");
-            base.Write(buffer);
+            var bytes = buffer.ToArray();
+            Write(bytes, 0, bytes.Length);
         }
 
-        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            if (Fails)
+                throw new IOException("The disk is full.");
+            base.Write(buffer, offset, count);
+        }
 
         public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
         {

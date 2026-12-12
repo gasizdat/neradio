@@ -2,6 +2,8 @@
 @inherits PlayerView
 @inject IJSRuntime JS
 @inject Messages Messages
+@inject IListFilePicker ListPicker
+@using Microsoft.AspNetCore.Components.Web.Virtualization
 
 <div class="page">
     @* Nothing that changes the library until it has loaded. *@
@@ -22,20 +24,21 @@
                             <span>Favorites can be renamed and given a logo, but not deleted.</span>
                         </div>
                     }
-                    <div class="inline"><button class="btn" @onclick="Open"><Icon Name="edit" />Name and logo</button></div>
+                    <div class="inline">
+                        <button class="btn" @onclick="Open"><Icon Name="edit" />Name and logo</button>
+                        <button class="btn" @onclick="() => ExportAsync(group)">Export</button>
+                    </div>
                 </div>
             </div>
             @if (group.Stations.Any())
             {
                 <div class="list">
-                    @foreach (var station in group.Stations)
-                    {
-                        var index = Array.IndexOf(_stations, station);
-                        <StationRow @key="station" Station="station" Index="index">
+                    <Virtualize Items="group.Stations.ToArray()" ItemSize="RowHeight" OverscanCount="10" Context="station">
+                        <StationRow @key="station" Station="station" Index="Array.IndexOf(_stations, station)">
                             <PlayButton Station="station" />
                             <button class="icon-btn" aria-label="Remove from @group.Name" @onclick="() => Remove(group, station)"><Icon Name="x" /></button>
                         </StationRow>
-                    }
+                    </Virtualize>
                 </div>
             }
             else
@@ -55,6 +58,10 @@
 </div>
 
 @code {
+    // Browse's, as the rows are the same. Only the rows on screen are drawn, as a group made from a list
+    // can hold thousands.
+    private const float RowHeight = 65;
+
     private Station[]? _stations;
     private bool _isEditing;
     private string? _shownKey;
@@ -83,6 +90,37 @@
     {
         if (firstRender)
             await JS.InvokeVoidAsync("neradio.scrollToTop");
+    }
+
+    // A write that fails partway deletes the file, unless the user chose one to replace, which is never
+    // deleted.
+    private async Task ExportAsync(Group group)
+    {
+        var name = FileName(group.Name);
+        var target = await ListPicker.ChooseTargetAsync(name);
+        if (target is null)
+            return;
+        var content = StationListWriter.Write(group.Stations);
+        try
+        {
+            await using var stream = await target.OpenWriteAsync();
+            await stream.WriteAsync(content);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            if (target.IsNew)
+                await target.DeleteAsync();
+            Messages.Show("The list couldn't be saved.");
+            return;
+        }
+        Messages.Show($"Saved {name}.");
+    }
+
+    // The group's name, with the characters Windows doesn't allow in a file's name replaced.
+    private static string FileName(string name)
+    {
+        var allowed = name.Select(character => character < ' ' || "\\/:*?\"<>|".Contains(character) ? '_' : character);
+        return string.Concat(allowed) + ".json";
     }
 
     private void Remove(Group group, Station station) => Messages.Save(() => Library.Remove(group, station));
