@@ -55,39 +55,52 @@
   - The copy is written before the index that names it, as pictures are, so `lists.json` never
     names a missing copy.
   - A copy that no entry names, as after a crash between the two writes, is deleted at start. The
-    sweep runs only once `lists.json` was read, and only while no `lists.<time>.json` is set aside,
-    as `UserLibrary` sweeps pictures. Restoring a set-aside index then finds its copies.
+    sweep runs only once `lists.json` was read, a missing one counting as read with no lists, and
+    only while no `lists.<time>.json` is set aside, as `UserLibrary` sweeps pictures. Restoring a
+    set-aside index then finds its copies.
 - **An index that can't be read** is set aside as `lists.<time>.json`, as `library.json` is, and the
   app starts with no lists of the user's. A copy that can't be read is skipped for that start, and
   kept.
+- **Adding a list** writes, in this order: the copy, off the UI's thread, under a new name no
+  entry has; the index, on the UI's thread; and only then takes the stations into the library.
+  An index write that fails deletes the new copy and changes nothing else, since nothing can be
+  taken back out of `KnownStations`, and `KnownStations.Add` gives a matched station a missing ID.
 - **Removing a list** writes the index first and then deletes the copy, so the index never names a
-  missing copy. A crash in between leaves an unnamed copy for the sweep.
-- **A write that fails** undoes the change in memory, as `UserLibrary` does, and the app says that
-  the change couldn't be saved. For a removal, the list and its stations stay as they were.
+  missing copy. A crash in between leaves an unnamed copy for the sweep. An index write that fails
+  changes nothing: the list and its stations stay as they were.
+- **A write that fails** makes the app say that the change couldn't be saved.
 - **Why not inside `library.json`?** That file is rewritten at every star and rename. A list's
   update would then rewrite the user's data, and a large list would slow every save.
 - **Why keep the bytes as read, rather than parsed?** It's what the catalog does, and a list comes
   back exactly as its author wrote it.
 
-### One `ListSources` service in Core
+### `ListSources` stores and fetches; `UserLibrary` adds and removes
 
-`ListSources` owns `lists.json`, the copies, adding from bytes or a URL, removing, and the daily
-check. `UserLibrary` gets the lists' stations from it:
-- **At start, `UserLibrary.LoadAsync`** reads the catalog's stations, then each list's copy in
-  index order, on the thread pool, as `StationLibrary` reads the catalog. Then it reads
-  `library.json`.
+The dependency runs one way, `UserLibrary` → `ListSources`, so the two singletons can be built.
+- **`ListSources`** (Core) owns `lists.json`, the copies, reading and fetching a list, and the
+  daily check. It knows nothing of `UserLibrary`. It takes the app's `HttpClient`, the data folder
+  and the clock.
+- **At start, `UserLibrary.LoadAsync`** reads the catalog's stations, then each list's copy through
+  `ListSources`, in index order, on the thread pool, as `StationLibrary` reads the catalog. Then it
+  reads `library.json`.
 - **For each source, `UserLibrary` keeps the stations it lists, in the source's order.** The
   built-in source is the starter list's or the stored catalog's stations, then a first catalog's.
-  Each added list's are the stations `KnownStations.Add` returned for its entries, whether
-  appended or matched. A station is listed while any source has it.
-- **Adding and removing wait for the load.** `ListSources`' add and remove await
-  `UserLibrary.LoadAsync`, so they never write an index that lacks the lists not yet read. The
-  Station lists page shows nothing that changes the lists until the library has loaded, as
-  Groups does.
-- **Two ways to add**, each returning one result, which the UI turns into a message:
-  - `AddFileAsync(name, stream)` reads the picked file with the cap;
-  - `AddUrlAsync(text)` checks that the text is an http or https URL, then downloads it.
-- **The results:**
+  Each added list's are the distinct stations `KnownStations.Add` returned for its entries,
+  whether appended or matched. A station is listed while any source has it.
+- **Adding takes two steps:**
+  - `ListSources.PrepareFileAsync(name, stream)` reads the picked file with the cap, and
+    `PrepareUrlAsync(text)` checks that the text is an http or https URL and downloads it. Either
+    checks the list, writes its copy under a new name, and returns a prepared list or a failure.
+    They run off the UI's thread and change no state anyone else reads.
+  - `UserLibrary.AddList(prepared)` is synchronous, on the UI's thread, like every other change to
+    the library. It checks "already there", has `ListSources` write the index, then takes the
+    stations in and raises `ListsChanged`. A prepared list that isn't added has its copy deleted.
+- **`UserLibrary.RemoveList(entry)`**, also on the UI's thread, has `ListSources` write the index
+  without the entry, unmarks the list's stations and raises `ListsChanged`, then deletes the copy.
+- **Changes wait for the load** as the library's other changes do: the Station lists page offers
+  neither add nor remove until `UserLibrary.GetStationsAsync()` has returned, as Groups waits for
+  the library. So no change can write an index that lacks the lists not yet read.
+- **The results**, which the UI turns into a message:
   - added, with the counts of new and known stations;
   - not a list;
   - no stations;
@@ -97,9 +110,9 @@ check. `UserLibrary` gets the lists' stations from it:
   - couldn't be downloaded, for an error, no answer, or the 60 s timeout;
   - couldn't be read, for a picked file whose read fails, such as a cloud file while offline;
   - couldn't be saved.
-- **The counts.** "Known" are the list's stations that another source lists when it's added.
-  "New" are the rest, including stations known only from the user's data, as after a list is
-  removed and added again.
+- **The counts** are over the list's distinct stations, so two entries the matching rules make one
+  count once. "Known" are those another source lists when it's added. "New" are the rest,
+  including stations known only from the user's data, as after a list is removed and added again.
 
 Alternative: a list could be a second `StationLibrary`. It reads a single file lazily, though, and
 has no place for adding, removing or the index.
@@ -158,27 +171,40 @@ has no place for adding, removing or the index.
 - `CatalogUpdater`'s request becomes a small `ConditionalDownload`:
   - `If-None-Match` from a stored ETag;
   - a 60 s timeout;
-  - 200, 304 or "no answer".
+  - its outcomes: changed (200), unchanged (304), too large, or no answer.
   - Both the catalog and `ListSources` use it.
 - **A list's download is capped while it's read.** `ListSources` asks for a 32 MB cap. The body is
-  read with `ResponseHeadersRead`, as `App.LoadAsync` reads a logo, and counted as it arrives, so
-  a larger body stops at the cap and is reported as too large. The catalog's download keeps
-  today's behavior, with no cap.
+  read with `ResponseHeadersRead` and counted as it arrives, so a larger body stops at the cap and
+  ends as "too large", never as "no answer". `LoadIntoBufferAsync(max)` isn't used, since it throws
+  the same `HttpRequestException` as being offline. The catalog passes no cap and keeps today's
+  behavior.
+- **"Too large" counts as a check** for a list's daily check: its check time is recorded and its
+  copy kept, so a list that grew past the cap isn't downloaded again at every start.
 - The 24 h gate and the state differ: the catalog keeps `catalog.state.json`, and a list keeps its
   entry in `lists.json`.
 - **The rule that the ETag is sent only while the copy is in use** (#100's review) carries over. A
   list whose copy couldn't be read at this start is downloaded whole.
-- **`App` checks the lists after the catalog's check and its take-in** (`TakeInCatalog`), one at a
+- **The lists are checked after the catalog's check and its take-in** (`TakeInCatalog`), one at a
   time, on the same thread-pool task. So a list's check that gets no answer for 60 s never holds
   up a first catalog. A list's update only replaces its copy, and the next start reads it.
+- **`StartupUpdates` in Core runs that order**, so Core.Tests can drive it: await the library's
+  stations, check the catalog, take it in on the UI's thread, then snapshot, check and apply the
+  lists. `App`'s `UpdateCatalogAsync` becomes a call to it.
+- **`IUiThread`** (Core), with `Task RunAsync(Action)`, is how Core code hands a step to the UI's
+  thread. `Neradio.App` implements it with `MainThread.InvokeOnMainThreadAsync`; Core.Tests fake
+  it with one that records what ran through it. Core keeps no reference to MAUI.
 
 ### Who writes `lists.json`
 
 - **Only the UI's thread changes the index**, as only it changes `library.json`. That covers
   adding, removing, and a check's result.
-- **The check works on a snapshot** of the entries to check. The snapshot is taken on the UI's
-  thread (`MainThread.InvokeOnMainThreadAsync`), so it never reads the entries while an add or a
-  removal changes them. The downloads then run off the UI's thread.
+- **The check works on a snapshot** of the entries to check. `StartupUpdates` takes it through
+  `IUiThread`, so it never reads the entries while an add or a removal changes them. The downloads
+  then run off the UI's thread.
+- **Adding and removing change state only on the UI's thread.** The off-thread work, reading,
+  downloading and writing a new copy, is in `ListSources`' prepare step and the check, which
+  change nothing the UI reads. `UserLibrary.AddList` and `RemoveList` are synchronous and have no
+  await, so nothing in them can resume on the thread pool.
 - **A downloaded version goes to a new copy, `lists/<new id>`**, written off the UI's thread.
   Each entry names its copy in a `file` field. On the UI's thread, the check's result is then
   applied:
@@ -222,33 +248,42 @@ has no place for adding, removing or the index.
 - **`IListFilePicker`** (UI), implemented per platform in `Neradio.App`:
   - `PickAsync()`: MAUI's `FilePicker.Default.PickAsync` on both platforms, with no type filter,
     since Android doesn't know `.json.gz`. It returns the file's name and an open stream, or null
-    when cancelled. `ListSources.AddFileAsync` reads the stream with the cap, so a file that's too
-    large or whose read fails is reported as such, never as a cancel.
+    when cancelled. `ListSources.PrepareFileAsync` reads the stream with the cap, so a file that's
+    too large or whose read fails is reported as such, never as a cancel.
+  - **The stream throws `IOException` for a read that fails.** Each platform wraps what its own
+    stream throws, such as WinRT's `COMException` or `UnauthorizedAccessException`, as
+    `PicturePicker` already catches them. `PrepareFileAsync` maps only `IOException` to
+    "couldn't be read".
   - **To check in 7.2:** whether MAUI's `FilePicker` on Android copies the whole `content://` file
     into the app's cache before it returns. If it does, a huge or cloud file is copied before the
     cap applies, so Android's picker opens the content URI through `ContentResolver.OpenInputStream`
     instead, and a failed copy can't show as a cancel.
-  - `SaveAsync(suggestedName, bytes)`: on Windows, WinRT's `FileSavePicker`, initialized with the
+  - `ChooseTargetAsync(suggestedName)`: on Windows, WinRT's `FileSavePicker`, initialized with the
     window's handle as `FileOpenPicker` is. On Android, `Intent.ActionCreateDocument` with
-    `application/json`, through `ActivityResult`. Then it writes to the returned URI with
-    `ContentResolver.OpenOutputStream`. It returns whether a file was written.
+    `application/json`, through `ActivityResult`. It returns null when cancelled, or a target
+    with `OpenWriteAsync()`, `DeleteAsync()` and `IsNew`.
 - Neither needs a storage permission on Android 13+. The A73 runs Android 16.
 - **Alternative:** CommunityToolkit.Maui's `FileSaver` (MIT). It would add a package for one call
   per platform.
-- **A save that fails partway.**
-  - On Windows, the bytes are written to the picked file with `FileIO.WriteBytesAsync`, which
-    leaves the old content or the new. `FileSavePicker` may create the chosen file, empty, when
-    the user presses Save; 7.1 checks it. So a failed write deletes the picked file when it was
-    empty before the write (`StorageFile.DeleteAsync`), and keeps a file the user chose to
-    replace.
-  - On Android, a failed write deletes the document it created (`DocumentsContract.DeleteDocument`).
+- **A save that fails partway** is handled once, in the UI's export code: it writes to the
+  target, and on a failure deletes it when `IsNew`, then says the export couldn't be saved.
+  Neradio.UI.Tests pin that with a fake target, for a write that fails and one that succeeds, on
+  behalf of both platforms.
+  - On Windows, `IsNew` is whether the picked file's `DateCreated` is after the dialog opened.
+    `FileSavePicker` may create the file, empty, when the user presses Save; 7.1 checks it. A
+    file the user chose to replace was created earlier, so a failed write never deletes it, even
+    an empty one.
+  - On Android, `ActionCreateDocument` always creates a new document, so `IsNew` is always true,
+    and `DeleteAsync` is `DocumentsContract.DeleteDocument`.
 
 ### Screens
 
 - **Settings** gets a "Station lists" row, with the count, that opens `/settings/lists`.
-- **The app's frame knows the page.** `Shell.Parse` gets a `["settings", "lists"]` case: the top
-  bar reads "Station lists", Settings stays highlighted, and Back returns to Settings. Without it,
-  the path falls through to Browse's frame.
+- **The app's frame knows the page.** Without these, the path falls through to Browse's frame:
+  - `Shell.Parse` maps `["settings", "lists"]` to a `"lists"` screen;
+  - `Title` gives it "Station lists";
+  - the Back button's test takes it, beside `now`, `station` and `group`;
+  - the `section` that highlights a tab maps it to `"settings"`.
 - **The Station lists page** follows the concept's `listsView`. Its rows are:
   - the catalog, tagged "Built in", with its count; the starter list shows its own count until the
     catalog comes;
@@ -269,6 +304,10 @@ has no place for adding, removing or the index.
     expected to be tiny.
 - **[Removal hides rather than forgets until the app exits]** The station's page, reached through
   Back, still opens. The cost is one hidden entry per removed station until the next start.
+- **[Copies stay while an index is set aside]** The sweep waits while any `lists.<time>.json`
+  exists, so that restoring it finds its copies, and nothing deletes a set-aside file. Until the
+  user deletes it, unnamed copies, up to 32 MB each, stay in the data folder. Atomic writes make
+  a damaged index rare, so the lists' recovery is worth more than the space.
 - **[A list from a web address can change at any time]** It takes effect only at the next start, as
   the catalog's update does.
 - **[Android's file picker offers cloud files that aren't downloaded]** A read that fails is

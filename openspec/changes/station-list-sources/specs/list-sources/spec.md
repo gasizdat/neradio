@@ -155,11 +155,16 @@ Once a list is added, the app SHALL offer to make a group of its stations, named
 - **THEN** `kitchen` still holds its stations, and they stay in Browse
 
 ### Requirement: Removing a list
-Each of the user's lists SHALL have a button that removes it. Its stations SHALL leave Browse at once, except those another list also has, and those the user's data refers to: in a group, or with the user's name or logo (user-library). Those SHALL stay, and still play. The app SHALL say that the list was removed, and that its stations in the user's groups stay. The catalog SHALL NOT be removable.
+Each of the user's lists SHALL have a button that removes it. Its stations SHALL leave Browse at once, except those another list also has, and those the user's data refers to: in a group, or with the user's name or logo (user-library). Those SHALL stay, and still play. The app SHALL say that the list was removed and, when any of its stations stay for the user's data, how many. The catalog SHALL NOT be removable.
 
 #### Scenario: Remove a list
 - **WHEN** the user removes `kitchen.json`, whose station A is in Favorites and whose station B is in no group
 - **THEN** B leaves Browse, and A stays in Favorites, still plays, and stays in Browse after the lists' stations
+
+#### Scenario: Removal message
+- **WHEN** the user removes a list whose station A is in Favorites, whose station C they renamed, and whose station B is in no group and unchanged
+- **THEN** the app says that the list was removed, and that 2 of its stations stay
+- **AND** removing a list none of whose stations is grouped or changed says only that the list was removed
 
 #### Scenario: Station another list has
 - **WHEN** the user removes a list, and one of its stations is also in the catalog
