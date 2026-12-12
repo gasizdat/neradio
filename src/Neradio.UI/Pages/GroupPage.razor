@@ -103,17 +103,16 @@
         var content = StationListWriter.Write(group.Stations);
         try
         {
-            await using var stream = await target.OpenWriteAsync();
-            await stream.WriteAsync(content);
+            await target.WriteAsync(content);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (IOException)
         {
             if (target.IsNew)
                 await target.DeleteAsync();
             Messages.Show("The list couldn't be saved.");
             return;
         }
-        Messages.Show($"Saved {name}.");
+        Messages.Show($"Saved {target.Name}.");
     }
 
     // The group's name, with the characters Windows doesn't allow in a file's name replaced.

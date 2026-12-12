@@ -147,12 +147,13 @@ internal sealed partial class PhoneApp : AppSession
         await WakeAsync();
         await ClickAsync(".group-head .btn", "Export");
         await DocumentsNodeAsync("android:id/title", fileName);
+        // Before the save, so a run that fails after it still takes the file away.
+        _downloads.Add($"{Downloads}/{fileName}");
         var (x, y) = await DocumentsNodeAsync("android:id/button1", null);
         await Adb.ShellAsync($"input tap {x} {y}");
         await PickerClosedAsync("documentsui");
         await WaitForAsync("[role=status]", $"Saved {fileName}.");
         var path = await DownloadedAsync(fileName);
-        _downloads.Add(path);
         // Pulled, as the phone's shell takes no quotes from adb, and the name has spaces.
         var local = Path.Combine(Path.GetTempPath(), "neradio-app-tests", fileName);
         Directory.CreateDirectory(Path.GetDirectoryName(local)!);

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices.WindowsRuntime;
 using Neradio.UI;
 using Windows.Storage;
 using Windows.Storage.Pickers;
@@ -36,34 +37,39 @@ internal sealed class ListFilePicker : IListFilePicker
         var window = (Microsoft.UI.Xaml.Window)Application.Current!.Windows[0].Handler!.PlatformView!;
         var handle = WinRT.Interop.WindowNative.GetWindowHandle(window);
         WinRT.Interop.InitializeWithWindow.Initialize(picker, handle);
-        var opened = DateTimeOffset.Now;
         var file = await picker.PickSaveFileAsync();
         if (file is null)
             return null;
-        // A file the user chose to replace was made before the dialog opened.
-        var isNew = file.DateCreated >= opened;
+        // The dialog makes a new file empty. An empty file the user chose to replace holds nothing to
+        // lose, while a creation time would fail: Windows gives a file made just after one of the same
+        // name was deleted the deleted one's.
+        var properties = await file.GetBasicPropertiesAsync();
+        var isNew = properties.Size == 0;
         return new SavedFile(file, isNew);
     }
 
     private sealed class SavedFile(StorageFile file, bool isNew) : IListTarget
     {
+        public string Name => file.Name;
+
         public bool IsNew => isNew;
 
-        // Emptied first, as a replaced file may be longer than the export.
-        public async Task<Stream> OpenWriteAsync()
+        // Through a transaction, which replaces the file only once all of it is written.
+        public async Task WriteAsync(byte[] content)
         {
             try
             {
-                var stream = await file.OpenStreamForWriteAsync();
-                stream.SetLength(0);
-                return new ListFileStream(stream);
+                using var transaction = await file.OpenTransactedWriteAsync();
+                transaction.Stream.Size = 0;
+                var buffer = content.AsBuffer();
+                await transaction.Stream.WriteAsync(buffer);
+                await transaction.CommitAsync();
             }
             catch (Exception e) when (ListFileStream.IsPlatformFailure(e))
             {
                 throw new IOException(e.Message, e);
             }
         }
-
         // A file that can't be deleted, as one another app holds, stays: the message already says the
         // export failed.
         public async Task DeleteAsync()

@@ -27,7 +27,7 @@ internal sealed class ListFilePicker : IListFilePicker
             var guarded = new ListFileStream(content);
             return (name, guarded);
         }
-        catch (Java.IO.IOException e)
+        catch (Exception e) when (ListFileStream.IsPlatformFailure(e))
         {
             throw new IOException(e.Message, e);
         }
@@ -40,7 +40,20 @@ internal sealed class ListFilePicker : IListFilePicker
         intent.SetType("application/json");
         intent.PutExtra(Intent.ExtraTitle, suggestedName);
         var uri = await MainActivity.StartForResultAsync(intent);
-        return uri is null ? null : new CreatedDocument(uri);
+        if (uri is null)
+            return null;
+        // The save screen gives a taken name a number, as "name (1).json".
+        var resolver = Platform.AppContext.ContentResolver!;
+        string name;
+        try
+        {
+            name = NameOf(resolver, uri);
+        }
+        catch (Exception e) when (ListFileStream.IsPlatformFailure(e))
+        {
+            name = suggestedName;
+        }
+        return new CreatedDocument(uri, name);
     }
 
     private static string NameOf(ContentResolver resolver, Uri uri)
@@ -51,25 +64,28 @@ internal sealed class ListFilePicker : IListFilePicker
     }
 
     // The save screen always makes a new document, even for a name that's taken.
-    private sealed class CreatedDocument(Uri uri) : IListTarget
+    private sealed class CreatedDocument(Uri uri, string name) : IListTarget
     {
+        public string Name => name;
+
         public bool IsNew => true;
 
-        public Task<Stream> OpenWriteAsync()
+        public async Task WriteAsync(byte[] content)
         {
             var resolver = Platform.AppContext.ContentResolver!;
             try
             {
-                var content = resolver.OpenOutputStream(uri, "wt") ?? throw new IOException("The file can't be opened.");
-                return Task.FromResult<Stream>(new ListFileStream(content));
+                await using var stream = resolver.OpenOutputStream(uri, "wt") ?? throw new IOException("The file can't be opened.");
+                await stream.WriteAsync(content);
             }
-            catch (Java.IO.IOException e)
+            catch (Exception e) when (ListFileStream.IsPlatformFailure(e))
             {
                 throw new IOException(e.Message, e);
             }
         }
 
-        // A document that can't be deleted stays: the message already says the export failed.
+        // A document that can't be deleted, as one whose provider doesn't delete, stays: the message
+        // already says the export failed.
         public Task DeleteAsync()
         {
             var resolver = Platform.AppContext.ContentResolver!;
@@ -77,7 +93,7 @@ internal sealed class ListFilePicker : IListFilePicker
             {
                 DocumentsContract.DeleteDocument(resolver, uri);
             }
-            catch (Java.IO.IOException)
+            catch (Exception e) when (ListFileStream.IsPlatformFailure(e))
             {
             }
             return Task.CompletedTask;

@@ -15,11 +15,16 @@ public interface IListFilePicker
 // A file the save dialog chose.
 public interface IListTarget
 {
-    // Whether the dialog made the file, rather than the user choosing one to replace. Only a new one is
-    // deleted after a write that fails.
+    // As the file was saved, which the user or the platform may have changed from the suggested one.
+    string Name { get; }
+
+    // Whether the file is new, made by the dialog, rather than one the user chose to replace. Only a new
+    // one is deleted after a write that fails.
     bool IsNew { get; }
 
-    Task<Stream> OpenWriteAsync();
+    // The file's whole content. One that can't be written throws IOException, and leaves a file the user
+    // chose to replace as it was.
+    Task WriteAsync(byte[] content);
 
     Task DeleteAsync();
 }

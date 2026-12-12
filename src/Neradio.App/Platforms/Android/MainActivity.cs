@@ -10,12 +10,15 @@ public class MainActivity : MauiAppCompatActivity
 {
     private const int DocumentRequest = 4207;
 
-    // The document screen the app opened last; one is open at a time.
+    // The document screen the app opened last.
     private static TaskCompletionSource<Android.Net.Uri?>? _document;
 
-    // The document the user picked or made, or null when they cancelled.
+    // The document the user picked or made, or null when they cancelled. One screen is open at a time:
+    // a second press, as a quick double tap makes before the first screen shows, gets null.
     internal static Task<Android.Net.Uri?> StartForResultAsync(Intent intent)
     {
+        if (_document is { Task.IsCompleted: false })
+            return Task.FromResult<Android.Net.Uri?>(null);
         var result = new TaskCompletionSource<Android.Net.Uri?>();
         _document = result;
         // Its replacement, the Activity Result API, registers each launcher before the activity starts.

@@ -370,6 +370,18 @@ public sealed class GroupPageTests : ScreenContext
     }
 
     [Fact]
+    public void SavedNamesTheFileAsItWasSaved()
+    {
+        var night = NightDrive("Jazz Lounge");
+        ListPicker.Target = new FakeListTarget { Name = "Night drive (1).json" };
+        var page = RenderPage(night);
+
+        Export(page);
+
+        page.WaitForAssertion(() => Assert.Equal("Saved Night drive (1).json.", Messages.Text));
+    }
+
+    [Fact]
     public void DialogsFileName()
     {
         var night = NightDrive("Jazz Lounge");
