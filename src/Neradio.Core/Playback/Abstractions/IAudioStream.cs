@@ -13,7 +13,12 @@ public interface IAudioStream : IDisposable
     TimeSpan RebufferLevel { get; set; }
     // While the stream rebuffers, how much audio it waits for, which was RebufferLevel at the stall.
     TimeSpan? WaitingFor { get; }
+    // Its audio is what plays: it has neither run out nor stalled.
+    bool IsHeard { get; }
 
+    // Raised once, when enough audio is buffered for the stream to start, even if the one before it
+    // hasn't given way yet. It can arrive after Playing.
+    event Action? Ready;
     // Raised once, when the stream's audio starts to play.
     event Action? Playing;
     // Raised when its audio runs out while it plays and its connection is open: it falls silent and
@@ -29,7 +34,7 @@ public interface IAudioStream : IDisposable
     ValueTask WriteAsync(ReadOnlyMemory<byte> data, CancellationToken cancellation);
 
     // Its connection has ended: a stream that rebuffers plays what it has at once, and it doesn't
-    // rebuffer again.
+    // rebuffer again. A next stream takes over once its audio has run out.
     void PlayOut();
 
     // For a switch to another station: the stream plays on from its buffer until the next stream

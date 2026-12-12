@@ -27,7 +27,7 @@ internal abstract class MixerSource : IAudioStream
     // A stream can't be freed from its own sync.
     private readonly SyncProcedure _fadedOut;
     private readonly BassEngine _engine;
-    private volatile bool _isReady;
+    private int _isReady;
     private int _state;
     private volatile bool _isLeaving;
     // Its connection has ended, so it doesn't rebuffer.
@@ -63,11 +63,14 @@ internal abstract class MixerSource : IAudioStream
         }
     }
 
-    public bool IsReady => _isReady;
+    public bool IsReady => Volatile.Read(ref _isReady) != 0;
+    public bool IsHeard => _engine.IsCurrent(this) && !HasRunOut;
     // Replaced and PlaysOut count too.
     public bool HasRunOut => Volatile.Read(ref _state) % States != Plays;
     public bool IsLeaving => _isLeaving;
+    public bool HasEnded => _hasEnded;
 
+    public event Action? Ready;
     public event Action? Playing;
     public event Action? Stalled;
     public event Action? Resumed;
@@ -91,7 +94,10 @@ internal abstract class MixerSource : IAudioStream
     public void PlayOut()
     {
         _hasEnded = true;
+        // A stall reads it after it has counted the stream as run out, so one of the two takes over.
+        Interlocked.MemoryBarrier();
         CheckRebuffered();
+        _engine.TakeOver();
     }
 
     public void Leave()
@@ -147,9 +153,12 @@ internal abstract class MixerSource : IAudioStream
     protected void CheckReady()
     {
         CheckRebuffered();
-        if (_isReady || BufferedSeconds < StartSeconds)
+        if (IsReady || BufferedSeconds < StartSeconds)
             return;
-        _isReady = true;
+        // Both a write and the thread that creates the channel check it.
+        if (Interlocked.CompareExchange(ref _isReady, 1, 0) != 0)
+            return;
+        Raise(() => Ready?.Invoke());
         _engine.TakeOver();
     }
 

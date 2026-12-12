@@ -77,6 +77,7 @@ public sealed class BassEngineTests
         var old = Open("tone.mp3");
         await old.WriteAsync(5);
         Until(() => old.Has("Playing"));
+        old.Stream.PlayOut();
         var next = Open("high.mp3");
         await next.WriteAsync(10);
         var first = Pull(1);
@@ -191,7 +192,7 @@ public sealed class BassEngineTests
         Until(() => next.Has("Playing"));
         var mix = Pull(13);
         Thread.Sleep(Settle);
-        Assert.Equal(["Playing"], old.Raised);
+        Assert.Equal(["Playing", "Ready"], old.Raised.Order());
         var played = Part(mix, 0, 10);
         Assert.True(LongestSilence(played) <= LeadIn);
         Assert.True(Peak(played, 440) < Quiet);
@@ -327,6 +328,137 @@ public sealed class BassEngineTests
         Assert.False(old.Has("Stalled"));
     }
 
+    [Fact]
+    public async Task NextStreamIsReadyWhileTheOldOnePlays()
+    {
+        var old = Open("tone.mp3");
+        await old.WriteAsync(30);
+        Until(() => old.Has("Playing"));
+        var next = Open("high.mp3");
+
+        await next.WriteAsync(10);
+
+        Until(() => next.Has("Ready"));
+        var mix = Pull(1);
+        Thread.Sleep(Settle);
+        Assert.False(next.Has("Playing"));
+        Assert.True(old.Stream.IsHeard);
+        Assert.False(next.Stream.IsHeard);
+        Assert.True(Peak(mix, 440) > Loud);
+        Assert.True(Peak(mix, 660) < Quiet);
+    }
+
+    [Fact]
+    public async Task ReadyIsRaisedOnceWhenWrittenFromTwoThreads()
+    {
+        var feed = Open("tone.mp3");
+        var path = Path.Combine(AppContext.BaseDirectory, "Audio", "tone.mp3");
+        var file = await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken);
+
+        var writers = Enumerable.Range(0, 2).Select(_ => Task.Run(async () =>
+        {
+            for (var write = 0; write < 2; write++)
+                await feed.Stream.WriteAsync(file, TestContext.Current.CancellationToken);
+        }));
+        await Task.WhenAll(writers);
+
+        Until(() => feed.Has("Playing"));
+        Thread.Sleep(Settle);
+        var ready = feed.Raised.Count(raised => raised == "Ready");
+        Assert.Equal(1, ready);
+    }
+
+    [Fact]
+    public async Task HeardWhilePlayingAndNotOnceRunOut()
+    {
+        var feed = Open("tone.mp3");
+        await feed.WriteAsync(5);
+        Until(() => feed.Has("Playing"));
+        Assert.True(feed.Stream.IsHeard);
+
+        feed.Stream.PlayOut();
+        Pull(6);
+
+        Until(() => !feed.Stream.IsHeard);
+        Assert.False(feed.Has("Stalled"));
+    }
+
+    [Fact]
+    public async Task NotHeardWhileRebuffering()
+    {
+        var feed = await StalledAsync(TimeSpan.FromSeconds(4));
+
+        Assert.False(feed.Stream.IsHeard);
+        await feed.WriteAsync(5);
+        Until(() => feed.Has("Resumed"));
+        Assert.True(feed.Stream.IsHeard);
+    }
+
+    [Fact]
+    public async Task ReadyStreamWaitsWhileTheCurrentOneRebuffers()
+    {
+        var old = await StalledAsync(TimeSpan.FromSeconds(4));
+        var next = Open("high.mp3");
+        await next.WriteAsync(10);
+        Until(() => next.Has("Ready"));
+        var waiting = Pull(1);
+        Thread.Sleep(Settle);
+        Assert.False(next.Has("Playing"));
+        Assert.True(Peak(waiting) < Quiet);
+
+        old.Stream.Dispose();
+
+        Until(() => next.Has("Playing"));
+        var mix = Pull(LeadIn + 0.01);
+        // 2 seconds' fade would be at 5% here.
+        var started = Part(mix, LeadIn, LeadIn + 0.01);
+        Assert.True(Peak(started) > 0.4f);
+    }
+
+    [Fact]
+    public async Task ReadyStreamStartsOnlyOnceTheOldOneLeaves()
+    {
+        var old = Open("tone.mp3");
+        await old.WriteAsync(30);
+        Until(() => old.Has("Playing"));
+        var next = Open("high.mp3");
+        await next.WriteAsync(10);
+        Until(() => next.Has("Ready"));
+        Pull(1);
+        Thread.Sleep(Settle);
+        Assert.False(next.Has("Playing"));
+
+        old.Stream.Leave();
+
+        Until(() => next.Has("Playing"));
+        var mix = Pull(3);
+        Assert.Equal(0, LongestSilence(mix));
+        var middle = Part(mix, 0.95, 1.05);
+        Assert.InRange(Peak(middle, 440), 0.15f, 0.35f);
+        Assert.InRange(Peak(middle, 660), 0.15f, 0.35f);
+        var after = Part(mix, 2.5, 3);
+        Assert.True(Peak(after, 440) < Quiet);
+    }
+
+    [Fact]
+    public async Task ReadyStreamStartsAtFullVolumeOnceThePlayingOneIsDisposed()
+    {
+        var old = Open("tone.mp3");
+        await old.WriteAsync(30);
+        Until(() => old.Has("Playing"));
+        var next = Open("high.mp3");
+        await next.WriteAsync(10);
+        Until(() => next.Has("Ready"));
+        Pull(1);
+
+        old.Stream.Dispose();
+
+        Until(() => next.Has("Playing"));
+        var mix = Pull(LeadIn + 0.01);
+        var started = Part(mix, LeadIn, LeadIn + 0.01);
+        Assert.True(Peak(started) > 0.4f);
+    }
+
     // A stream that played 4.5 seconds, then stalled with its connection open. What's written next
     // goes on from the middle of the file, past its lead-in.
     private async Task<Feed> StalledAsync(TimeSpan level)
@@ -441,6 +573,7 @@ public sealed class BassEngineTests
             Stream = stream;
             var path = Path.Combine(AppContext.BaseDirectory, "Audio", file);
             _audio = File.ReadAllBytes(path);
+            stream.Ready += () => Add("Ready");
             stream.Playing += () => Add("Playing");
             stream.Stalled += () => Add("Stalled");
             stream.Resumed += () => Add("Resumed");
