@@ -45,8 +45,8 @@ None.
   ends with nothing played. A new event tells the screens the switch was cancelled.
 - `Neradio.UI`: the screens show "couldn't be reached" for a cancelled switch, as a short message
   (app-shell).
-- The engine (`IAudioStream.Leave`) is unchanged: the old stream leaves only once the new one is
-  ready.
+- The engine (`IAudioStream`): a `Ready` event says when the next stream could start, and `Leave`
+  starts it at once when it's already ready.
 - Data: on each switch, the old station downloads for as long as the new one takes to be ready, at
   most one round.
 - Covers Feature 13 and revises Q42 (`doc/entrypoint/UserStory.md`).

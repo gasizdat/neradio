@@ -26,27 +26,26 @@ The new behavior needs the old station to keep downloading until the new one is 
 
 `IAudioStream` gets a `Ready` event, raised once, when the stream has buffered enough to start, which is the engine's `IsReady`. It is raised whether or not the stream can play yet. While the old stream neither runs out nor leaves, the new one waits, ready, in the engine as `_next`.
 
-`Leave` takes whether to fade. `Leave(fade: true)` is today's behavior. `Leave(fade: false)` has the next ready stream take over at once with no envelope, and the old one is freed. `Leave` runs `TakeOver`, so a next stream that is already ready takes over from it at once.
+`Leave` runs the engine's takeover. Today it only plays the stream out, and a next stream takes over once it becomes ready. Under the hold, the next stream is already ready when `Leave` is called, so nothing else would start the fade.
 
-*Alternative:* mark the old stream as leaving at the switch, as now, and add an "un-leave" for a cancel. That was rejected: un-leaving races `TakeOver` on the mixer thread, and a stream left half-faded has no clean way back.
-
+Without a fade, nothing changes in the engine. Disposing the held stream removes it from the mix, and the engine's takeover then starts the ready next stream at full volume, as when an old stream runs out.
 ### The old session is held, not ended
 
 `Play` no longer ends the old session when something of it is audible. Instead:
 - The old session moves to `_held`, with its connection as `_leaving`. It is no longer `_audible`, so no title of it is shown, and the title poll and `Buffered` see only the new station.
-- Its run is not cancelled, so its current read goes on downloading.
+- Its run is not cancelled, so its current read goes on downloading. `ThrowIfEnded` compares the session with `_session` only when an attempt starts and after its read ends, so the read itself isn't cut short.
 - Its callbacks already return early, as `_session` is the new session. Its loop ends at the next `ThrowIfEnded`, so a held station whose connection is lost plays out its buffer and doesn't reconnect, as the spec asks. A held session that is between connections at the switch, reconnecting or waiting, has its run cancelled at once; only its play-out goes on.
 
-`AttemptAsync`, on a read that ends, calls `PlayOut` for the held connection, as it does for the audible one.
+`AttemptAsync`, on a read that ends, calls `PlayOut` for the held connection (`_leaving`), as it does for the audible one, instead of leaving it as it is.
 
 ### The new stream's Ready ends the hold
 
 The new session's connection's `Ready`, while `_held` is set:
-- calls `Leave(settings.Crossfade)` on the held stream;
+- with the crossfade on, calls `Leave()` on the held stream; with it off, disposes it;
 - cancels the held run, so its read ends and only the new station downloads;
 - clears `_held`.
 
-From then on everything goes as today. The engine fades, or cuts, and the new stream's `Playing` arrives through `OnPlaying` as now.
+If the held stream had run out, the engine starts the new one as soon as it's ready, and its `Playing` may come first. `OnPlaying` then ends the hold in the same way. From then on everything goes as today. The engine fades, or cuts, and the new stream's `Playing` arrives through `OnPlaying` as now.
 
 ### The first round decides
 
@@ -62,7 +61,7 @@ Out of the lock, it raises `StateChanged` and a new `SwitchCancelled(Station sta
 
 ### Third station, stop, network change
 
-- **Play while `_held` is set:** the held session stays held for the third station, and the second session ends at once: it was never heard. When the hold has already ended, so the second station is audible and the first fades out, today's `End(_audible)` applies. The fading stream is disposed, and the second session becomes the held one.
+- **Play while `_held` is set:** the held session stays held for the third station, and the second session ends at once: it was never heard. When the hold has already ended, so the second station is audible and the first fades out, the fading stream (`_leaving`) is disposed. The audible second session then becomes the held one, with its run going on and without `Leave()`.
 - **Stop, an interruption and the sleep timer:** these end the held session too. `End` cancels both runs.
 - **`NetworkChanged` while `_held` is set:** this drops the held connection by cancelling its run, so it plays out. It also restarts the new session's rounds, and that first round then decides.
 
