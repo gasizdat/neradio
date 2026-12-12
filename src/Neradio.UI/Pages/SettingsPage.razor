@@ -1,5 +1,6 @@
 @page "/settings"
 @inject Settings Settings
+@inject UserLibrary Library
 @inject Messages Messages
 @inject IJSRuntime JS
 
@@ -13,6 +14,15 @@
         @* Through @bind, so a change that can't be saved turns the switch back in the page too. *@
         <input type="checkbox" role="switch" @bind:get="Settings.Crossfade" @bind:set="Turn" />
     </label>
+    <div class="list">
+        <div class="row">
+            <a class="row-main" href="settings/lists">
+                <span class="row-title"><span>Station lists</span></span>
+                <span class="row-meta">@ListsMeta()</span>
+            </a>
+            <span class="row-actions"><a class="icon-btn" href="settings/lists" aria-label="Station lists"><Icon Name="next" /></a></span>
+        </div>
+    </div>
     @* BlazorWebView opens a link to another site in the system's browser. *@
     <p class="hint credit">
         Stations from IPRD, the International Public Radio Directory, under the MIT license.
@@ -21,12 +31,28 @@
 </div>
 
 @code {
+    // Null until the library has read the lists.
+    private int? _lists;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Library.GetStationsAsync();
+        _lists = Library.Lists.Count();
+    }
+
     // The scroll area is Browse's too, and may still be scrolled down from it.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
             await JS.InvokeVoidAsync("neradio.scrollToTop");
     }
+
+    private string ListsMeta() => _lists switch
+    {
+        null or 0 => "The catalog, and lists you add",
+        1 => "The catalog, and 1 list you added",
+        var count => $"The catalog, and {count} lists you added",
+    };
 
     private void Turn(bool on) => Messages.Save(() => Settings.SetCrossfade(on));
 }

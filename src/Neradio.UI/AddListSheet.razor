@@ -1,0 +1,122 @@
+@* Station lists' "Add a list": a file, or a web address. A list is read, and copied, off the UI's
+   thread, and added on it. Once it's added, the sheet says what it added, and offers a group of its
+   stations; closing the sheet declines. *@
+@inject UserLibrary Library
+@inject ListSources Sources
+@inject IListFilePicker Picker
+@inject Messages Messages
+
+<div class="sheet-layer">
+    <div class="sheet" role="dialog" aria-label="Add a list">
+        <div class="sheet-head">
+            <h2>Add a list</h2>
+            <button class="icon-btn" aria-label="Close" @onclick="Close"><Icon Name="x" /></button>
+        </div>
+        @if (_added is { Entry: { } entry } added)
+        {
+            <p class="added">@Added(entry, added)</p>
+            <div class="sheet-actions">
+                <button class="btn" @onclick="Close">Done</button>
+                <button class="btn btn--primary" @onclick="MakeGroupAsync">Make a group “@entry.GroupName”</button>
+            </div>
+        }
+        else
+        {
+            <p class="hint">A station list, as neradio exports a group: a .json file, or the same gzipped.</p>
+            <div class="inline">
+                <button class="btn" disabled="@(_busy is not null)" @onclick="PickAsync"><Icon Name="plus" />Choose a file</button>
+            </div>
+            <div class="field">
+                <label for="list-address">Web address</label>
+                <div class="inline">
+                    <input id="list-address" type="text" inputmode="url" autocomplete="off" placeholder="https://example.org/stations.json"
+                           disabled="@(_busy is not null)" @bind="_address" @bind:event="oninput" />
+                    <button class="btn btn--primary" disabled="@(_busy is not null)" @onclick="DownloadAsync">Add</button>
+                </div>
+            </div>
+            @if (_busy is not null)
+            {
+                <p class="hint busy">@_busy</p>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    private string _address = "";
+    // What the sheet is doing, while it reads or downloads a list.
+    private string? _busy;
+    private ListAdded? _added;
+
+    [Parameter, EditorRequired]
+    public EventCallback Close { get; set; }
+
+    private static string Added(ListEntry entry, ListAdded added)
+    {
+        var fresh = added.New == 1 ? "1 new station" : $"{added.New} new stations";
+        return added.Known == 0 ? $"Added {entry.Name}: {fresh}." : $"Added {entry.Name}: {fresh}, {added.Known} already known.";
+    }
+
+    private static string Failure(ListResult result) => result switch
+    {
+        ListResult.NotAList => "That isn't a station list.",
+        ListResult.NoStations => "That list holds no stations.",
+        ListResult.TooLarge => "That list is too large. A list can be up to 32 MB.",
+        ListResult.AlreadyThere => "That list is already there.",
+        ListResult.NotAWebAddress => "Type a web address that starts with http:// or https://.",
+        ListResult.NotDownloaded => "The list couldn't be downloaded.",
+        ListResult.NotRead => "The file couldn't be read.",
+        _ => "The list couldn't be saved.",
+    };
+
+    private async Task PickAsync()
+    {
+        var picked = await Picker.PickAsync();
+        if (picked is not { } file)
+            return;
+        _busy = "Reading the list…";
+        ListPreparation preparation;
+        await using (file.Content)
+            preparation = await Task.Run(() => Sources.PrepareFileAsync(file.Name, file.Content));
+        Add(preparation);
+    }
+
+    private async Task DownloadAsync()
+    {
+        _busy = "Downloading the list…";
+        var address = _address;
+        var preparation = await Task.Run(() => Sources.PrepareUrlAsync(address));
+        Add(preparation);
+    }
+
+    private void Add(ListPreparation preparation)
+    {
+        _busy = null;
+        if (preparation.List is not { } list)
+        {
+            Messages.Show(Failure(preparation.Result));
+            return;
+        }
+        ListAdded? added = null;
+        var failure = Failure(ListResult.NotSaved);
+        if (!Messages.Save(() => added = Library.AddList(list), failure))
+            return;
+        if (added!.Result != ListResult.Added)
+        {
+            Messages.Show(Failure(added.Result));
+            return;
+        }
+        _added = added;
+    }
+
+    // The group is a copy of the list's stations: later updates and the list's removal leave it be.
+    private async Task MakeGroupAsync()
+    {
+        var entry = _added!.Entry!;
+        var stations = Library.StationsOf(entry);
+        if (!Messages.Save(() => Library.CreateGroup(entry.GroupName, stations), "The group couldn't be saved."))
+            return;
+        Messages.Show($"Made the group {entry.GroupName}.");
+        await Close.InvokeAsync();
+    }
+}

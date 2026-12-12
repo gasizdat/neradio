@@ -117,9 +117,9 @@ hand check can see.
 
 ## 5. Screens: Station lists
 
-- [ ] 5.1 Add the "Station lists" row to Settings, with the count of the user's lists. Verify with
+- [x] 5.1 Add the "Station lists" row to Settings, with the count of the user's lists. Verify with
   "Open Settings" and "Open Station lists".
-- [ ] 5.2 Add the Station lists page at `/settings/lists`, as design.md's "Screens" says, and its
+- [x] 5.2 Add the Station lists page at `/settings/lists`, as design.md's "Screens" says, and its
   screen in `Shell`: `Parse`, `Title`, the Back button's test and the `section` that highlights a
   tab. Verify with:
   - "Catalog and one list" and "No lists of the user's";
@@ -127,16 +127,16 @@ hand check can see.
   - a test that the page's top bar reads "Station lists", with Settings highlighted and a Back
     button that returns to Settings;
   - a test that the page offers no add or remove until the library has loaded.
-- [ ] 5.3 Add the "Add a list" sheet, over `IListFilePicker` and the web address field, with a
+- [x] 5.3 Add the "Add a list" sheet, over `IListFilePicker` and the web address field, with a
   message for each result of `PrepareFileAsync`, `PrepareUrlAsync` and `AddList`. Verify with:
   - "Plain list", "File that isn't a list", "Picker cancelled", "File that can't be read",
     "List from a web address", "Address that isn't a web address", "Offline", "Same address
     twice" and "Huge file", at the screen's level;
   - a test that the sheet's field and buttons are disabled while a download runs.
-- [ ] 5.4 The "added" message offers "Make a group '<name>'", as design.md's "A group from an
+- [x] 5.4 The "added" message offers "Make a group '<name>'", as design.md's "A group from an
   added list" says. Verify with "Accept the offer", "Decline the offer" and "Group that can't be
   saved", at the screen's level.
-- [ ] 5.5 Each list's remove button removes it, and says so. Verify with "Remove a list" and
+- [x] 5.5 Each list's remove button removes it, and says so. Verify with "Remove a list" and
   "Removal that can't be saved", at the screen's level, and a test that the catalog's row has no
   remove button.
 

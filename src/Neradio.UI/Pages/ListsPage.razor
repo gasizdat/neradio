@@ -1,0 +1,81 @@
+@page "/settings/lists"
+@inherits PlayerView
+@inject Messages Messages
+@inject IJSRuntime JS
+
+<div class="page">
+    <BackLink />
+    <div class="page-head"><h1>Station lists</h1></div>
+    <div class="list">
+        <div class="row">
+            <span class="row-main">
+                <span class="row-title"><span>Station catalog</span><span class="tag">Built in</span></span>
+                @if (_isLoaded)
+                {
+                    <span class="row-meta">@StationLook.Count(Library.BuiltInCount)</span>
+                }
+            </span>
+        </div>
+        @foreach (var entry in Library.Lists)
+        {
+            var count = Library.StationsOf(entry).Length;
+            <div @key="entry.Id" class="row">
+                <span class="row-main">
+                    <span class="row-title"><span>@entry.Name</span></span>
+                    <span class="row-meta">@Source(entry) · @StationLook.Count(count)</span>
+                </span>
+                <span class="row-actions">
+                    <button class="icon-btn" aria-label="Remove @entry.Name" @onclick="() => Remove(entry)"><Icon Name="trash" /></button>
+                </span>
+            </div>
+        }
+    </div>
+    @* Nothing that changes the lists until the library has read them, so no index is written without
+       the lists not yet read. *@
+    @if (_isLoaded)
+    {
+        <div class="inline"><button class="btn" @onclick="Open"><Icon Name="plus" />Add a list from a file or a web address</button></div>
+    }
+    @if (_isAdding)
+    {
+        <AddListSheet Close="Close" />
+    }
+</div>
+
+@code {
+    private bool _isLoaded;
+    private bool _isAdding;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Library.GetStationsAsync();
+        _isLoaded = true;
+    }
+
+    // The scroll area is Browse's too, and may still be scrolled down from it.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await JS.InvokeVoidAsync("neradio.scrollToTop");
+    }
+
+    private static string Source(ListEntry entry) => entry.Url is { } url ? $"From {url.Host}" : "From a file";
+
+    private void Remove(ListEntry entry)
+    {
+        var kept = 0;
+        if (!Messages.Save(() => kept = Library.RemoveList(entry)))
+            return;
+        var text = kept switch
+        {
+            0 => $"Removed {entry.Name}.",
+            1 => $"Removed {entry.Name}. 1 of its stations stays, for your groups and names.",
+            _ => $"Removed {entry.Name}. {kept} of its stations stay, for your groups and names.",
+        };
+        Messages.Show(text);
+    }
+
+    private void Open() => _isAdding = true;
+
+    private void Close() => _isAdding = false;
+}

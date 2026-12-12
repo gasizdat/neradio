@@ -40,6 +40,7 @@ public abstract class ScreenContext : BunitContext
         });
         Services.AddNeradioUI();
         Services.AddSingleton<IPicturePicker>(Picker);
+        Services.AddSingleton<IListFilePicker>(ListPicker);
         JSInterop.SetupVoid("history.back");
         JSInterop.SetupVoid("neradio.restoreBrowseScroll");
         JSInterop.SetupVoid("neradio.scrollToTop");
@@ -58,6 +59,7 @@ public abstract class ScreenContext : BunitContext
     private protected FakeHttp Http { get; }
     private protected MemoryFolder Folder { get; } = new();
     private protected FakePicker Picker { get; } = new();
+    private protected FakeListPicker ListPicker { get; } = new();
     private protected Messages Messages => Services.GetRequiredService<Messages>();
 
     protected static Station Station(string name, Uri stream) => new() { Name = name, PrimaryStream = stream };
