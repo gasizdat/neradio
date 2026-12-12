@@ -42,7 +42,8 @@ hand check can see.
     and every copy is kept; restoring the set-aside index brings the lists back;
   - a test that a list whose copy can't be saved isn't added;
   - "File that can't be read", with a stream whose read throws `IOException`;
-  - "List without stations".
+  - "List without stations";
+  - a test that a prepared list holds its parsed stations and its bytes' hash.
 - [ ] 2.2 `PrepareUrlAsync`: http and https only, with a 60 s timeout, and the body capped at
   32 MB while it's read. `ConditionalDownload` gets the "too large" outcome. Verify with "List
   from a web address", "Address that isn't a web address" and "Offline", and tests that the
@@ -61,7 +62,7 @@ hand check can see.
   - "Station already in the catalog" and "Station the user renamed";
   - a test that a list whose copy can't be read is skipped for that start, and kept.
 - [ ] 3.2 `UserLibrary.AddList(prepared)`, synchronous: it checks "already there" (same URL by
-  `StreamUrl.Normalize`'s rules, or bytes equal to a list's copy), has `ListSources` write the
+  `StreamUrl.Normalize`'s rules, or the same hash as a list's copy), has `ListSources` write the
   index, and only then appends the list's new stations. It returns the counts of new and known
   ones over the list's distinct stations, and raises `ListsChanged` (renamed from
   `StationsAdded`), then `Changed`. Verify with:
@@ -70,6 +71,7 @@ hand check can see.
     and "List added while a removed list's station is shown";
   - "List removed and added again", "Same file twice" and "Same address twice";
   - a test that a list with two entries for one station counts it once;
+  - a test that `AddList` reads no file from the data folder;
   - a test that an index write that fails deletes the new copy, adds no station to
     `KnownStations`, and gives no matched station an ID;
   - a test that every station's index from before still names the same station after.

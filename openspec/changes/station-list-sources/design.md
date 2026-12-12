@@ -90,7 +90,8 @@ The dependency runs one way, `UserLibrary` → `ListSources`, so the two singlet
 - **Adding takes two steps:**
   - `ListSources.PrepareFileAsync(name, stream)` reads the picked file with the cap, and
     `PrepareUrlAsync(text)` checks that the text is an http or https URL and downloads it. Either
-    checks the list, writes its copy under a new name, and returns a prepared list or a failure.
+    parses the list once, hashes its bytes, writes its copy under a new name, and returns a
+    prepared list or a failure.
     They run off the UI's thread and change no state anyone else reads.
   - `UserLibrary.AddList(prepared)` is synchronous, on the UI's thread, like every other change to
     the library. It checks "already there", has `ListSources` write the index, then takes the
@@ -221,8 +222,12 @@ has no place for adding, removing or the index.
 - **Reading is capped at 32 MB**, before and after unpacking. The read counts the bytes, so a
   gzip bomb stops at the cap; the `Content-Length` isn't trusted.
 - The catalog is 6.4 MB unpacked, so 32 MB leaves room for a list five times its size.
-- **A list is read twice:** once to accept or reject it, and again into `KnownStations`. Only the
-  first read decides, so nothing changes for a list that's rejected.
+- **A list is parsed once, in the prepare step**, off the UI's thread, into its stations. The
+  prepared list carries them and a SHA-256 hash of its bytes, so `AddList` on the UI's thread
+  reads no file and parses nothing: it compares the hash and the URL, writes the index, and runs
+  `KnownStations.Add` over the parsed stations, as `TakeInCatalog` takes a parsed catalog.
+- **Each stored list's hash is kept in memory**, computed when the load reads its copy and again
+  when a check replaces it. It's what "already there" compares, for bytes equal to a list's copy.
 
 ### Web addresses
 
