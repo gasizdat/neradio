@@ -446,13 +446,13 @@ public sealed class GroupPageTests : ScreenContext
 
     // The script reports an 800-pixel viewport, as Blazor's does: 13 rows, and 10 drawn on each side.
     [Fact]
-    public void LargeGroup()
+    public async Task LargeGroup()
     {
         var entries = Enumerable.Range(0, 5_000).Select(n => $$"""{"name": "Station {{n}}", "streams": ["https://s{{n}}.example/live"]}""");
         StationList = $$"""{"version": 1, "stations": [{{string.Join(",", entries)}}]}""";
         JSInterop.SetupVoid("Blazor._internal.Virtualize.init");
         Load();
-        var stations = Library.GetStationsAsync().GetAwaiter().GetResult();
+        var stations = await Library.GetStationsAsync();
         var large = Library.CreateGroup("Large", stations)!;
         var page = RenderPage(large);
         page.WaitForElement(".row");

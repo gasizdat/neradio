@@ -49,11 +49,11 @@ public sealed class ListsPageTests : ScreenContext
     // Station lists screen
 
     [Fact]
-    public void CatalogAndOneList()
+    public async Task CatalogAndOneList()
     {
         Load();
         Http.Bytes(ClubUrl, Encoding.UTF8.GetBytes(Club(12)), "application/json");
-        var preparation = Sources.PrepareUrlAsync(ClubUrl.AbsoluteUri).GetAwaiter().GetResult();
+        var preparation = await Sources.PrepareUrlAsync(ClubUrl.AbsoluteUri);
         Library.AddList(preparation.List!);
 
         var page = Render<ListsPage>();
@@ -117,7 +117,7 @@ public sealed class ListsPageTests : ScreenContext
     // Adding a list from a file
 
     [Fact]
-    public void PlainList()
+    public async Task PlainList()
     {
         ListPicker.Next = ("kitchen.json", Encoding.UTF8.GetBytes(Kitchen));
         var page = OpenSheet();
@@ -125,7 +125,7 @@ public sealed class ListsPageTests : ScreenContext
         page.Find(".sheet .inline .btn").Click();
 
         page.WaitForAssertion(() => Assert.Equal("Added kitchen.json: 3 new stations.", page.Find(".sheet .added").TextContent));
-        var shown = Library.GetShownAsync().GetAwaiter().GetResult();
+        var shown = await Library.GetShownAsync();
         Assert.Equal(["Jazz Lounge", "Radio Bremen", "Kitchen One", "Kitchen Two", "Kitchen Three"], shown.Select(station => station.Name));
         Assert.Equal("kitchen.json", page.FindAll(".list .row")[1].QuerySelector(".row-title > span")!.TextContent);
     }
@@ -372,7 +372,7 @@ public sealed class ListsPageTests : ScreenContext
     // Removing a list
 
     [Fact]
-    public void RemoveAList()
+    public async Task RemoveAList()
     {
         var entry = AddList("kitchen.json", Kitchen);
         var stations = Library.StationsOf(entry);
@@ -383,7 +383,7 @@ public sealed class ListsPageTests : ScreenContext
 
         Assert.Equal("Removed kitchen.json. 1 of its stations stays, for your groups and names.", Messages.Text);
         Assert.Single(page.FindAll(".list .row"));
-        var shown = Library.GetShownAsync().GetAwaiter().GetResult();
+        var shown = await Library.GetShownAsync();
         Assert.Equal(["Jazz Lounge", "Radio Bremen", "Kitchen One"], shown.Select(station => station.Name));
     }
 

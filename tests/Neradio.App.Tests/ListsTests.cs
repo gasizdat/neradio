@@ -144,7 +144,7 @@ public sealed class ListsTests
             await app.WaitForAsync("[role=status]", "The list couldn't be saved.");
             var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
             while (changes.Count < 4 && DateTime.UtcNow < deadline)
-                await Task.Delay(100);
+                await Task.Delay(100, TestContext.Current.CancellationToken);
             Assert.Equal([WatcherChangeTypes.Created, WatcherChangeTypes.Deleted, WatcherChangeTypes.Created, WatcherChangeTypes.Deleted], changes);
             Assert.False(File.Exists(path));
         }
