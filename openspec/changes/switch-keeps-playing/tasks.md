@@ -1,8 +1,9 @@
 ## 1. The engine
 
 - [ ] 1.1 `IAudioStream` gets a `Ready` event, raised once when the stream has buffered enough to
-  start, whether or not it can play yet: `CheckReady` claims readiness by compare-exchange.
-  `FakeEngine` raises it. Verify with engine tests: a stream opened while another plays raises
+  start, whether or not it can play yet: `CheckReady` claims readiness by compare-exchange, so
+  `_isReady` becomes an `int`. `FakeEngine`'s stream gets `Ready` and `IsHeard` for the player tests
+  to drive, as they drive `Playing` today. Verify with engine tests: a stream opened while another plays raises
   `Ready` and not `Playing`, and raises `Ready` once when written to from two threads.
 - [ ] 1.2 `IAudioStream` gets `IsHeard`: current, and neither run out nor rebuffering. Verify with
   engine tests: true while a stream plays, false while it rebuffers and once it has run out after
@@ -12,7 +13,9 @@
   while the current one rebuffers, and starts at full volume once the current one is disposed; one
   opened and ready while another plays starts only after `Leave`, with the fade; disposing the
   playing one instead starts it at full volume; after `PlayOut`, it starts once the current one has
-  run out. The existing `BassEngineTests` still pass.
+  run out. `NextStreamPlaysOnceTheOldOnesAudioRunsOut` writes the old stream's audio without a
+  `PlayOut`, so under the new rule its old stream would stall: it calls `PlayOut` first, as the
+  player does when a connection ends. The other `BassEngineTests` still pass.
 
 ## 2. The player
 
