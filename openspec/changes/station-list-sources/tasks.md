@@ -54,14 +54,14 @@ hand check can see.
 
 ## 3. Core: lists in the library
 
-- [ ] 3.1 `UserLibrary.LoadAsync` reads the catalog's stations, then each list's copy in index order,
+- [x] 3.1 `UserLibrary.LoadAsync` reads the catalog's stations, then each list's copy in index order,
   off the caller's thread. It records each source's stations in the source's order, and a station
   is listed while any source has it. Verify with:
   - "Two lists", through `UserLibrary.GetShownAsync()`'s order (design.md's "Browse's order isn't the
     index order");
   - "Station already in the catalog" and "Station the user renamed";
   - a test that a list whose copy can't be read is skipped for that start, and kept.
-- [ ] 3.2 `UserLibrary.AddList(prepared)`, synchronous: it checks "already there" (same URL by
+- [x] 3.2 `UserLibrary.AddList(prepared)`, synchronous: it checks "already there" (same URL by
   `StreamUrl.Normalize`'s rules, or the same hash as a list's copy), has `ListSources` write the
   index, and only then appends the list's new stations. It returns the counts of new and known
   ones over the list's distinct stations, and raises `ListsChanged` (renamed from
@@ -75,7 +75,7 @@ hand check can see.
   - a test that an index write that fails deletes the new copy, adds no station to
     `KnownStations`, and gives no matched station an ID;
   - a test that every station's index from before still names the same station after.
-- [ ] 3.3 `UserLibrary.RemoveList(entry)`, synchronous: it unmarks the stations no other source
+- [x] 3.3 `UserLibrary.RemoveList(entry)`, synchronous: it unmarks the stations no other source
   has, keeps every station in `KnownStations`, has the index written and then the copy deleted,
   and raises `ListsChanged`. Add `UserLibrary.IsShown(station)`: listed, or in the user's data.
   Verify with:

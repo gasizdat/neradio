@@ -33,6 +33,9 @@ public sealed record PreparedList(string Name, Uri? Url, string? ETag, string Fi
 // Either a prepared list, or why there's none.
 public sealed record ListPreparation(ListResult Result, PreparedList? List);
 
+// Added, with the entry and the counts of new and known stations, or already there.
+public sealed record ListAdded(ListResult Result, ListEntry? Entry, int New, int Known);
+
 // The lists the user added: lists.json, the copies under lists/, reading and fetching a list. The index
 // changes only on the UI's thread; reading, downloading and writing a new copy run off it, and change
 // nothing anyone else reads. It knows nothing of UserLibrary, which adds and removes the lists.
@@ -68,19 +71,11 @@ public sealed class ListSources
     {
         var entries = ReadIndex();
         _entries.AddRange(entries);
-        var read = new List<(ListEntry, Station[])>();
-        foreach (var entry in entries)
-        {
-            var copy = ReadCopy(entry.File);
-            if (copy is null)
-                continue;
-            var (reading, stations) = await ListContent.ReadAsync(copy).ConfigureAwait(false);
-            if (reading != ListReading.Read)
-                continue;
-            _hashes[entry.Id] = SHA256.HashData(copy);
-            read.Add((entry, stations));
-        }
-        return read.ToArray();
+        if (entries.Length == 0)
+            return [];
+        // On the thread pool: the copies are read and parsed without an await, and the first caller may
+        // be the UI's thread.
+        return await Task.Run(() => ReadCopiesAsync(entries)).ConfigureAwait(false);
     }
 
     // A stream whose read fails throws IOException, which is a file that can't be read.
@@ -178,6 +173,23 @@ public sealed class ListSources
             .Split('/', StringSplitOptions.RemoveEmptyEntries)
             .LastOrDefault();
         return segment is null ? url.Host : Uri.UnescapeDataString(segment);
+    }
+
+    private async Task<(ListEntry Entry, Station[] Stations)[]> ReadCopiesAsync(ListEntry[] entries)
+    {
+        var read = new List<(ListEntry, Station[])>();
+        foreach (var entry in entries)
+        {
+            var copy = ReadCopy(entry.File);
+            if (copy is null)
+                continue;
+            var (reading, stations) = await ListContent.ReadAsync(copy).ConfigureAwait(false);
+            if (reading != ListReading.Read)
+                continue;
+            _hashes[entry.Id] = SHA256.HashData(copy);
+            read.Add((entry, stations));
+        }
+        return read.ToArray();
     }
 
     private async Task<ListPreparation> PrepareAsync(string name, Uri? url, string? etag, byte[] bytes)

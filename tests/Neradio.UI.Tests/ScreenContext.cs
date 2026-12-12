@@ -31,6 +31,7 @@ public abstract class ScreenContext : BunitContext
         Services.AddSingleton<IStationListFile>(_ => new ListFile(StationList));
         Services.AddSingleton<StationLibrary>();
         Services.AddSingleton<IUserDataFolder>(Folder);
+        Services.AddSingleton(_ => new ListSources(client, Folder, Time));
         Services.AddSingleton<UserLibrary>();
         Services.AddSingleton(services =>
         {

@@ -74,7 +74,7 @@
     {
         base.OnInitialized();
         Library.Changed += ForgetMatching;
-        Library.StationsAdded += ReadAgain;
+        Library.ListsChanged += ReadAgain;
         Updater.CheckingChanged += Refresh;
     }
 
@@ -93,7 +93,7 @@
     {
         base.Dispose();
         Library.Changed -= ForgetMatching;
-        Library.StationsAdded -= ReadAgain;
+        Library.ListsChanged -= ReadAgain;
         Updater.CheckingChanged -= Refresh;
     }
 

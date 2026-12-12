@@ -19,6 +19,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<Player>();
         services.AddSingleton<Settings>();
         services.AddSingleton<StationLibrary>();
+        services.AddSingleton<ListSources>();
         services.AddSingleton<UserLibrary>();
         services.AddSingleton<CatalogUpdater>();
         return services;

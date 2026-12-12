@@ -68,7 +68,7 @@
     {
         Navigation.LocationChanged += OnLocationChanged;
         Library.Changed += Refresh;
-        Library.StationsAdded += ReadAgain;
+        Library.ListsChanged += ReadAgain;
         Messages.Changed += Refresh;
         _stations = await Library.GetStationsAsync();
     }
@@ -77,7 +77,7 @@
     {
         Navigation.LocationChanged -= OnLocationChanged;
         Library.Changed -= Refresh;
-        Library.StationsAdded -= ReadAgain;
+        Library.ListsChanged -= ReadAgain;
         Messages.Changed -= Refresh;
     }
 
