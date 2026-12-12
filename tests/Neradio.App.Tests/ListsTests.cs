@@ -51,6 +51,7 @@ public sealed class ListsTests
         await app.GoToAsync("groups");
         await app.ClickAsync(".group-card", "3 stations");
         await app.WaitForAsync(".group-head h1", "list");
+        await app.WaitForAsync(".list .row");
         Assert.Equal(Listed, await app.RowsAsync());
     }
 

@@ -21,6 +21,7 @@ public sealed class FavoritesTests
         await app.GoToAsync("groups/favorites");
 
         await app.WaitForAsync(".group-head h1", "Favorites");
+        await app.WaitForAsync(".list .row");
         Assert.Equal([TestStations.First, "Station 03", "Station 04"], await app.RowsAsync());
     }
 }
