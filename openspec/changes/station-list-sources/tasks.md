@@ -26,7 +26,7 @@ hand check can see.
 
 ## 2. Core: the stored lists
 
-- [ ] 2.1 Add `ListSources`, with `lists.json` and the copies under `lists/`, as design.md's
+- [x] 2.1 Add `ListSources`, with `lists.json` and the copies under `lists/`, as design.md's
   "Stored lists" says:
   - each entry names its copy in `file`, and the copy is written before the index;
   - unnamed copies are swept at start, only once the index was read (a missing one counts) and
@@ -44,12 +44,12 @@ hand check can see.
   - "File that can't be read", with a stream whose read throws `IOException`;
   - "List without stations";
   - a test that a prepared list holds its parsed stations and its bytes' hash.
-- [ ] 2.2 `PrepareUrlAsync`: http and https only, with a 60 s timeout, and the body capped at
+- [x] 2.2 `PrepareUrlAsync`: http and https only, with a 60 s timeout, and the body capped at
   32 MB while it's read. `ConditionalDownload` gets the "too large" outcome. Verify with "List
   from a web address", "Address that isn't a web address" and "Offline", and tests that the
   timeout adds nothing and that a body over 32 MB stops at the cap and is reported as too large,
   not as couldn't be downloaded.
-- [ ] 2.3 Name each list as list-sources' "Station lists screen" says. Verify with tests for a
+- [x] 2.3 Name each list as list-sources' "Station lists screen" says. Verify with tests for a
   file's name, a URL's last path segment, and a URL with no path.
 
 ## 3. Core: lists in the library
