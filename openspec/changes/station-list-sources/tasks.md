@@ -160,11 +160,11 @@ hand check can see.
 
 ## 7. The platform pickers
 
-- [ ] 7.1 Implement `IListFilePicker` on Windows: `FilePicker` to pick, with read errors wrapped as
+- [x] 7.1 Implement `IListFilePicker` on Windows: `FilePicker` to pick, with read errors wrapped as
   `IOException`, and `FileSavePicker` with the window's handle to save. Check whether the dialog
   creates the file, empty, on Save; `IsNew` compares the file's `DateCreated` with when the dialog
   opened. Verify with 8.1's app tests.
-- [ ] 7.2 Implement `IListFilePicker` on Android: `ActionCreateDocument` to save, with `IsNew`
+- [x] 7.2 Implement `IListFilePicker` on Android: `ActionCreateDocument` to save, with `IsNew`
   always true and `DeleteAsync` through `DocumentsContract.DeleteDocument`. To pick, check whether
   MAUI's `FilePicker` copies the whole file into the cache before it returns; if it does, open the
   content URI through `ContentResolver.OpenInputStream` instead, as design.md says. Read errors
@@ -181,15 +181,15 @@ hand check can see.
   - a list picked through the system's file picker is added: on Windows through window messages,
     and on the A73 from Downloads through `uiautomator`, as the photo picker is driven;
   - an export saved through the system's save dialog reads back as the group's stations, on both;
-  - on Windows, an export to a new file that can't be written leaves no file behind;
-  - on the A73, a target's `DeleteAsync` removes the document `ActionCreateDocument` created,
-    which, with 6.3's tests of the shared write-and-delete, covers a failed export there. A write
-    that fails can't be caused on demand through DocumentsUI.
+  - on Windows, an export to a new file that can't be written leaves no file behind.
 
   Run the full suite and list the results in the PR.
 - [ ] 8.2 By hand, on the A73, and listed in the PR:
   - adding a list from Google Drive;
-  - "Export added on another device": an export from Windows, added on the A73.
+  - "Export added on another device": an export from Windows, added on the A73;
+  - a failed export on the A73 leaves no document behind: `DeleteAsync` runs only after a write
+    fails, which can't be caused on demand through DocumentsUI, and 6.3's tests cover the shared
+    write-and-delete.
 
 ## Workflow follow-up
 

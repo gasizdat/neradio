@@ -15,6 +15,10 @@ internal sealed partial class PhoneApp : AppSession
     private const string Home = "/data/user/0/" + PhoneRun.Package;
     private const int DevToolsPort = 9336;
     private const string PictureFolder = "/sdcard/Pictures/neradio-app-tests";
+    private const string Downloads = "/storage/emulated/0/Download";
+
+    // The files a test put in the phone's downloads, or saved there, by their path.
+    private readonly List<string> _downloads = [];
 
     private Process? _logcat;
     private bool _isForwarded;
@@ -113,9 +117,50 @@ internal sealed partial class PhoneApp : AppSession
         await Adb.ShellAsync($"input tap {x} {y}");
         var (doneX, doneY) = await DoneButtonAsync();
         await Adb.ShellAsync($"input tap {doneX} {doneY}");
-        await PickerClosedAsync();
+        await PickerClosedAsync("photopicker");
     }
 
+    // DocumentsUI lists a file just put in the phone's downloads first, among its recent files and in
+    // the downloads.
+    public override async Task ChooseListAsync(string fileName, byte[] list)
+    {
+        await WakeAsync();
+        var local = Path.Combine(Path.GetTempPath(), "neradio-app-tests", fileName);
+        Directory.CreateDirectory(Path.GetDirectoryName(local)!);
+        await File.WriteAllBytesAsync(local, list);
+        var path = $"{Downloads}/{fileName}";
+        _downloads.Add(path);
+        await Adb.RunAsync("push", local, path);
+        File.Delete(local);
+        await Adb.ShellAsync($"am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://{path}");
+        await DownloadedAsync(fileName);
+        await ClickAsync(".sheet .btn", "Choose a file");
+        var (x, y) = await DocumentsNodeAsync("android:id/title", fileName);
+        await Adb.ShellAsync($"input tap {x} {y}");
+        await PickerClosedAsync("documentsui");
+    }
+
+    // The save screen offers the name the app suggests, in the folder it saved to last, so the export
+    // is found by its name in the media store.
+    public override async Task<byte[]> ExportAsync(string fileName)
+    {
+        await WakeAsync();
+        await ClickAsync(".group-head .btn", "Export");
+        await DocumentsNodeAsync("android:id/title", fileName);
+        var (x, y) = await DocumentsNodeAsync("android:id/button1", null);
+        await Adb.ShellAsync($"input tap {x} {y}");
+        await PickerClosedAsync("documentsui");
+        await WaitForAsync("[role=status]", $"Saved {fileName}.");
+        var path = await DownloadedAsync(fileName);
+        _downloads.Add(path);
+        // Pulled, as the phone's shell takes no quotes from adb, and the name has spaces.
+        var local = Path.Combine(Path.GetTempPath(), "neradio-app-tests", fileName);
+        Directory.CreateDirectory(Path.GetDirectoryName(local)!);
+        await Adb.RunAsync("pull", path, local);
+        var saved = await File.ReadAllBytesAsync(local);
+        File.Delete(local);
+        return saved;
+    }
     // A real tap, as Android's Back skips history that a script made without one.
     public async Task TapAsync(string selector, string? text = null)
     {
@@ -207,6 +252,13 @@ internal sealed partial class PhoneApp : AppSession
             content delete --uri content://media/external/images/media --where "relative_path='Pictures/{Path.GetFileName(PictureFolder)}/'"
             rm -rf {PictureFolder}
             """);
+        foreach (var path in _downloads)
+        {
+            await Adb.ScriptAsync($"""
+                content delete --uri content://media/external/file --where "_data='{path}'"
+                rm -f '{path}'
+                """);
+        }
     }
 
     private static void Add(TarWriter writer, string name, byte[]? bytes)
@@ -316,10 +368,11 @@ internal sealed partial class PhoneApp : AppSession
     [GeneratedRegex(@"text=""[^""]+""[^>]*bounds=""\[(\d+),(\d+)\]\[(\d+),(\d+)\]""")]
     private static partial Regex LabelledBoundsPattern();
 
-    private static async Task PickerClosedAsync()
+    // Until the window in front is no longer the picker's, named by its package.
+    private static async Task PickerClosedAsync(string picker)
     {
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
-        while ((await Adb.ShellAsync("dumpsys window | grep mCurrentFocus || true")).Contains("photopicker"))
+        while ((await Adb.ShellAsync("dumpsys window | grep mCurrentFocus || true")).Contains(picker))
         {
             if (DateTime.UtcNow > deadline)
             {
@@ -361,6 +414,51 @@ internal sealed partial class PhoneApp : AppSession
 
     [GeneratedRegex(@"bounds=""\[(\d+),(\d+)\]\[(\d+),(\d+)\]""")]
     private static partial Regex BoundsPattern();
+
+    // The centre of DocumentsUI's node of that id, and of that text when one is given. Its labels are
+    // in the phone's language, so a button is found by its id.
+    private static async Task<(int X, int Y)> DocumentsNodeAsync(string id, string? text)
+    {
+        var shown = text is null ? "[^\"]*" : Regex.Escape(text);
+        var node = new Regex($"text=\"{shown}\" resource-id=\"{Regex.Escape(id)}\"[^>]*bounds=\"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]\"");
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(20);
+        while (DateTime.UtcNow < deadline)
+        {
+            var window = await Adb.ShellAsync("dumpsys window | grep mCurrentFocus || true");
+            if (window.Contains("documentsui"))
+            {
+                var ui = await Adb.ShellAsync("uiautomator dump /data/local/tmp/neradio-ui.xml >/dev/null && cat /data/local/tmp/neradio-ui.xml && rm /data/local/tmp/neradio-ui.xml");
+                var found = node.Match(ui);
+                if (found.Success)
+                {
+                    var side = found.Groups.Values.Skip(1).Select(group => int.Parse(group.Value, CultureInfo.InvariantCulture)).ToArray();
+                    return ((side[0] + side[2]) / 2, (side[1] + side[3]) / 2);
+                }
+            }
+            await Task.Delay(500);
+        }
+        var front = await Adb.ShellAsync("dumpsys window | grep mCurrentFocus || true");
+        throw new TimeoutException($"DocumentsUI showed no {id} {text}. In front: {front.Trim()}");
+    }
+
+    // The path of the file of that name in the downloads, once the media store has it.
+    private static async Task<string> DownloadedAsync(string fileName)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(20);
+        while (true)
+        {
+            var found = await Adb.ScriptAsync($"""content query --uri content://media/external/file --projection _data --where "_display_name='{fileName}' AND relative_path='Download/'" """);
+            var path = DataPattern().Match(found);
+            if (path.Success)
+                return path.Groups["path"].Value.Trim();
+            if (DateTime.UtcNow > deadline)
+                throw new TimeoutException($"The phone's media store has no {fileName} in its downloads.");
+            await Task.Delay(250);
+        }
+    }
+
+    [GeneratedRegex(@"_data=(?<path>[^\r\n]+)")]
+    private static partial Regex DataPattern();
 
     [GeneratedRegex(@"metadata: size=(?<size>\d+), description=(?<title>[^,\n]*), (?<artist>[^,\n]*),")]
     private static partial Regex MetadataPattern();

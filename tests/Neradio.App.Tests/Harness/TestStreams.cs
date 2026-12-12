@@ -11,6 +11,7 @@ namespace Neradio.App.Tests.Harness;
 //   /slow.mp3              the 440 Hz tone with no burst, at the share of its bitrate Share says
 //   /logo.png, /logo.webp, /logo.svg  a 256 px picture
 //   /huge.png              the PNG with 5 MiB after it, more than the app loads of a logo
+//   /list.json             List, a station list a test adds by its address; not found while it's null
 internal sealed class TestStreams : IDisposable
 {
     // 64 kbps, as make-audio.cs encodes them.
@@ -25,6 +26,7 @@ internal sealed class TestStreams : IDisposable
     // A decoder stops at the picture's end, so without a limit it would show.
     private readonly byte[] _hugeLogo = [.. TestPictures.Png(256, 256), .. new byte[5 * 1024 * 1024]];
     private CancellationTokenSource _drop = new();
+    private int _listRequests;
 
     private TestStreams()
     {
@@ -46,6 +48,10 @@ internal sealed class TestStreams : IDisposable
 
     // From 0 to 1, read as /slow.mp3 sends, so a change applies to the connection that's open.
     public double Share { get; set; } = 1;
+
+    public byte[]? List { get; set; }
+
+    public int ListRequests => Volatile.Read(ref _listRequests);
 
     public string Url(string path) => $"http://localhost:{Port}{path}";
 
@@ -110,6 +116,18 @@ internal sealed class TestStreams : IDisposable
                 case "/huge.png":
                     response.ContentType = "image/png";
                     await response.OutputStream.WriteAsync(_hugeLogo);
+                    break;
+                case "/list.json":
+                    Interlocked.Increment(ref _listRequests);
+                    if (List is { } list)
+                    {
+                        response.ContentType = "application/json";
+                        await response.OutputStream.WriteAsync(list);
+                    }
+                    else
+                    {
+                        response.StatusCode = 404;
+                    }
                     break;
                 case "/slow.mp3":
                     response.ContentType = "audio/mpeg";

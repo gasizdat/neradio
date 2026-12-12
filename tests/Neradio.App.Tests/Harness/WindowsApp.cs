@@ -12,6 +12,7 @@ internal sealed class WindowsApp : AppSession
 {
     private const int DevToolsPort = 9335;
     private const int FileNameBox = 1148;
+    private const int SaveNameBox = 1001;
     private const int OkButton = 1;
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "neradio-app-tests", Guid.NewGuid().ToString("N"));
@@ -88,22 +89,41 @@ internal sealed class WindowsApp : AppSession
         Assert.True(await session!.TryTogglePlayPauseAsync(), "Windows' media controls didn't take the press.");
     }
 
-    // The picker's dialog belongs to a broker, not to the app, and takes the file's path in its name
-    // box with no focus needed.
     public override async Task ChooseImageAsync(string fileName, byte[] picture)
     {
-        var folder = Path.Combine(_folder, "pictures");
+        var path = await PutAsync("pictures", fileName, picture);
+        await ClickAsync(".sheet .btn", "Choose image…");
+        await PickAsync(path);
+    }
+
+    public override async Task ChooseListAsync(string fileName, byte[] list)
+    {
+        var path = await PutAsync("lists", fileName, list);
+        await ClickAsync(".sheet .btn", "Choose a file");
+        await PickAsync(path);
+    }
+
+    public override async Task<byte[]> ExportAsync(string fileName)
+    {
+        var folder = Path.Combine(_folder, "exports");
         Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, fileName);
-        await File.WriteAllBytesAsync(path, picture);
-        await ClickAsync(".sheet .btn", "Choose image…");
-        var dialog = await FindDialogAsync();
-        var nameBox = Native.GetDlgItem(dialog, FileNameBox);
-        var comboBox = Native.FindWindowEx(nameBox, 0, "ComboBox", null);
-        var edit = Native.FindWindowEx(comboBox, 0, "Edit", null);
+        await ExportToAsync(path);
+        await WaitForAsync("[role=status]", $"Saved {fileName}.");
+        return await File.ReadAllBytesAsync(path);
+    }
+
+    // Presses the group page's "Export" and saves to the path, which must be a new file's. The save
+    // dialog, as the open one, takes the path in its name box, which sits deep in its own controls.
+    // Its Save is posted: it makes the file through COM, which it can't while a sent click waits on it.
+    public async Task ExportToAsync(string path)
+    {
+        await ClickAsync(".group-head .btn", "Export");
+        var dialog = await FindDialogAsync(window => FindDescendant(window, SaveNameBox));
+        var edit = FindDescendant(dialog, SaveNameBox);
         Native.SendMessage(edit, Native.SetText, 0, path);
-        var ok = Native.GetDlgItem(dialog, OkButton);
-        Native.SendMessage(ok, Native.Click, 0, null);
+        var save = Native.GetDlgItem(dialog, OkButton);
+        Native.PostMessage(save, Native.Click, 0, 0);
     }
 
     protected override Task SeedAsync(byte[] stations, IReadOnlyDictionary<string, byte[]> data)
@@ -191,7 +211,21 @@ internal sealed class WindowsApp : AppSession
         return sessions.FirstOrDefault();
     }
 
-    private static async Task<nint> FindDialogAsync()
+    // The picker's dialog belongs to a broker, not to the app, and takes the file's path in its name
+    // box with no focus needed.
+    private static async Task PickAsync(string path)
+    {
+        var dialog = await FindDialogAsync(window => Native.GetDlgItem(window, FileNameBox));
+        var nameBox = Native.GetDlgItem(dialog, FileNameBox);
+        var comboBox = Native.FindWindowEx(nameBox, 0, "ComboBox", null);
+        var edit = Native.FindWindowEx(comboBox, 0, "Edit", null);
+        Native.SendMessage(edit, Native.SetText, 0, path);
+        var ok = Native.GetDlgItem(dialog, OkButton);
+        Native.SendMessage(ok, Native.Click, 0, null);
+    }
+
+    // The shown dialog in which the control is found.
+    private static async Task<nint> FindDialogAsync(Func<nint, nint> control)
     {
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
         while (DateTime.UtcNow < deadline)
@@ -201,7 +235,7 @@ internal sealed class WindowsApp : AppSession
             {
                 var name = new StringBuilder(32);
                 Native.GetClassName(window, name, name.Capacity);
-                if (name.ToString() != "#32770" || !Native.IsWindowVisible(window) || Native.GetDlgItem(window, FileNameBox) == 0)
+                if (name.ToString() != "#32770" || !Native.IsWindowVisible(window) || control(window) == 0)
                     return true;
                 dialog = window;
                 return false;
@@ -210,7 +244,31 @@ internal sealed class WindowsApp : AppSession
                 return dialog;
             await Task.Delay(100);
         }
-        throw new TimeoutException("No file picker opened.");
+        throw new TimeoutException("No file dialog opened.");
+    }
+
+    // Depth first, as the dialog's own controls hold it.
+    private static nint FindDescendant(nint window, int id)
+    {
+        nint child = 0;
+        while ((child = Native.FindWindowEx(window, child, null, null)) != 0)
+        {
+            if (Native.GetDlgCtrlID(child) == id && Native.IsWindowVisible(child))
+                return child;
+            var found = FindDescendant(child, id);
+            if (found != 0)
+                return found;
+        }
+        return 0;
+    }
+
+    private async Task<string> PutAsync(string folderName, string fileName, byte[] content)
+    {
+        var folder = Path.Combine(_folder, folderName);
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, fileName);
+        await File.WriteAllBytesAsync(path, content);
+        return path;
     }
 
     // The app's audio session's peak, every 20 ms, as BASS plays to the default device.
@@ -268,6 +326,12 @@ internal sealed class WindowsApp : AppSession
 
         [DllImport("user32.dll")]
         public static extern nint GetDlgItem(nint dialog, int id);
+
+        [DllImport("user32.dll")]
+        public static extern int GetDlgCtrlID(nint window);
+
+        [DllImport("user32.dll")]
+        public static extern bool PostMessage(nint window, int message, nint wParam, nint lParam);
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         public static extern nint FindWindowEx(nint parent, nint after, string? className, string? title);
