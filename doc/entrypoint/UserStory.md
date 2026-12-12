@@ -16,9 +16,9 @@ A statement marked *(open: Qn)* depends on a question in [Open and unclear quest
 
 ## Main Use Cases
 
-1. The user must be able to load additional radio station lists *(open: Q9)*.
+1. The user must be able to load additional radio station lists, from a file or a web address. An added list stays beside the catalog, and one from a web address is kept up to date like it (Q9).
 
-2. The user must be able to export and import radio station lists. A station that already exists is skipped, not imported again *(open: Q12)*.
+2. The user must be able to export and import radio station lists. A station that already exists is skipped, not imported again. An export holds a group's stations only (Q12).
    - Two entries are the same station when their station IDs match.
    - An entry without an ID matches another when their normalized stream URLs match.
 
@@ -159,10 +159,10 @@ Where a question has a proposed default, it's given after it. An answered questi
 
 ## Station lists and catalog
 
-- **Q9.** Where do additional lists (UC1) come from: a local file, a URL, or both? *Default: both.*
+- **Q9. Resolved (#5):** both, the default: a file picked on the device, or an http or https address. Loading and importing are one action, "Add a list". An added list stays beside the catalog until the user removes it, and one from a web address is checked once a day, as the catalog is.
 - **Q10. Resolved (#3):** one JSON format, with a format version, for the catalog, import and export. A station has a name, one or more stream URLs (primary first), and optionally an ID, a logo URL, genres, country, language and bitrate. The ID is a UUID; lists from elsewhere may leave it out.
 - **Q11. Resolved (#3):** http vs. https, the host's letter case, an explicit default port and a trailing slash don't count. Any other difference, such as a mirror's host or another access token, makes a different station.
-- **Q12.** Does an export carry only stations, or also the user's groups, overrides and playlists?
+- **Q12. Resolved (#5):** stations only. A group's page exports its stations as a station list, with the names the app shows them by, so a renamed station leaves under the user's name. Groups and the user's pictures stay on the device; moving the user's data is left to a later backup feature.
 - **Q13. Resolved (#4):** the default. A grouped station that leaves the catalog stays in the user's groups and still plays, and its page says it's no longer in the catalog.
 - **Q14. Resolved (#4):** the default. At startup, at most once a day, and only when the catalog has changed.
 - **Q15. Resolved (#4):** the repository is `gasizdat/neradio-catalog`, built weekly from IPRD (International Public Radio Directory, MIT). Its license is MIT, with IPRD's copyright notice. It keeps the stations that passed IPRD's stream check or haven't been checked, and gives each one a UUID that lasts from one release to the next.
