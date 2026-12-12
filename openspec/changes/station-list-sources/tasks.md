@@ -29,41 +29,50 @@ hand check can see.
 - [ ] 2.1 Add `ListSources`, with `lists.json` and the copies under `lists/`, as design.md's
   "Stored lists" says:
   - each entry names its copy in `file`, and the copy is written before the index;
-  - unnamed copies are swept at start;
-  - an unreadable index is set aside.
+  - unnamed copies are swept at start, only once the index was read and while none is set aside;
+  - an unreadable index is set aside;
+  - `AddFileAsync` reads the picked stream with the cap, and returns each of design.md's results.
 
   Verify with:
   - "Original file deleted" and "Offline start", across two instances over one `MemoryFolder`;
   - a test that a copy without an entry is deleted at start;
-  - a test that a damaged `lists.json` is set aside, and the app starts with no lists of the
-    user's;
+  - a test that a damaged `lists.json` is set aside, the app starts with no lists of the user's,
+    and every copy is kept; restoring the set-aside index brings the lists back;
   - a test that a list whose copy can't be saved isn't added;
+  - "File that can't be read", with a stream whose read throws;
   - "Same file twice" and "List without stations".
-- [ ] 2.2 Add from a URL: http and https only, compared by `StreamUrl.Normalize`'s rules, with a
-  60 s timeout. Verify with "List from a web address", "Address that isn't a web address",
-  "Offline" and "Same address twice", and a test that the timeout adds nothing.
+- [ ] 2.2 `AddUrlAsync`: http and https only, compared by `StreamUrl.Normalize`'s rules, with a
+  60 s timeout, and the body capped at 32 MB while it's read. Verify with "List from a web
+  address", "Address that isn't a web address", "Offline" and "Same address twice", and tests
+  that the timeout adds nothing and that a body over 32 MB stops at the cap and is reported as
+  too large.
 - [ ] 2.3 Name each list as list-sources' "Station lists screen" says. Verify with tests for a
   file's name, a URL's last path segment, and a URL with no path.
 
 ## 3. Core: lists in the library
 
 - [ ] 3.1 `UserLibrary.LoadAsync` reads the catalog's stations, then each list's copy in index order,
-  off the caller's thread. It records each list's stations, and a station is listed while any list
-  has it. Verify with:
+  off the caller's thread. It records each source's stations in the source's order, and a station
+  is listed while any source has it. Verify with:
   - "Two lists", through `UserLibrary.GetShownAsync()`'s order (design.md's "Browse's order isn't the
     index order");
   - "Station already in the catalog" and "Station the user renamed";
   - a test that a list whose copy can't be read is skipped for that start, and kept.
 - [ ] 3.2 Adding a list while the app runs appends its new stations, returns the counts of new and
-  known ones, and raises `ListsChanged` (renamed from `StationsAdded`), then `Changed`. Verify
-  with:
+  known ones as design.md counts them, and raises `ListsChanged` (renamed from `StationsAdded`),
+  then `Changed`. Adding and removing await the library's load. Verify with:
   - the scenarios of 3.1 for a list added at run time;
-  - "List added before the first catalog" and "List added while a removed list's station is shown";
-  - a test that every station's index from before still names the same station after.
-- [ ] 3.3 Removing a list unmarks the stations no other list has, keeps every station in
-  `KnownStations`, deletes the copy and the entry, and raises `ListsChanged`. Add
+  - "List added before the first catalog", "Station a first catalog shares with an added list"
+    and "List added while a removed list's station is shown";
+  - "List removed and added again";
+  - a test that every station's index from before still names the same station after;
+  - a test that an add made while `lists.json` is still being read waits for it, and keeps the
+    lists already there.
+- [ ] 3.3 Removing a list unmarks the stations no other source has, keeps every station in
+  `KnownStations`, writes the index and then deletes the copy, and raises `ListsChanged`. Add
   `UserLibrary.IsShown(station)`: listed, or in the user's data. Verify with:
-  - "Remove a list", "Station another list has" and "Removed for good";
+  - "Remove a list", "Station another list has", "Station two lists share" and "Removed for good";
+  - "Removal that can't be saved": the list, its copy and its stations stay;
   - a test that an index from before the removal still names the same station;
   - a test that a removed list's station, which the user renamed, is still shown.
 
@@ -79,9 +88,12 @@ hand check can see.
   - a test that a list whose copy couldn't be read is downloaded without the ETag;
   - the two races in design.md's "Who writes `lists.json`": a list removed during a check that
     then answers stays removed, and its new copy is deleted; a list added during a check is still
-    there once the check's result is applied.
-- [ ] 4.3 `App` checks the lists after the catalog, on the same thread-pool task. Verify with a test
-  that a list's check without an answer doesn't delay `UserLibrary.GetStationsAsync`.
+    there once the check's result is applied;
+  - a test that the check's snapshot is taken on the UI's thread, through the same dispatcher
+    fake that applies its result.
+- [ ] 4.3 `App` checks the lists after the catalog's check and `TakeInCatalog`, on the same
+  thread-pool task. Verify with a test that a list's check without an answer doesn't delay a first
+  catalog's take-in.
 - [ ] 4.4 Build both apps: `dotnet build Neradio.slnx`. Run `Neradio.Core.Tests`, then the full
   `dotnet test --solution Neradio.Tests.slnf`, and verify that everything passes.
 
@@ -89,17 +101,22 @@ hand check can see.
 
 - [ ] 5.1 Add the "Station lists" row to Settings, with the count of the user's lists. Verify with
   "Open Settings" and "Open Station lists".
-- [ ] 5.2 Add the Station lists page at `/settings/lists`, as design.md's "Screens" says. Verify with
-  "Catalog and one list" and "No lists of the user's", and a test that the starter list's count
-  shows until the catalog comes.
+- [ ] 5.2 Add the Station lists page at `/settings/lists`, as design.md's "Screens" says, and its
+  `["settings", "lists"]` case in `Shell.Parse`. Verify with:
+  - "Catalog and one list" and "No lists of the user's";
+  - a test that the starter list's count shows until the catalog comes;
+  - a test that the page's top bar reads "Station lists", with Settings highlighted and a Back
+    button that returns to Settings;
+  - a test that the page offers no add or remove until the library has loaded.
 - [ ] 5.3 Add the "Add a list" sheet, over `IListFilePicker` and the web address field, with a
-  message for each result of `AddListAsync`. Verify with:
-  - "Plain list", "File that isn't a list", "Picker cancelled", "List from a web address",
-    "Address that isn't a web address", "Offline", "Same address twice" and "Huge file", at the
-    screen's level;
+  message for each result of `AddFileAsync` and `AddUrlAsync`. Verify with:
+  - "Plain list", "File that isn't a list", "Picker cancelled", "File that can't be read",
+    "List from a web address", "Address that isn't a web address", "Offline", "Same address
+    twice" and "Huge file", at the screen's level;
   - a test that the sheet's field and buttons are disabled while a download runs.
-- [ ] 5.4 Each list's remove button removes it, and says so. Verify with "Remove a list", at the
-  screen's level, and a test that the catalog's row has no remove button.
+- [ ] 5.4 Each list's remove button removes it, and says so. Verify with "Remove a list" and
+  "Removal that can't be saved", at the screen's level, and a test that the catalog's row has no
+  remove button.
 
 ## 6. Screens: Browse, the station page and export
 
@@ -108,8 +125,8 @@ hand check can see.
   - browse's "Stations of a list the user added" and "Station of a removed list";
   - "Station that left its list" and "Same order as the list", which pass unchanged.
 - [ ] 6.2 The station page's note becomes the "no longer in a list" note. Verify with "Station left
-  the catalog", "Station of a removed list", "Station in the catalog" and "Station in a list the
-  user added".
+  the catalog", "Station of a removed list", "Renamed station of a removed list, in no group",
+  "Station in the catalog" and "Station in a list the user added".
 - [ ] 6.3 The group page gets "Export", which writes through `IListFilePicker.SaveAsync`, and says
   whether it was saved. Verify with:
   - "Export on a group's page", "Export a group", "Dialog's file name" and "Dialog cancelled";
@@ -119,9 +136,12 @@ hand check can see.
 ## 7. The platform pickers
 
 - [ ] 7.1 Implement `IListFilePicker` on Windows: `FilePicker` to pick, and `FileSavePicker` with the
-  window's handle to save. Verify with 8.1's app tests.
-- [ ] 7.2 Implement `IListFilePicker` on Android: `FilePicker` to pick, and `ActionCreateDocument`
-  to save, deleting the document when the write fails. Verify with 8.1's app tests.
+  window's handle to save. Check whether the dialog creates the file, empty, on Save; a failed
+  write deletes the picked file when it was empty before the write. Verify with 8.1's app tests.
+- [ ] 7.2 Implement `IListFilePicker` on Android: `ActionCreateDocument` to save, deleting the
+  document when the write fails. To pick, check whether MAUI's `FilePicker` copies the whole file
+  into the cache before it returns; if it does, open the content URI through
+  `ContentResolver.OpenInputStream` instead, as design.md says. Verify with 8.1's app tests.
 - [ ] 7.3 Register both in `MauiProgram`, and build both apps with `dotnet build Neradio.slnx`.
 
 ## 8. The apps
@@ -132,7 +152,8 @@ hand check can see.
   - removing it takes its ungrouped stations out of Browse, and keeps a starred one in Favorites;
   - a list picked through the system's file picker is added: on Windows through window messages,
     and on the A73 from Downloads through `uiautomator`, as the photo picker is driven;
-  - an export saved through the system's save dialog reads back as the group's stations, on both.
+  - an export saved through the system's save dialog reads back as the group's stations, on both;
+  - on Windows, an export to a file that can't be written leaves no file behind.
 
   Run the full suite and list the results in the PR.
 - [ ] 8.2 By hand, on the A73, and listed in the PR:

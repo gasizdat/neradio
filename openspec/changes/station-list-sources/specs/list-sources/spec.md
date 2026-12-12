@@ -26,6 +26,10 @@ keeps them, updates them and removes them.
 - **WHEN** the user opens the file picker and cancels it
 - **THEN** nothing changes
 
+#### Scenario: File that can't be read
+- **WHEN** the user picks a cloud file while the device has no connection, and it can't be read
+- **THEN** no list is added, and the app says that the file couldn't be read
+
 ### Requirement: Adding a list from a web address
 "Add a list" SHALL also take a web address: an absolute http or https URL. The app SHALL download it and read it as a file is read. A download that fails, or takes over 60 seconds, SHALL add nothing, and the app SHALL say so. A web address that's already one of the user's lists SHALL add nothing, and the app SHALL say that the list is already there.
 
@@ -53,7 +57,7 @@ A file or download over 32 MB, or that unpacks to over 32 MB, SHALL add nothing,
 - **THEN** no list is added, and the app says that the list is too large
 
 ### Requirement: Known stations are skipped
-A station in an added list that the app already knows, by the station-lists matching rules, SHALL NOT be listed again. It SHALL keep the values of the list that had it first, and the user's own name and logo SHALL stay. Once a list is added, the app SHALL say how many of its stations are new and how many it already knew.
+A station in an added list that the app already knows, by the station-lists matching rules, SHALL NOT be listed again. It SHALL keep the values of the list that had it first, and the user's own name and logo SHALL stay. Once a list is added, the app SHALL say how many of its stations are new and how many another list, the catalog or one the user added, already has. A station known only from the user's data counts as new.
 
 #### Scenario: Station already in the catalog
 - **WHEN** the user adds a list of 3 stations, and one of them has the ID of a catalog station
@@ -62,6 +66,10 @@ A station in an added list that the app already knows, by the station-lists matc
 #### Scenario: Station the user renamed
 - **WHEN** the user renamed a catalog station `Glitch`, and adds a list that has the same station under another name
 - **THEN** the station is still named `Glitch`
+
+#### Scenario: List removed and added again
+- **WHEN** the user removed `kitchen.json`, whose 3 stations no other list has and one of which is in Favorites, and adds it again
+- **THEN** its 3 stations show in Browse in `kitchen.json`'s place, and the app says that 3 stations are new
 
 ### Requirement: The app keeps a copy of each list
 The app SHALL keep a copy of each list the user adds, in its own data. A list SHALL still be there after the app restarts, after the original file is moved or deleted, and while the device is offline. A list whose copy can't be saved, such as on a full disk, SHALL NOT be added, and the app SHALL say that it couldn't be saved.
@@ -86,15 +94,23 @@ The app SHALL check each list from a web address at startup, at most once a day,
 - **THEN** the app keeps the copy it has, and lists its stations
 
 ### Requirement: Order of the lists' stations
-The built-in list's stations SHALL come first: the catalog's, or the starter list's and then a first catalog's. Then each added list's new stations SHALL follow, list by list in the order the lists were added, each list's in its own order. A list added while the app runs SHALL take effect at once, in that order.
+The built-in list's stations SHALL come first: the catalog's, or the starter list's and then a first catalog's. Then each added list's stations SHALL follow, list by list in the order the lists were added, each list's in its own order. Each station SHALL show once, in the place of the first list that has it now. Adding or removing a list while the app runs SHALL take effect at once, in that order.
 
 #### Scenario: Two lists
 - **WHEN** the user added `kitchen.json`, then `club.json`
-- **THEN** Browse lists the catalog's stations, then `kitchen.json`'s new ones, then `club.json`'s
+- **THEN** Browse lists the catalog's stations, then `kitchen.json`'s that the catalog doesn't have, then `club.json`'s that neither has
 
 #### Scenario: List added before the first catalog
 - **WHEN** the user adds `kitchen.json` while the starter list is listed, and then the first catalog arrives
-- **THEN** Browse lists the starter list's stations, then the catalog's new ones, then `kitchen.json`'s
+- **THEN** Browse lists the starter list's stations, then the catalog's other ones, then `kitchen.json`'s that neither has
+
+#### Scenario: Station a first catalog shares with an added list
+- **WHEN** the user added `kitchen.json` with station K while the starter list is listed, and then the first catalog arrives with K
+- **THEN** Browse shows K once, among the catalog's stations
+
+#### Scenario: Station two lists share
+- **WHEN** the user added `kitchen.json`, then `club.json`, both with station S, and removes `kitchen.json`
+- **THEN** S stays in Browse, in `club.json`'s place
 
 #### Scenario: List added while a removed list's station is shown
 - **WHEN** the user removed a list whose station A is in Favorites, and then adds `club.json`
@@ -125,6 +141,13 @@ Each of the user's lists SHALL have a button that removes it. Its stations SHALL
 #### Scenario: Removed for good
 - **WHEN** the user removed a list from a web address, and the app restarts
 - **THEN** the app doesn't download it again
+
+### Requirement: A removal that can't be saved
+A removal that can't be saved, such as on a full disk, SHALL change nothing, and the app SHALL say that the change couldn't be saved.
+
+#### Scenario: Removal that can't be saved
+- **WHEN** the user removes `kitchen.json` while the app's data can't be written
+- **THEN** `kitchen.json` stays, with its stations in Browse, and the app says that the change couldn't be saved
 
 ### Requirement: Station lists screen
 The Station lists screen SHALL list the catalog first, marked as built in, with how many stations it has. Then it SHALL list the user's lists in the order they were added, each with its name, where it comes from, how many stations it has, and its remove button. A list's name SHALL be its file's name, or the last part of its web address's path, or its host when the path has none.

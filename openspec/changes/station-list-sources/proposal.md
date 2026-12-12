@@ -31,16 +31,18 @@ web address" button.
   - an update takes effect at the next start, so Browse never changes under the user.
   - A check that fails keeps the copy the app has.
 - **Removing a list.** The list's stations leave Browse at once, unless another list also has them.
-  Stations in the user's groups stay in their groups and still play, as Q13 decided for the
-  catalog. Their page's note now says that they're in no station list any more, rather than
-  naming the catalog.
+  Stations the user's data refers to stay and still play, as Q13 decided for the catalog: those
+  in the user's groups, and those with the user's name or logo. Their page's note now says that
+  they're in no station list any more, rather than naming the catalog.
 - **Export: stations only** (Q12, the owner's answer). A group's page gets an "Export" button. It
   saves the group's stations as a station list in the shared format:
-  - with the names the app shows them by;
+  - with the names the app shows them by, so a station the user renamed is exported under the
+    user's name;
   - with their list logos, but not the user's own pictures.
   - The system's save dialog picks where it goes.
-  - Groups and the user's names for stations stay on the device. Moving them to another device is
-    left to a later backup feature, as Q2 keeps sync out of the first version.
+  - Groups, the user's pictures, and the list's names of renamed stations stay on the device. The
+    user's names leave it only as the exported stations' names. Moving the user's data to another
+    device is left to a later backup feature, as Q2 keeps sync out of the first version.
 
 User story: UC1 and UC2, and the Station lists screen that Feature 4 puts in Settings ("list
 sources"). Settled:
@@ -64,7 +66,7 @@ sources"). Settled:
 
 - `browse`: "Station list" lists the stations of every list in order (the catalog first, then the
   added lists, in the order they were added), and a station whose list was removed only while it's
-  in a group.
+  in a group or has the user's name or logo.
 - `station-page`: "No longer in the catalog note" becomes a note that the station is in no station
   list any more.
 - `group-screens`: "A group's page" gets the Export button.
