@@ -204,7 +204,7 @@ Where a question has a proposed default, it's given after it. An answered questi
 - **Q33.** Is the equalizer global or per station, and does it have presets? *Default: global, with presets.*
 - **Q34.** What can a background (Feature 3) be: built-in presets, the user's own images, or both? Is there one for the whole app, or one per screen or station? *Default: both kinds, one for the whole app.*
 - **Q35.** Does the visualization have one style or several? *Default: a few styles. It runs only while visible, to save battery.*
-- **Q42. Resolved (#58):** the crossfade is on by default and lasts 2 seconds. Only a switch between stations fades; a plain Play and a Stop don't. The old station's download stops at the switch, so it plays on only from its buffer, and fades only once the new station is ready.
+- **Q42. Resolved (#58):** the crossfade is on by default and lasts 2 seconds. Only a switch between stations fades; a plain Play and a Stop don't. The old station plays, and downloads, until the new station is ready, and then fades into it; with the crossfade off, it then stops at once. If none of the new station's streams plays in its first round, the switch is cancelled and the old station plays on (#104).
 
 ## Design
 
