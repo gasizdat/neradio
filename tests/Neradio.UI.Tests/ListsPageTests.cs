@@ -275,6 +275,8 @@ public sealed class ListsPageTests : ScreenContext
 
         page.WaitForAssertion(() => Assert.Equal("Downloading the list…", page.Find(".sheet .busy").TextContent));
         Assert.All(page.FindAll(".sheet .inline .btn, .sheet input"), element => Assert.True(element.HasAttribute("disabled")));
+        // The download runs off the UI's thread, and starts its timeout before it sends the request.
+        page.WaitForAssertion(() => Assert.Contains(ClubUrl, Http.Requested));
         Advance(60);
         page.WaitForAssertion(() => Assert.Equal("The list couldn't be downloaded.", Messages.Text));
         Assert.All(page.FindAll(".sheet .inline .btn, .sheet input"), element => Assert.False(element.HasAttribute("disabled")));
