@@ -55,7 +55,7 @@
 
 ## 3. The screens
 
-- [ ] 3.1 `Shell` shows "<station> couldn't be reached." on `SwitchCancelled`. Verify with a UI test,
+- [x] 3.1 `Shell` shows "<station> couldn't be reached." on `SwitchCancelled`. Verify with a UI test,
   and that the player bar then shows the old station playing.
 
 ## 4. The apps

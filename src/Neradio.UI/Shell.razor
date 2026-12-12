@@ -71,6 +71,7 @@
         Library.Changed += Refresh;
         Library.ListsChanged += ReadAgain;
         Messages.Changed += Refresh;
+        Player.SwitchCancelled += OnSwitchCancelled;
         _stations = await Library.GetStationsAsync();
     }
 
@@ -80,6 +81,7 @@
         Library.Changed -= Refresh;
         Library.ListsChanged -= ReadAgain;
         Messages.Changed -= Refresh;
+        Player.SwitchCancelled -= OnSwitchCancelled;
     }
 
     // The screen the address names, with the station's index or the group's key in it.
@@ -121,6 +123,8 @@
 
     // Raised on any thread.
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnSwitchCancelled(Station station) => Messages.Show($"{station.DisplayName} couldn't be reached.");
 
     // A first catalog's stations come after those read before, so a station page's index can be one of them.
     private void ReadAgain() => _ = InvokeAsync(async () =>

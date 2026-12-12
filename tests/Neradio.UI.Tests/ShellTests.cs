@@ -258,6 +258,25 @@ public sealed class ShellTests : ScreenContext
         app.WaitForAssertion(() => Assert.Equal("Smooth", app.Find(".topbar h1").TextContent));
     }
 
+    // Short messages
+
+    // Radio Bremen's stream refuses the connection, so its first round plays nothing.
+    [Fact]
+    public void StationThatCouldNotBeReached()
+    {
+        Play(Known("Jazz Lounge"));
+        var news = Known("Radio Bremen");
+        Library.Edit(news, "Bremen News", null, null);
+        var app = RenderApp();
+
+        Player.Play(news);
+
+        app.WaitForAssertion(() => Assert.Equal("Bremen News couldn't be reached.", app.Find(".toast").TextContent));
+        var bar = app.Find(".player");
+        Assert.Contains("Jazz Lounge", bar.QuerySelector(".now-mini-name")!.TextContent);
+        Assert.Equal("playing", bar.QuerySelector(".lamp")!.GetAttribute("data-status"));
+    }
+
     // Browse, Now playing, Groups and Settings, before the user's groups.
     private static AngleSharp.Dom.IElement[] Screens(IRenderedComponent<Main> app) =>
         app.FindAll(".side a.nav-item").Take(4).ToArray();
