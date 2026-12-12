@@ -78,12 +78,13 @@ public sealed class ListSources
     public async Task<(ListEntry Entry, Station[] Stations)[]> LoadAsync()
     {
         var entries = ReadIndex();
-        _entries.AddRange(entries);
         if (entries.Length == 0)
             return [];
         // On the thread pool: the copies are read and parsed without an await, and the first caller may
         // be the UI's thread.
-        return await Task.Run(() => ReadCopiesAsync(entries)).ConfigureAwait(false);
+        var read = await Task.Run(() => ReadCopiesAsync(entries)).ConfigureAwait(false);
+        _entries.AddRange(entries);
+        return read;
     }
 
     // A stream whose read fails throws IOException, which is a file that can't be read.
@@ -155,11 +156,14 @@ public sealed class ListSources
 
     public void Discard(PreparedList list) => DeleteCopy(list.File);
 
-    // Writes the index without the list, then deletes its copy. An index that can't be written keeps
-    // the list, and throws SaveFailedException. The entry may be one a check has since replaced.
-    public void Remove(ListEntry entry)
+    // Writes the index without the list, then deletes its copy, and says whether it was there: a list
+    // already removed, as by a second press, stays removed. An index that can't be written keeps the
+    // list, and throws SaveFailedException. The entry may be one a check has since replaced.
+    public bool Remove(ListEntry entry)
     {
         var index = _entries.FindIndex(each => each.Id == entry.Id);
+        if (index < 0)
+            return false;
         var current = _entries[index];
         _entries.RemoveAt(index);
         try
@@ -173,6 +177,7 @@ public sealed class ListSources
         }
         _hashes.Remove(entry.Id);
         DeleteCopy(current.File);
+        return true;
     }
 
     // The lists from a web address whose last check is a day old, or ahead of now, as after the clock

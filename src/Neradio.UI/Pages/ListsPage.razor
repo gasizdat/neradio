@@ -16,22 +16,25 @@
                 }
             </span>
         </div>
-        @foreach (var entry in Library.Lists)
+        @* The lists, and anything that changes them, once the library has read them: a change while
+           it reads them would race the reading. *@
+        @if (_isLoaded)
         {
-            var count = Library.StationsOf(entry).Length;
-            <div @key="entry.Id" class="row">
-                <span class="row-main">
-                    <span class="row-title"><span>@entry.Name</span></span>
-                    <span class="row-meta">@Source(entry) · @StationLook.Count(count)</span>
-                </span>
-                <span class="row-actions">
-                    <button class="icon-btn" aria-label="Remove @entry.Name" @onclick="() => Remove(entry)"><Icon Name="trash" /></button>
-                </span>
-            </div>
+            @foreach (var entry in Library.Lists)
+            {
+                var count = Library.StationsOf(entry).Length;
+                <div @key="entry.Id" class="row">
+                    <span class="row-main">
+                        <span class="row-title"><span>@entry.Name</span></span>
+                        <span class="row-meta">@Source(entry) · @StationLook.Count(count)</span>
+                    </span>
+                    <span class="row-actions">
+                        <button class="icon-btn" aria-label="Remove @entry.Name" @onclick="() => Remove(entry)"><Icon Name="trash" /></button>
+                    </span>
+                </div>
+            }
         }
     </div>
-    @* Nothing that changes the lists until the library has read them, so no index is written without
-       the lists not yet read. *@
     @if (_isLoaded)
     {
         <div class="inline"><button class="btn" @onclick="Open"><Icon Name="plus" />Add a list from a file or a web address</button></div>
@@ -61,10 +64,11 @@
 
     private static string Source(ListEntry entry) => entry.Url is { } url ? $"From {url.Host}" : "From a file";
 
+    // A second press, on a list already removed, says nothing more.
     private void Remove(ListEntry entry)
     {
-        var kept = 0;
-        if (!Messages.Save(() => kept = Library.RemoveList(entry)))
+        int? kept = null;
+        if (!Messages.Save(() => kept = Library.RemoveList(entry)) || kept is null)
             return;
         var text = kept switch
         {

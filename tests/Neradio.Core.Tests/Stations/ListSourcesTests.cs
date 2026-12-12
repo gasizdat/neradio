@@ -275,6 +275,22 @@ public sealed class ListSourcesTests
     }
 
     [Fact]
+    public async Task ListRemovedTwice()
+    {
+        var sources = await StartAsync();
+        var list = (await PrepareFileAsync(sources, "kitchen.json", Kitchen)).List!;
+        var entry = sources.Add(list);
+        var first = sources.Remove(entry);
+        var writes = _folder.Writes;
+
+        var second = sources.Remove(entry);
+
+        Assert.True(first);
+        Assert.False(second);
+        Assert.Equal(writes, _folder.Writes);
+    }
+
+    [Fact]
     public async Task RemovalThatCantBeSavedKeepsTheList()
     {
         var sources = await StartAsync();

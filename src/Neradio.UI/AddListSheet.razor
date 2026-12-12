@@ -1,6 +1,7 @@
 @* Station lists' "Add a list": a file, or a web address. A list is read, and copied, off the UI's
    thread, and added on it. Once it's added, the sheet says what it added, and offers a group of its
-   stations; closing the sheet declines. *@
+   stations; closing the sheet declines. Closed while it reads or downloads, it adds nothing. *@
+@implements IDisposable
 @inject UserLibrary Library
 @inject ListSources Sources
 @inject IListFilePicker Picker
@@ -17,7 +18,11 @@
             <p class="added">@Added(entry, added)</p>
             <div class="sheet-actions">
                 <button class="btn" @onclick="Close">Done</button>
-                <button class="btn btn--primary" @onclick="MakeGroupAsync">Make a group “@entry.GroupName”</button>
+                @* A list named only ".json" has no name to give a group. *@
+                @if (entry.GroupName.Trim().Length > 0)
+                {
+                    <button class="btn btn--primary" @onclick="MakeGroupAsync">Make a group “@entry.GroupName”</button>
+                }
             </div>
         }
         else
@@ -47,9 +52,14 @@
     // What the sheet is doing, while it reads or downloads a list.
     private string? _busy;
     private ListAdded? _added;
+    private bool _isClosed;
+    // A second press makes no second group.
+    private bool _isGroupMade;
 
     [Parameter, EditorRequired]
     public EventCallback Close { get; set; }
+
+    public void Dispose() => _isClosed = true;
 
     private static string Added(ListEntry entry, ListAdded added)
     {
@@ -78,7 +88,8 @@
         }
         catch (IOException)
         {
-            Messages.Show(Failure(ListResult.NotRead));
+            var failure = Failure(ListResult.NotRead);
+            Messages.Show(failure);
             return;
         }
         if (picked is not { } file)
@@ -101,18 +112,26 @@
     private void Add(ListPreparation preparation)
     {
         _busy = null;
+        if (_isClosed)
+        {
+            if (preparation.List is { } closed)
+                Sources.Discard(closed);
+            return;
+        }
         if (preparation.List is not { } list)
         {
-            Messages.Show(Failure(preparation.Result));
+            var failure = Failure(preparation.Result);
+            Messages.Show(failure);
             return;
         }
         ListAdded? added = null;
-        var failure = Failure(ListResult.NotSaved);
-        if (!Messages.Save(() => added = Library.AddList(list), failure))
+        var notSaved = Failure(ListResult.NotSaved);
+        if (!Messages.Save(() => added = Library.AddList(list), notSaved))
             return;
         if (added!.Result != ListResult.Added)
         {
-            Messages.Show(Failure(added.Result));
+            var failure = Failure(added.Result);
+            Messages.Show(failure);
             return;
         }
         _added = added;
@@ -121,10 +140,13 @@
     // The group is a copy of the list's stations: later updates and the list's removal leave it be.
     private async Task MakeGroupAsync()
     {
+        if (_isGroupMade)
+            return;
         var entry = _added!.Entry!;
         var stations = Library.StationsOf(entry);
         if (!Messages.Save(() => Library.CreateGroup(entry.GroupName, stations), "The group couldn't be saved."))
             return;
+        _isGroupMade = true;
         Messages.Show($"Made the group {entry.GroupName}.");
         await Close.InvokeAsync();
     }

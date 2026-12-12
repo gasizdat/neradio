@@ -84,12 +84,6 @@ public sealed class UserLibrary
 
     public bool IsListed(Station station) => _listed.Contains(station);
 
-    // Listed, or in the user's data: in a group, or with the user's name or logo.
-    public bool IsShown(Station station)
-    {
-        var grouped = GroupedStations();
-        return _listed.Contains(station) || IsInUserData(station, grouped);
-    }
 
     // The list's distinct stations, in its order, appended and matched alike.
     public Station[] StationsOf(ListEntry entry) => _lists.GetValueOrDefault(entry.Id, []);
@@ -132,11 +126,13 @@ public sealed class UserLibrary
     }
 
     // Its stations stay known until the app exits, so every station's index stays its own; those no
-    // other list has are no longer listed. Returns how many of those stay for the user's data. A
-    // removal that can't be saved changes nothing, and throws SaveFailedException.
-    public int RemoveList(ListEntry entry)
+    // other list has are no longer listed. Returns how many of those stay for the user's data, or null
+    // for a list already removed. A removal that can't be saved changes nothing, and throws
+    // SaveFailedException.
+    public int? RemoveList(ListEntry entry)
     {
-        _sources.Remove(entry);
+        if (!_sources.Remove(entry))
+            return null;
         var stations = StationsOf(entry);
         _lists.Remove(entry.Id);
         ListAgain();

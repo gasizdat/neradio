@@ -1044,8 +1044,6 @@ public sealed class UserLibraryTests
         Assert.Equal(["SomaFM Groove Salad Classic", "SomaFM n5MD", "Night Owl", "Kitchen One"], await ShownAsync(library));
         Assert.Equal([k1], favorites.Stations);
         Assert.False(library.IsListed(k1));
-        Assert.True(library.IsShown(k1));
-        Assert.False(library.IsShown(k2));
         Assert.Contains(k2, await library.GetStationsAsync());
         Assert.Empty(library.Lists);
         Assert.Empty(_folder.List("lists"));
@@ -1128,6 +1126,22 @@ public sealed class UserLibraryTests
     }
 
     [Fact]
+    public async Task ListRemovedTwice()
+    {
+        var library = await StartAsync();
+        var kitchen = (await AddListAsync(library, "kitchen.json", K1)).Entry!;
+        library.RemoveList(kitchen);
+        var events = 0;
+        library.ListsChanged += () => events++;
+
+        var kept = library.RemoveList(kitchen);
+
+        Assert.Null(kept);
+        Assert.Empty(library.Lists);
+        Assert.Equal(0, events);
+    }
+
+    [Fact]
     public async Task RenamedStationOfARemovedListIsStillShown()
     {
         var library = await StartAsync();
@@ -1137,7 +1151,6 @@ public sealed class UserLibraryTests
 
         library.RemoveList(kitchen);
 
-        Assert.True(library.IsShown(k1));
         Assert.Contains(k1, await library.GetShownAsync());
     }
 

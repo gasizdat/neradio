@@ -276,10 +276,33 @@ public sealed class ListsPageTests : ScreenContext
         page.WaitForAssertion(() => Assert.Equal("Downloading the list…", page.Find(".sheet .busy").TextContent));
         Assert.All(page.FindAll(".sheet .inline .btn, .sheet input"), element => Assert.True(element.HasAttribute("disabled")));
         // The download runs off the UI's thread, and starts its timeout before it sends the request.
-        page.WaitForAssertion(() => Assert.Contains(ClubUrl, Http.Requested));
+        // Nothing renders when the request goes out, so it's waited for without the page.
+        Assert.True(SpinWait.SpinUntil(() => Http.Requests.Count > 0, TimeSpan.FromSeconds(5)));
         Advance(60);
         page.WaitForAssertion(() => Assert.Equal("The list couldn't be downloaded.", Messages.Text));
         Assert.All(page.FindAll(".sheet .inline .btn, .sheet input"), element => Assert.False(element.HasAttribute("disabled")));
+    }
+
+    [Fact]
+    public void SheetClosedWhileADownloadRuns()
+    {
+        Http.Stream(ClubUrl, "application/json");
+        var page = OpenSheet();
+        AddAddress(page, ClubUrl.AbsoluteUri);
+        // Nothing renders when the request goes out, so it's waited for without the page.
+        Assert.True(SpinWait.SpinUntil(() => Http.Bodies[ClubUrl].Count > 0, TimeSpan.FromSeconds(5)));
+
+        page.Find(".sheet-head .icon-btn").Click();
+        var writes = Folder.Writes;
+        var body = Http.LastBody(ClubUrl);
+        body.Send(Encoding.UTF8.GetBytes(Club(3)));
+        body.End();
+
+        // The download's copy is written, then discarded, with nothing to render.
+        Assert.True(SpinWait.SpinUntil(() => Folder.Writes > writes && !Folder.List("lists").Any(), TimeSpan.FromSeconds(5)));
+        Assert.Empty(page.FindAll(".sheet"));
+        Assert.Empty(Library.Lists);
+        Assert.Null(Messages.Text);
     }
 
     // A group from an added list
@@ -300,6 +323,19 @@ public sealed class ListsPageTests : ScreenContext
         Assert.Equal("kitchen", group.Name);
         Assert.Equal(["Kitchen One", "Kitchen Two", "Kitchen Three"], group.Stations.Select(station => station.Name));
         Assert.Empty(page.FindAll(".sheet"));
+    }
+
+    [Fact]
+    public void NoOfferForAListWithoutAName()
+    {
+        ListPicker.Next = (".json", Encoding.UTF8.GetBytes(Kitchen));
+        var page = OpenSheet();
+
+        page.Find(".sheet .inline .btn").Click();
+
+        page.WaitForElement(".sheet .added");
+        Assert.Empty(page.FindAll(".sheet-actions .btn--primary"));
+        Assert.Equal("Done", page.Find(".sheet-actions .btn").TextContent);
     }
 
     [Fact]
