@@ -36,6 +36,13 @@ public sealed record ListPreparation(ListResult Result, PreparedList? List);
 // Added, with the entry and the counts of new and known stations, or already there.
 public sealed record ListAdded(ListResult Result, ListEntry? Entry, int New, int Known);
 
+// A list due for its daily check, with the ETag to ask with, as the index had it when the check began.
+public sealed record ListCheck(ListEntry Entry, string? ETag);
+
+// What a check found, for its entry as the index has it when the result is applied: a new copy, or
+// none when the list is kept.
+public sealed record ListChecked(Guid Id, string? File, byte[]? Hash, string? ETag, DateTimeOffset Checked);
+
 // The lists the user added: lists.json, the copies under lists/, reading and fetching a list. The index
 // changes only on the UI's thread; reading, downloading and writing a new copy run off it, and change
 // nothing anyone else reads. It knows nothing of UserLibrary, which adds and removes the lists.
@@ -47,6 +54,7 @@ public sealed class ListSources
     private const string SetAsideSuffix = ".json";
     private const string Copies = "lists";
     private const int SupportedVersion = 1;
+    private static readonly TimeSpan CheckEvery = TimeSpan.FromHours(24);
 
     private readonly IUserDataFolder _folder;
     private readonly TimeProvider _time;
@@ -148,10 +156,11 @@ public sealed class ListSources
     public void Discard(PreparedList list) => DeleteCopy(list.File);
 
     // Writes the index without the list, then deletes its copy. An index that can't be written keeps
-    // the list, and throws SaveFailedException.
+    // the list, and throws SaveFailedException. The entry may be one a check has since replaced.
     public void Remove(ListEntry entry)
     {
-        var index = _entries.IndexOf(entry);
+        var index = _entries.FindIndex(each => each.Id == entry.Id);
+        var current = _entries[index];
         _entries.RemoveAt(index);
         try
         {
@@ -159,11 +168,95 @@ public sealed class ListSources
         }
         catch (SaveFailedException)
         {
-            _entries.Insert(index, entry);
+            _entries.Insert(index, current);
             throw;
         }
         _hashes.Remove(entry.Id);
-        DeleteCopy(entry.File);
+        DeleteCopy(current.File);
+    }
+
+    // The lists from a web address whose last check is a day old, or ahead of now, as after the clock
+    // was set back. The ETag is sent only while the list's copy is in use: one that couldn't be read at
+    // this start is downloaded whole.
+    public ListCheck[] Due()
+    {
+        var now = _time.GetUtcNow();
+        return _entries
+            .Where(entry => entry.Url is not null && IsDue(entry, now))
+            .Select(entry => new ListCheck(entry, _hashes.ContainsKey(entry.Id) ? entry.ETag : null))
+            .ToArray();
+    }
+
+    // Off the UI's thread. A list the reader accepts goes to a new copy, which the result names; one it
+    // rejects, an unchanged one and one over the cap keep their copies, and count as checked. Null for
+    // no answer, or a copy that can't be written, so the next start tries again.
+    public async Task<ListChecked?> CheckAsync(ListCheck check, CancellationToken cancellation)
+    {
+        var entry = check.Entry;
+        var (outcome, body, etag) = await _download.GetAsync(entry.Url!, check.ETag, isCapped: true, cancellation).ConfigureAwait(false);
+        var now = _time.GetUtcNow();
+        switch (outcome)
+        {
+            case DownloadOutcome.Changed:
+                var (reading, _) = await ListContent.ReadAsync(body).ConfigureAwait(false);
+                if (reading != ListReading.Read)
+                    return new ListChecked(entry.Id, null, null, entry.ETag, now);
+                var file = StoreCopy(body);
+                if (file is null)
+                    return null;
+                var hash = SHA256.HashData(body);
+                return new ListChecked(entry.Id, file, hash, etag, now);
+            case DownloadOutcome.Unchanged:
+            case DownloadOutcome.TooLarge:
+                return new ListChecked(entry.Id, null, null, entry.ETag, now);
+            default:
+                return null;
+        }
+    }
+
+    // On the UI's thread, to the index as it is now: a list removed during its check stays removed, and
+    // its new copy is deleted; a list added during it is kept. An index that can't be written keeps
+    // every list as it was, and deletes the new copies.
+    public void Apply(IEnumerable<ListChecked> results)
+    {
+        var applied = new List<(int Index, ListEntry Old, ListChecked Result)>();
+        foreach (var result in results)
+        {
+            var index = _entries.FindIndex(entry => entry.Id == result.Id);
+            if (index < 0)
+            {
+                if (result.File is { } orphan)
+                    DeleteCopy(orphan);
+                continue;
+            }
+            var old = _entries[index];
+            _entries[index] = old with { File = result.File ?? old.File, ETag = result.ETag, Checked = result.Checked };
+            applied.Add((index, old, result));
+        }
+        if (applied.Count == 0)
+            return;
+
+        try
+        {
+            WriteIndex();
+        }
+        catch (SaveFailedException)
+        {
+            foreach (var (index, old, result) in applied)
+            {
+                _entries[index] = old;
+                if (result.File is { } file)
+                    DeleteCopy(file);
+            }
+            return;
+        }
+        foreach (var (_, old, result) in applied)
+        {
+            if (result.File is null)
+                continue;
+            _hashes[result.Id] = result.Hash!;
+            DeleteCopy(old.File);
+        }
     }
 
     // A file's name, or the last part of a web address's path, or its host when the path has none.
@@ -190,6 +283,14 @@ public sealed class ListSources
             read.Add((entry, stations));
         }
         return read.ToArray();
+    }
+
+    private static bool IsDue(ListEntry entry, DateTimeOffset now)
+    {
+        if (entry.Checked is not { } checkedAt)
+            return true;
+        var age = now - checkedAt;
+        return age < TimeSpan.Zero || age >= CheckEvery;
     }
 
     private async Task<ListPreparation> PrepareAsync(string name, Uri? url, string? etag, byte[] bytes)

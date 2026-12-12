@@ -378,6 +378,202 @@ public sealed class ListSourcesTests
         Assert.Empty(_folder.Files);
     }
 
+    // Updates to a list from a web address
+
+    [Fact]
+    public async Task ListChanged()
+    {
+        var old = await AddFromUrlAsync(etag: "\"v1\"");
+        _time.Advance(TimeSpan.FromHours(25));
+        var sources = await StartAsync();
+        var changed = Kitchen.Replace("]}", """, {"name": "Four", "streams": ["https://d.example/live"]}]}""", StringComparison.Ordinal);
+        _http.Bytes(ListUrl, Encoding.UTF8.GetBytes(changed), "application/json", etag: "\"v2\"");
+
+        await CheckAsync(sources);
+
+        var entry = Assert.Single(sources.Entries);
+        Assert.Equal("\"v2\"", entry.ETag);
+        Assert.Equal(_time.GetUtcNow(), entry.Checked);
+        Assert.Equal([entry.File], _folder.List("lists"));
+        Assert.NotEqual(old.File, entry.File);
+        var (_, stations) = Assert.Single(await new ListSources(new HttpClient(_http), _folder, _time).LoadAsync());
+        Assert.Equal(4, stations.Length);
+    }
+
+    [Fact]
+    public async Task CheckFails()
+    {
+        var old = await AddFromUrlAsync(etag: "\"v1\"");
+        _time.Advance(TimeSpan.FromHours(25));
+        var sources = await StartAsync();
+        _http.Status(ListUrl, HttpStatusCode.InternalServerError);
+
+        await CheckAsync(sources);
+
+        Assert.Equal(old, Assert.Single(sources.Entries));
+        Assert.Equal([old.File], _folder.List("lists"));
+        var (_, stations) = Assert.Single(await new ListSources(new HttpClient(_http), _folder, _time).LoadAsync());
+        Assert.Equal(3, stations.Length);
+    }
+
+    [Fact]
+    public async Task UnchangedListSendsItsETagAndKeepsItsCopy()
+    {
+        var old = await AddFromUrlAsync(etag: "\"v1\"");
+        _time.Advance(TimeSpan.FromHours(25));
+        var sources = await StartAsync();
+        _http.Status(ListUrl, HttpStatusCode.NotModified);
+
+        await CheckAsync(sources);
+
+        Assert.Equal(["\"v1\""], _http.LastRequest!.Headers.IfNoneMatch.Select(tag => tag.ToString()));
+        var entry = Assert.Single(sources.Entries);
+        Assert.Equal(old.File, entry.File);
+        Assert.Equal("\"v1\"", entry.ETag);
+        Assert.Equal(_time.GetUtcNow(), entry.Checked);
+    }
+
+    [Fact]
+    public async Task ListWhoseCopyCouldntBeReadIsDownloadedWithoutTheETag()
+    {
+        var old = await AddFromUrlAsync(etag: "\"v1\"");
+        _folder.Put($"lists/{old.File}", "not json");
+        _time.Advance(TimeSpan.FromHours(25));
+        var sources = await StartAsync();
+        _http.Bytes(ListUrl, Encoding.UTF8.GetBytes(Kitchen), "application/json", etag: "\"v1\"");
+
+        await CheckAsync(sources);
+
+        Assert.Empty(_http.LastRequest!.Headers.IfNoneMatch);
+        var (_, stations) = Assert.Single(await new ListSources(new HttpClient(_http), _folder, _time).LoadAsync());
+        Assert.Equal(3, stations.Length);
+    }
+
+    [Fact]
+    public async Task ListThatGrewPastTheCapKeepsItsCopyAndCountsAsChecked()
+    {
+        var old = await AddFromUrlAsync(etag: "\"v1\"");
+        _time.Advance(TimeSpan.FromHours(25));
+        var sources = await StartAsync();
+        _http.Bytes(ListUrl, new byte[ListContent.MaxSize + 1], "application/json", etag: "\"v2\"");
+
+        await CheckAsync(sources);
+
+        var entry = Assert.Single(sources.Entries);
+        Assert.Equal(old.File, entry.File);
+        Assert.Equal("\"v1\"", entry.ETag);
+        Assert.Equal(_time.GetUtcNow(), entry.Checked);
+        Assert.Equal([old.File], _folder.List("lists"));
+        var restarted = await StartAsync();
+        Assert.Empty(restarted.Due());
+    }
+
+    [Fact]
+    public async Task ListTheReaderRejectsKeepsItsCopyAndCountsAsChecked()
+    {
+        var old = await AddFromUrlAsync(etag: "\"v1\"");
+        _time.Advance(TimeSpan.FromHours(25));
+        var sources = await StartAsync();
+        _http.Bytes(ListUrl, Encoding.UTF8.GetBytes("<html>"), "text/html", etag: "\"v2\"");
+
+        await CheckAsync(sources);
+
+        var entry = Assert.Single(sources.Entries);
+        Assert.Equal(old.File, entry.File);
+        Assert.Equal("\"v1\"", entry.ETag);
+        Assert.Equal(_time.GetUtcNow(), entry.Checked);
+    }
+
+    [Fact]
+    public async Task SecondStartInADayChecksNothing()
+    {
+        await AddFromUrlAsync();
+        _time.Advance(TimeSpan.FromHours(23));
+
+        var sources = await StartAsync();
+
+        Assert.Empty(sources.Due());
+    }
+
+    [Fact]
+    public async Task ListFromAFileIsNeverChecked()
+    {
+        var sources = await StartAsync();
+        sources.Add((await PrepareFileAsync(sources, "kitchen.json", Kitchen)).List!);
+        _time.Advance(TimeSpan.FromDays(3));
+
+        Assert.Empty((await StartAsync()).Due());
+    }
+
+    [Fact]
+    public async Task ListRemovedDuringItsCheckStaysRemoved()
+    {
+        await AddFromUrlAsync(etag: "\"v1\"");
+        _time.Advance(TimeSpan.FromHours(25));
+        var sources = await StartAsync();
+        _http.Bytes(ListUrl, Gzip.Pack(Kitchen), "application/gzip", etag: "\"v2\"");
+        var check = Assert.Single(sources.Due());
+
+        var result = await sources.CheckAsync(check, CancellationToken.None);
+        sources.Remove(check.Entry);
+        sources.Apply([result!]);
+
+        Assert.Empty(sources.Entries);
+        Assert.Empty(_folder.List("lists"));
+        Assert.Empty((await StartAsync()).Entries);
+    }
+
+    [Fact]
+    public async Task ListAddedDuringACheckIsKept()
+    {
+        await AddFromUrlAsync(etag: "\"v1\"");
+        _time.Advance(TimeSpan.FromHours(25));
+        var sources = await StartAsync();
+        _http.Bytes(ListUrl, Gzip.Pack(Kitchen), "application/gzip", etag: "\"v2\"");
+        var check = Assert.Single(sources.Due());
+
+        var result = await sources.CheckAsync(check, CancellationToken.None);
+        sources.Add((await PrepareFileAsync(sources, "club.json", Kitchen.Replace("One", "Uno"))).List!);
+        sources.Apply([result!]);
+
+        Assert.Equal(["stations.json", "club.json"], sources.Entries.Select(entry => entry.Name));
+        var restarted = await StartAsync();
+        Assert.Equal(["stations.json", "club.json"], restarted.Entries.Select(entry => entry.Name));
+        Assert.Equal("\"v2\"", restarted.Entries.First().ETag);
+    }
+
+    [Fact]
+    public async Task ListCheckedSinceItWasShownIsRemovedByItsId()
+    {
+        var shown = await AddFromUrlAsync(etag: "\"v1\"");
+        _time.Advance(TimeSpan.FromHours(25));
+        var sources = await StartAsync();
+        _http.Bytes(ListUrl, Gzip.Pack(Kitchen), "application/gzip", etag: "\"v2\"");
+        await CheckAsync(sources);
+
+        sources.Remove(shown);
+
+        Assert.Empty(sources.Entries);
+        Assert.Empty(_folder.List("lists"));
+    }
+
+    [Fact]
+    public async Task ResultThatCantBeSavedKeepsTheList()
+    {
+        var old = await AddFromUrlAsync(etag: "\"v1\"");
+        _time.Advance(TimeSpan.FromHours(25));
+        var sources = await StartAsync();
+        _http.Bytes(ListUrl, Gzip.Pack(Kitchen), "application/gzip", etag: "\"v2\"");
+        var check = Assert.Single(sources.Due());
+        var result = await sources.CheckAsync(check, CancellationToken.None);
+        _folder.FailWritesTo = "lists.json";
+
+        sources.Apply([result!]);
+
+        Assert.Equal(old, Assert.Single(sources.Entries));
+        Assert.Equal([old.File], _folder.List("lists"));
+    }
+
     // Names
 
     [Theory]
@@ -419,6 +615,28 @@ public sealed class ListSourcesTests
         var sources = new ListSources(new HttpClient(_http), _folder, _time);
         await sources.LoadAsync();
         return sources;
+    }
+
+    // Adds the list at ListUrl, as a start before this one did.
+    private async Task<ListEntry> AddFromUrlAsync(string? etag = null)
+    {
+        _http.Bytes(ListUrl, Encoding.UTF8.GetBytes(Kitchen), "application/json", etag);
+        var sources = await StartAsync();
+        var preparation = await sources.PrepareUrlAsync(ListUrl.AbsoluteUri);
+        return sources.Add(preparation.List!);
+    }
+
+    // The check of each list that's due, and its results applied, as StartupUpdates runs them.
+    private static async Task CheckAsync(ListSources sources)
+    {
+        var results = new List<ListChecked>();
+        foreach (var check in sources.Due())
+        {
+            var result = await sources.CheckAsync(check, CancellationToken.None);
+            if (result is not null)
+                results.Add(result);
+        }
+        sources.Apply(results);
     }
 
     private static Task<ListPreparation> PrepareFileAsync(ListSources sources, string name, string json)

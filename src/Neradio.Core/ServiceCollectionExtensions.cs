@@ -22,6 +22,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ListSources>();
         services.AddSingleton<UserLibrary>();
         services.AddSingleton<CatalogUpdater>();
+        services.AddSingleton<StartupUpdates>();
         return services;
     }
 }

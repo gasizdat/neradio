@@ -85,7 +85,7 @@ hand check can see.
   - a test that an index from before the removal still names the same station;
   - a test that a removed list's station, which the user renamed, is still shown.
 
-- [ ] 3.4 `UserLibrary.CreateGroup` takes the group's stations, saved with the group in one write,
+- [x] 3.4 `UserLibrary.CreateGroup` takes the group's stations, saved with the group in one write,
   and the list's group name drops `.json.gz` or `.json`. Verify with "Accept the offer", "Group
   with a known station", "Group after an update", "Group that can't be saved" and "List removed,
   group kept", and a test that the existing callers' single-station groups are unchanged.
@@ -94,7 +94,7 @@ hand check can see.
 
 - [x] 4.1 Move `CatalogUpdater`'s request into `ConditionalDownload`, as design.md says, with no
   change in behavior. Verify that `CatalogUpdaterTests` pass unchanged.
-- [ ] 4.2 `ListSources` checks each list from a web address by the catalog's rules: at most once a
+- [x] 4.2 `ListSources` checks each list from a web address by the catalog's rules: at most once a
   day, with the list's ETag only while its copy was read this start, replacing the copy only when
   the reader accepts the download. The check is split into a snapshot, the downloads, and applying
   the results. Verify with:
@@ -106,13 +106,13 @@ hand check can see.
   - the two races in design.md's "Who writes `lists.json`": a list removed during a check that
     then answers stays removed, and its new copy is deleted; a list added during a check is still
     there once the check's result is applied.
-- [ ] 4.3 Add `IUiThread` and `StartupUpdates` in Core, as design.md says, implement `IUiThread` in
+- [x] 4.3 Add `IUiThread` and `StartupUpdates` in Core, as design.md says, implement `IUiThread` in
   `Neradio.App` with `MainThread`, and make `App`'s `UpdateCatalogAsync` a call to
   `StartupUpdates`. Verify in Core.Tests, with a fake `IUiThread`:
   - that the snapshot, the take-in and the results are each applied through `IUiThread`;
   - that a list's check without an answer doesn't delay a first catalog's take-in;
   - that it doesn't delay `UserLibrary.GetStationsAsync` either.
-- [ ] 4.4 Build both apps: `dotnet build Neradio.slnx`. Run `Neradio.Core.Tests`, then the full
+- [x] 4.4 Build both apps: `dotnet build Neradio.slnx`. Run `Neradio.Core.Tests`, then the full
   `dotnet test --solution Neradio.Tests.slnf`, and verify that everything passes.
 
 ## 5. Screens: Station lists
