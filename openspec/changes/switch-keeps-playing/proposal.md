@@ -19,6 +19,10 @@ one they can't get.
   app says that the new station couldn't be reached.
 - With the crossfade off, the old station likewise plays until the new one is ready, instead of
   falling silent at once.
+- An old station that rebuffers keeps rebuffering during the switch. If it still rebuffers when the
+  new one is ready, it stops, and the new one starts at once without a fade, instead of the old one
+  playing out the seconds it has.
+- Playing the old station again while the new one connects cancels the switch, with no message.
 - While the first round runs, the app shows the new station, connecting, as now. Once the new
   station has played, a lost connection reconnects as now, and an HTTP error still counts as a
   failed connection.
@@ -37,16 +41,20 @@ None.
   first round decides the switch. The changed requirements are "Unsupported formats", "One station at a time", "Crossfade
   between stations", "Selected station during a crossfade", "What ends a crossfade" and "Connection
   ends while rebuffering"; "The new station's first round decides a switch" is new.
+- `settings`: "Crossfade setting": with the crossfade off, the old station plays until the new one
+  is ready, then stops at once.
 
 ## Impact
 
 - `Neradio.Core/Playback/Player.cs`: a switch no longer ends the old station's run. The old session
-  stays running beside the new one until the new connection plays or the new session's first round
-  ends with nothing played. A new event tells the screens the switch was cancelled.
+  stays running beside the new one until the new connection is ready or the new session's first
+  round ends with nothing played. A new event tells the screens the switch was cancelled.
 - `Neradio.UI`: the screens show "couldn't be reached" for a cancelled switch, as a short message
   (app-shell).
-- The engine (`IAudioStream`): a `Ready` event says when the next stream could start, and `Leave`
-  starts it at once when it's already ready.
+- The engine (`IAudioStream`): a `Ready` event says when the next stream could start, and `IsHeard`
+  whether a stream's audio plays. A ready next stream no longer replaces a current one that
+  rebuffers with its connection open, and `PlayOut` and `Leave` start a next stream that is already
+  ready.
 - Data: on each switch, the old station downloads for as long as the new one takes to be ready, at
   most one round.
 - Covers Feature 13 and revises Q42 (`doc/entrypoint/UserStory.md`).
