@@ -127,6 +127,33 @@ A file whose content is the same as one of the user's lists SHALL add nothing, a
 - **WHEN** the user picks `{"version": 1, "stations": []}`
 - **THEN** no list is added, and the app says that the list holds no stations
 
+### Requirement: A group from an added list
+Once a list is added, the app SHALL offer to make a group of its stations, named as the list is without `.json` or `.json.gz`. Accepting SHALL create a group, after the other groups, that holds every station of the list in the list's order, known ones included. Declining SHALL add nothing more. The group SHALL be an ordinary group: later updates to the list SHALL NOT change it. A group that can't be saved SHALL leave the list added, and the app SHALL say that the group couldn't be saved.
+
+#### Scenario: Accept the offer
+- **WHEN** the user adds `kitchen.json`, which holds A, then B, and accepts the offer
+- **THEN** a group `kitchen` comes after the other groups and holds A, then B
+
+#### Scenario: Decline the offer
+- **WHEN** the user adds `kitchen.json` and declines the offer
+- **THEN** the list is added, and no group is created
+
+#### Scenario: Group with a known station
+- **WHEN** the user adds a list of 3 stations, one of them already in the catalog, and accepts the offer
+- **THEN** the group holds all 3 stations
+
+#### Scenario: Group after an update
+- **WHEN** the user made a group from a list from a web address, and an update adds a station to the list
+- **THEN** the group doesn't hold the new station
+
+#### Scenario: Group that can't be saved
+- **WHEN** the user accepts the offer while the app's data can't be written
+- **THEN** the list stays added, no group is created, and the app says that the group couldn't be saved
+
+#### Scenario: List removed, group kept
+- **WHEN** the user made a group `kitchen` from `kitchen.json`, and removes the list
+- **THEN** `kitchen` still holds its stations, and they stay in Browse
+
 ### Requirement: Removing a list
 Each of the user's lists SHALL have a button that removes it. Its stations SHALL leave Browse at once, except those another list also has, and those the user's data refers to: in a group, or with the user's name or logo (user-library). Those SHALL stay, and still play. The app SHALL say that the list was removed, and that its stations in the user's groups stay. The catalog SHALL NOT be removable.
 

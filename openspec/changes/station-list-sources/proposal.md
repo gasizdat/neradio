@@ -24,6 +24,11 @@ web address" button.
   second time. It keeps the values of the list that had it first, and the user's own name and logo
   are never overwritten. When the list is added, the app says how many of its stations are new and
   how many it already knew.
+- **A group from the list, if the user wants one.** Once a list is added, the app offers to make
+  a group of its stations, named after the list ("kitchen" for `kitchen.json`). Accepting creates
+  an ordinary group of all the list's stations in its order, known ones included; declining adds
+  the stations to the common list only. The group is a snapshot: updates to the list don't change
+  it, and removing the list leaves it, with its stations in Browse.
 - **The app keeps a copy of each added list**, so it still works offline and after the original
   file is moved or deleted.
 - **A list from a web address is kept up to date**, by the catalog's rules:
@@ -43,6 +48,8 @@ web address" button.
   - Groups, the user's pictures, and the list's names of renamed stations stay on the device. The
     user's names leave it only as the exported stations' names. Moving the user's data to another
     device is left to a later backup feature, as Q2 keeps sync out of the first version.
+  - The file doesn't carry the group. Added on another device, its file's name, the group's
+    name, becomes the name the group offer suggests.
 
 User story: UC1 and UC2, and the Station lists screen that Feature 4 puts in Settings ("list
 sources"). Settled:
@@ -58,6 +65,7 @@ sources"). Settled:
   - the copy the app keeps;
   - updates to a list from a web address;
   - removing a list;
+  - the offer to make a group of an added list's stations;
   - the order of the lists' stations;
   - the Station lists screen.
 - `list-export`: exporting a group's stations as a station list.
@@ -69,7 +77,8 @@ sources"). Settled:
   in a group or has the user's name or logo.
 - `station-page`: "No longer in the catalog note" becomes a note that the station is in no station
   list any more.
-- `group-screens`: "A group's page" gets the Export button.
+- `group-screens`: "A group's page" gets the Export button, and draws only the rows on screen, as
+  Browse does, since a group made from a list can be large.
 - `settings`: "Settings screen" opens the Station lists screen.
 
 ## Impact

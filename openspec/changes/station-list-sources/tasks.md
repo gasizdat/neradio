@@ -76,6 +76,11 @@ hand check can see.
   - a test that an index from before the removal still names the same station;
   - a test that a removed list's station, which the user renamed, is still shown.
 
+- [ ] 3.4 `UserLibrary.CreateGroup` takes the group's stations, saved with the group in one write,
+  and the list's group name drops `.json.gz` or `.json`. Verify with "Accept the offer", "Group
+  with a known station", "Group after an update", "Group that can't be saved" and "List removed,
+  group kept", and a test that the existing callers' single-station groups are unchanged.
+
 ## 4. Core and app: updates
 
 - [ ] 4.1 Move `CatalogUpdater`'s request into `ConditionalDownload`, as design.md says, with no
@@ -114,7 +119,10 @@ hand check can see.
     "List from a web address", "Address that isn't a web address", "Offline", "Same address
     twice" and "Huge file", at the screen's level;
   - a test that the sheet's field and buttons are disabled while a download runs.
-- [ ] 5.4 Each list's remove button removes it, and says so. Verify with "Remove a list" and
+- [ ] 5.4 The "added" message offers "Make a group '<name>'", as design.md's "A group from an
+  added list" says. Verify with "Accept the offer", "Decline the offer" and "Group that can't be
+  saved", at the screen's level.
+- [ ] 5.5 Each list's remove button removes it, and says so. Verify with "Remove a list" and
   "Removal that can't be saved", at the screen's level, and a test that the catalog's row has no
   remove button.
 
@@ -132,6 +140,8 @@ hand check can see.
   - "Export on a group's page", "Export a group", "Dialog's file name" and "Dialog cancelled";
   - a test that a save that fails says so;
   - a test that the file's name replaces the characters Windows doesn't allow.
+- [ ] 6.4 The group's page draws its rows with `Virtualize`, as Browse does. Verify with "Large
+  group", and with group-screens' existing scenarios, which pass unchanged.
 
 ## 7. The platform pickers
 
@@ -149,6 +159,7 @@ hand check can see.
 - [ ] 8.1 App tests on Windows and the A73 (`NERADIO_APP_TESTS=windows,phone`) verify that:
   - a list added from the test server's web address shows its stations in Browse, and still does
     after a restart with the server stopped;
+  - accepting the offer after adding a list creates its group, listed on Groups;
   - removing it takes its ungrouped stations out of Browse, and keeps a starred one in Favorites;
   - a list picked through the system's file picker is added: on Windows through window messages,
     and on the A73 from Downloads through `uiautomator`, as the photo picker is driven;

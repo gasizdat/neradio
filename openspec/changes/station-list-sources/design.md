@@ -132,6 +132,27 @@ has no place for adding, removing or the index.
 - **Alternative: routes by station ID.** Stations without an ID have no stable key, and the index
   rule already holds once removal only hides stations.
 
+### A group from an added list
+
+- **The offer** is part of the "added" message in the "Add a list" sheet: "Make a group
+  '<name>'". Closing the sheet without it declines.
+- **The name** is the list's name without a trailing `.json.gz` or `.json`. Groups may already
+  share a name, so a clash isn't checked.
+- **The stations** are the ones `UserLibrary` recorded for the list, appended and matched alike,
+  in the list's order. The group is a copy: nothing ties it to the list afterwards, so updates
+  and removal leave it alone, and `IsShown` keeps its stations in Browse.
+- **One save.** `UserLibrary.CreateGroup(name, station)` becomes
+  `CreateGroup(name, IEnumerable<Station> stations)`, so the group and its stations are written in
+  one `library.json` save, undone together when it fails.
+- **Two files, two saves.** The list is saved first, when it's added. The group is a later save
+  of `library.json` only, so its failure leaves the list as it is, and the sheet says that the
+  group couldn't be saved.
+- **The group's page draws only the visible rows**, with `Virtualize` as Browse does, because a
+  group made from a list can hold thousands of stations.
+- **Alternative: a page of each list's stations**, opened from its row on Station lists. It would
+  follow updates and removal, but the owner chose a group, which the user can edit and which
+  outlasts the list.
+
 ### Updates share the catalog's conditional download
 
 - `CatalogUpdater`'s request becomes a small `ConditionalDownload`:
