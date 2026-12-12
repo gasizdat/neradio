@@ -27,6 +27,7 @@ public static class MauiProgram
 #if ANDROID || WINDOWS
         builder.Services.AddSingleton<MediaControls>();
         builder.Services.AddSingleton<IPicturePicker, PicturePicker>();
+        builder.Services.AddSingleton<IListFilePicker, ListFilePicker>();
 #endif
 
         var app = builder.Build();

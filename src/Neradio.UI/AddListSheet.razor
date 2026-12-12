@@ -71,7 +71,16 @@
 
     private async Task PickAsync()
     {
-        var picked = await Picker.PickAsync();
+        (string Name, Stream Content)? picked;
+        try
+        {
+            picked = await Picker.PickAsync();
+        }
+        catch (IOException)
+        {
+            Messages.Show(Failure(ListResult.NotRead));
+            return;
+        }
         if (picked is not { } file)
             return;
         _busy = "Reading the list…";

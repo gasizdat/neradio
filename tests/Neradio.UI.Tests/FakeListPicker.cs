@@ -9,6 +9,9 @@ internal sealed class FakeListPicker : IListFilePicker
 
     public bool FailsRead { get; set; }
 
+    // The picked file can't be opened at all.
+    public bool FailsOpen { get; set; }
+
     public FakeListTarget? Target { get; set; }
 
     public int Opened { get; private set; }
@@ -20,6 +23,8 @@ internal sealed class FakeListPicker : IListFilePicker
         Opened++;
         if (Next is not { } file)
             return Task.FromResult<(string, Stream)?>(null);
+        if (FailsOpen)
+            throw new IOException("The file can't be opened.");
         Stream content = FailsRead ? new FailingStream() : new MemoryStream(file.Content);
         return Task.FromResult<(string, Stream)?>((file.Name, content));
     }

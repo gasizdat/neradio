@@ -184,6 +184,19 @@ public sealed class ListsPageTests : ScreenContext
     }
 
     [Fact]
+    public void FileThatCantBeOpened()
+    {
+        ListPicker.Next = ("cloud.json", Encoding.UTF8.GetBytes(Kitchen));
+        ListPicker.FailsOpen = true;
+        var page = OpenSheet();
+
+        page.Find(".sheet .inline .btn").Click();
+
+        page.WaitForAssertion(() => Assert.Equal("The file couldn't be read.", Messages.Text));
+        Assert.Empty(Library.Lists);
+    }
+
+    [Fact]
     public void HugeFile()
     {
         ListPicker.Next = ("huge.json", new byte[ListContent.MaxSize + 1]);

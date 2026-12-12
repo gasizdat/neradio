@@ -4,8 +4,8 @@ namespace Neradio.UI;
 // platform's.
 public interface IListFilePicker
 {
-    // The picked file's name and an open stream of it; null when the user cancels. The stream throws
-    // IOException for a read that fails, as a cloud file's while offline.
+    // The picked file's name and an open stream of it; null when the user cancels. It throws IOException
+    // for a file that can't be opened, and the stream for a read that fails, as a cloud file's offline.
     Task<(string Name, Stream Content)?> PickAsync();
 
     // Where an export goes, with the suggested name offered; null when the user cancels.

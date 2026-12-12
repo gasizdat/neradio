@@ -8,6 +8,32 @@ namespace Neradio.App;
 [Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
 public class MainActivity : MauiAppCompatActivity
 {
+    private const int DocumentRequest = 4207;
+
+    // The document screen the app opened last; one is open at a time.
+    private static TaskCompletionSource<Android.Net.Uri?>? _document;
+
+    // The document the user picked or made, or null when they cancelled.
+    internal static Task<Android.Net.Uri?> StartForResultAsync(Intent intent)
+    {
+        var result = new TaskCompletionSource<Android.Net.Uri?>();
+        _document = result;
+        // Its replacement, the Activity Result API, registers each launcher before the activity starts.
+#pragma warning disable CS0618
+        Platform.CurrentActivity!.StartActivityForResult(intent, DocumentRequest);
+#pragma warning restore CS0618
+        return result.Task;
+    }
+
+    protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
+    {
+        base.OnActivityResult(requestCode, resultCode, data);
+        if (requestCode != DocumentRequest)
+            return;
+        var uri = resultCode == Result.Ok ? data?.Data : null;
+        _document?.TrySetResult(uri);
+    }
+
 #if DEBUG
     protected override void OnCreate(Bundle? savedInstanceState)
     {

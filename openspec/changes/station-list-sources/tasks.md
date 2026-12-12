@@ -169,7 +169,7 @@ hand check can see.
   MAUI's `FilePicker` copies the whole file into the cache before it returns; if it does, open the
   content URI through `ContentResolver.OpenInputStream` instead, as design.md says. Read errors
   are wrapped as `IOException`. Verify with 8.1's app tests.
-- [ ] 7.3 Register both in `MauiProgram`, and build both apps with `dotnet build Neradio.slnx`.
+- [x] 7.3 Register both in `MauiProgram`, and build both apps with `dotnet build Neradio.slnx`.
 
 ## 8. The apps
 
