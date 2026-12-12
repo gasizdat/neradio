@@ -92,7 +92,7 @@ hand check can see.
 
 ## 4. Core and app: updates
 
-- [ ] 4.1 Move `CatalogUpdater`'s request into `ConditionalDownload`, as design.md says, with no
+- [x] 4.1 Move `CatalogUpdater`'s request into `ConditionalDownload`, as design.md says, with no
   change in behavior. Verify that `CatalogUpdaterTests` pass unchanged.
 - [ ] 4.2 `ListSources` checks each list from a web address by the catalog's rules: at most once a
   day, with the list's ETag only while its copy was read this start, replacing the copy only when

@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Net;
 using System.Text.Json;
 
 namespace Neradio.Core.Stations;
@@ -13,7 +12,8 @@ public sealed class CatalogUpdater(HttpClient http, IUserDataFolder folder, Time
 
     private const string StateFileName = "catalog.state.json";
     private static readonly TimeSpan CheckEvery = TimeSpan.FromHours(24);
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
+
+    private readonly ConditionalDownload _download = new(http, time);
 
     // From the start until this start's check has ended without a new catalog, or found it wasn't due.
     // A check that stored one leaves it on: the catalog is taken in next, so Browse goes from getting
@@ -54,36 +54,30 @@ public sealed class CatalogUpdater(HttpClient http, IUserDataFolder folder, Time
         // Without a stored catalog the list accepts, as when the file was deleted, a 304 would keep the
         // starter list until the next release.
         await list.GetStationsAsync().ConfigureAwait(false);
-        using var timeout = new CancellationTokenSource(Timeout, time);
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, timeout.Token);
-        using var request = new HttpRequestMessage(HttpMethod.Get, CatalogUrl);
-        if (etag is not null && !list.IsStarterList)
-            request.Headers.TryAddWithoutValidation("If-None-Match", etag);
+        var sentTag = list.IsStarterList ? null : etag;
+        var (outcome, body, newTag) = await _download.GetAsync(CatalogUrl, sentTag, isCapped: false, cancellation).ConfigureAwait(false);
         try
         {
-            using var response = await http.SendAsync(request, linked.Token).ConfigureAwait(false);
-            switch (response.StatusCode)
+            switch (outcome)
             {
-                case HttpStatusCode.NotModified:
+                case DownloadOutcome.Unchanged:
                     WriteState(etag, now);
                     return null;
-                case HttpStatusCode.OK:
-                    var body = await response.Content.ReadAsByteArrayAsync(linked.Token).ConfigureAwait(false);
+                case DownloadOutcome.Changed:
                     if (!TryRead(body, out var stations))
                     {
                         WriteState(etag, now);
                         return null;
                     }
                     folder.WriteAtomically(StationLibrary.CatalogFileName, body);
-                    var newTag = response.Headers.ETag?.ToString();
                     WriteState(newTag, now);
                     return stations;
                 default:
                     return null;
             }
         }
-        // Offline, a dropped connection, the timeout, the app's own cancellation, or a full disk.
-        catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or OperationCanceledException)
+        // A full disk.
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return null;
         }
