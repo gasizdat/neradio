@@ -19,14 +19,14 @@
 
 ## 2. The player
 
-- [ ] 2.1 `Play` holds the old session while its connection is open or its audio is heard: its run
+- [x] 2.1 `Play` holds the old session while its connection is open or its audio is heard: its run
   goes on, its connection becomes `_leaving`, and its title and `_lastTitle` are kept. A held session
   between connections has its run cancelled. `OnRebuffer` doubles the held connection's level without
   changing the state. Verify with `PlayerTests`: "New station slow to connect" (the old one keeps
   downloading), "Playing a station while nothing is heard" (with a stream that has run out, while
   `_audible` is still set), "Old station's title arrives during the overlap", and "Old station's
   buffer runs out first" (its level doubles at each stall).
-- [ ] 2.2 The new connection's `Ready`, or its `Playing` if that comes first, ends the hold. A heard
+- [x] 2.2 The new connection's `Ready`, or its `Playing` if that comes first, ends the hold. A heard
   held stream gets `Leave()` with the crossfade on. Otherwise the held stream is disposed and
   `_leaving` cleared. The new connection becomes `_audible` at once, and the held run is cancelled.
   `OnPlaying` handles a connection that is already `_audible`. Verify with "Switch with no pause",
@@ -34,7 +34,7 @@
   with the crossfade off", "Switch while rebuffering", "Old station runs out during a crossfade", and
   a third station played between the new one's `Ready` and its `Playing` ("Third station during the
   fade").
-- [ ] 2.3 A first round that plays nothing, while a session is held, cancels the switch. The held
+- [x] 2.3 A first round that plays nothing, while a session is held, cancels the switch. The held
   session is selected again, with `_leaving` and `_held` cleared and its reached title shown without
   counting as a change. Its state comes from its run and stream; its run is renewed with
   `Session.Renew()`, keeping `Level` and `Rounds`, if it has ended. `SwitchCancelled` is raised.
@@ -47,7 +47,7 @@
   - "Later losses reconnect" and "Plain Play of a station that can't be reached";
   - and a second switch after a cancel, which keeps the old station heard until the third one is
     ready.
-- [ ] 2.4 A Play of the held station, a third station, a stop, an interruption, the sleep timer and
+- [x] 2.4 A Play of the held station, a third station, a stop, an interruption, the sleep timer and
   a network change during a hold. Verify with "Back to the old station" (no new connection, no
   `SwitchCancelled`), "Third station", "Stop while the old station plays out", "Network change while
   the old station plays out" (the held level starts over) and "Old station's connection lost during

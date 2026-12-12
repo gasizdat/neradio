@@ -26,8 +26,11 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     private Session? _session;
     // The connection whose audio plays, or played last and may still play from its buffer.
     private Connection? _audible;
-    // The station switched from, whose audio plays out from its buffer into the selected one's.
+    // The station switched from: held while the selected one connects, then fading out into it.
     private Connection? _leaving;
+    // Until the selected station's connection is ready, or its first round plays nothing. Its
+    // connection is _leaving.
+    private Hold? _held;
     private ITimer? _titlePoll;
     // A title that repeats this one isn't a title change, even after a reconnect.
     private string? _lastTitle;
@@ -78,22 +81,35 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     // title change, such as an empty title. Raised like TitleChanged, so the state may have changed
     // again by the time a handler reads it.
     public event Action? StateChanged;
+    // Raised after StateChanged, when a switch is cancelled: the station played couldn't be reached,
+    // and the one before it is selected again.
+    public event Action<Station>? SwitchCancelled;
 
-    // With the crossfade off, the station before stops at once. A crossfade under way finishes, as
-    // its leaving audio is the engine's already.
+    // The station before plays on until the new one is ready, unless its connection has ended and
+    // nothing of it is heard. Playing it again before then cancels the switch.
     public void Play(Station station)
     {
-        CancellationTokenSource? previous;
-        Session session;
+        CancellationTokenSource?[] runs;
+        Session? session;
         lock (_gate)
         {
-            previous = settings.Crossfade ? End(_audible) : End();
-            _lastTitle = null;
-            session = Start(station);
+            if (_held?.Session.Station == station)
+            {
+                runs = [_session!.Run];
+                session = TakeBack();
+            }
+            else
+            {
+                runs = Switch();
+                _lastTitle = null;
+                session = Start(station);
+            }
         }
-        previous?.Cancel();
+        foreach (var run in runs)
+            run?.Cancel();
         StateChanged?.Invoke();
-        _ = RunAsync(session);
+        if (session is not null)
+            _ = RunAsync(session);
     }
 
     // The station stays selected, and Play connects to its live broadcast again. An interruption
@@ -101,19 +117,20 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     // stop cancels the sleep timer.
     public void Stop(StopKind kind)
     {
-        CancellationTokenSource? run;
+        CancellationTokenSource?[] runs;
         bool changed;
         lock (_gate)
         {
             if (kind == StopKind.Interruption && _session is null)
                 return;
             var cancelled = kind == StopKind.User && EndSleepTimer();
-            run = End();
+            runs = End();
             var before = State;
             State = kind == StopKind.Interruption ? PlayerState.Interrupted : PlayerState.Stopped;
             changed = State != before || cancelled;
         }
-        run?.Cancel();
+        foreach (var run in runs)
+            run?.Cancel();
         if (changed)
             StateChanged?.Invoke();
     }
@@ -138,11 +155,13 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     public void Duck(bool ducked) => engine.SetVolume(ducked ? DuckedVolume : 1);
 
     // The old connection would hang until it timed out, so it's dropped even while audio still
-    // arrives on it. Its buffered audio plays on.
+    // arrives on it. Its buffered audio plays on. So does a held station's, whose level starts over,
+    // and the selected station's first round starts over and decides the switch.
     public void NetworkChanged()
     {
         Session? session;
         CancellationTokenSource old;
+        CancellationTokenSource? held = null;
         bool changed;
         lock (_gate)
         {
@@ -155,11 +174,17 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
             // toward the level that starts over here.
             session.Attempt = null;
             old = session.Restart();
+            if (_held is not null)
+            {
+                _held.Session.Attempt = null;
+                held = _held.Session.Restart();
+            }
             changed = State is PlayerState.Playing or PlayerState.Buffering;
             if (changed)
                 State = PlayerState.Reconnecting;
         }
         old.Cancel();
+        held?.Cancel();
         if (changed)
             StateChanged?.Invoke();
         _ = RunAsync(session);
@@ -193,17 +218,18 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     // after an interruption.
     private void SleepTimerRanOut(int number)
     {
-        CancellationTokenSource? run;
+        CancellationTokenSource?[] runs;
         lock (_gate)
         {
             // A timer set again, or cancelled, since this one fired.
             if (_sleepTimer is null || number != _sleepTimers)
                 return;
             EndSleepTimer();
-            run = End();
+            runs = End();
             State = PlayerState.Stopped;
         }
-        run?.Cancel();
+        foreach (var run in runs)
+            run?.Cancel();
         // Even when the station was stopped already: the timer itself ended, and the screens show it.
         StateChanged?.Invoke();
     }
@@ -230,25 +256,106 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         return ran;
     }
 
-    // Stops the audio, apart from the connection that leaves, if any, and the one that was leaving
-    // before it stops too. The run it returns is cancelled once out of the lock: its awaits end on
-    // the cancelling thread, and take the lock again.
-    private CancellationTokenSource? End(Connection? leaving = null)
+    // Stops all the audio, a held station's too. The runs it returns are cancelled once out of the
+    // lock: their awaits end on the cancelling thread, and take the lock again.
+    private CancellationTokenSource?[] End()
     {
         var session = _session;
+        var held = _held;
         _session = null;
+        _held = null;
         _leaving?.Audio?.Dispose();
-        _leaving = leaving;
-        if (session?.Attempt != leaving)
-            session?.Attempt?.Audio?.Dispose();
-        if (_audible != leaving)
-            _audible?.Audio?.Dispose();
-        // Once the station's next connection is disposed, so the engine can't fade into it.
-        leaving?.Audio?.Leave();
+        _leaving = null;
+        session?.Attempt?.Audio?.Dispose();
+        _audible?.Audio?.Dispose();
         _audible = null;
         Title = null;
         _titlePoll?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-        return session?.Run;
+        return [session?.Run, held?.Session.Run];
+    }
+
+    // Under the lock, before another station starts. The selected one is held while its connection
+    // is open or its audio is heard; otherwise it stops. A held one stays held, and the station
+    // selected since, which was never heard, stops. A station fading out stops at once. Returns the
+    // runs to cancel, as End does.
+    private CancellationTokenSource?[] Switch()
+    {
+        var session = _session;
+        if (_held is not null)
+        {
+            session!.Attempt?.Audio?.Dispose();
+            _session = null;
+            return [session.Run];
+        }
+        if (_audible is not { } audible || audible != session!.Attempt && !audible.Audio!.IsHeard)
+            return End();
+
+        _leaving?.Audio?.Dispose();
+        _leaving = audible;
+        // From here, its Ogg titles wait for a cancel, which shows the last.
+        audible.WaitingTitle = null;
+        _held = new Hold(session, Title, _lastTitle);
+        _session = null;
+        _audible = null;
+        Title = null;
+        if (session.Attempt == audible)
+            return [];
+        // Between connections: only its play-out goes on.
+        session.Attempt?.Audio?.Dispose();
+        session.Attempt = null;
+        return [session.Run];
+    }
+
+    // Under the lock: the held station is the selected one again, in the state it's in, with the
+    // title its audio has reached, which isn't a title change. The station selected since stops.
+    // Returns the held station's session if its run has ended, to run again.
+    private Session? TakeBack()
+    {
+        var held = _held!;
+        var session = held.Session;
+        var audible = _leaving!;
+        _session!.Attempt?.Audio?.Dispose();
+        _session = session;
+        _audible = audible;
+        _leaving = null;
+        _held = null;
+        Station = session.Station;
+        Title = held.Title;
+        _lastTitle = held.LastTitle;
+        var audio = audible.Audio!;
+        var reached = audible.ReachedTitles(audio.Decoded);
+        string[] waiting = audible.WaitingTitle is { } title ? [title] : [];
+        Show([.. reached, .. waiting]);
+        _waitingFor = audio.WaitingFor;
+        State = (session.Attempt, _waitingFor) switch
+        {
+            (null, _) => PlayerState.Reconnecting,
+            (_, null) => PlayerState.Playing,
+            _ => PlayerState.Buffering,
+        };
+        if (session.Attempt is not null)
+            return null;
+        session.Renew();
+        return session;
+    }
+
+    // Under the lock, once the selected station's connection is ready: the held station gives way,
+    // with a crossfade if it's heard. Returns its run, to cancel.
+    private CancellationTokenSource? EndHold(Connection connection)
+    {
+        if (_held is not { } held)
+            return null;
+        var leaving = _leaving!;
+        if (settings.Crossfade && leaving.Audio!.IsHeard)
+            leaving.Audio.Leave();
+        else
+        {
+            leaving.Audio!.Dispose();
+            _leaving = null;
+        }
+        _audible = connection;
+        _held = null;
+        return held.Session.Run;
     }
 
     // A stop or a network change has ended the run, though its token may not be cancelled yet.
@@ -271,6 +378,8 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
                     await time.DelayAsync(wait, token).ConfigureAwait(false);
                 }
                 var played = await RoundAsync(session, token).ConfigureAwait(false);
+                if (played is null && CancelSwitch(session, token))
+                    return;
                 bool unsupported;
                 bool changed;
                 lock (_gate)
@@ -299,6 +408,25 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         catch (OperationCanceledException)
         {
         }
+    }
+
+    // After a round that played nothing. While a station is held, that was the selected station's
+    // first round, which decides the switch: it's cancelled.
+    private bool CancelSwitch(Session session, CancellationToken token)
+    {
+        Session? renewed;
+        lock (_gate)
+        {
+            ThrowIfEnded(session, token);
+            if (_held is null)
+                return false;
+            renewed = TakeBack();
+        }
+        StateChanged?.Invoke();
+        SwitchCancelled?.Invoke(session.Station);
+        if (renewed is not null)
+            _ = RunAsync(renewed);
+        return true;
     }
 
     // Tries each stream once, without waits, until one plays: a playlist's streams in its place.
@@ -377,6 +505,7 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     private async Task<TimeSpan?> AttemptAsync(Session session, Uri url, Func<Connection, Task> read, Action? rewind, CancellationToken token)
     {
         using var connection = new Connection(engine, time, token);
+        connection.Ready += () => OnReady(session, connection);
         connection.Playing += () => OnPlaying(session, url, connection);
         connection.Stalled += () => OnRebuffer(session, connection, stalled: true);
         connection.Resumed += () => OnRebuffer(session, connection, stalled: false);
@@ -398,10 +527,11 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         {
             if (session.Attempt == connection)
                 session.Attempt = null;
-            // Lost while it played, its audio plays on from the buffer until another connection's plays.
-            if (connection == _audible)
+            // Lost while it played, or while it's held or fades out, its audio plays on from the
+            // buffer until another connection's plays.
+            if (connection == _audible || connection == _leaving)
                 connection.Audio!.PlayOut();
-            else if (connection != _leaving)
+            else
             {
                 connection.Audio?.Dispose();
                 rewind?.Invoke();
@@ -415,43 +545,63 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         }
     }
 
-    private void OnPlaying(Session session, Uri url, Connection connection)
+    private void OnReady(Session session, Connection connection)
     {
-        string[] changes;
-        bool changed;
+        CancellationTokenSource? held;
         lock (_gate)
         {
             if (_session != session || session.Attempt != connection)
                 return;
+            held = EndHold(connection);
+        }
+        held?.Cancel();
+    }
+
+    private void OnPlaying(Session session, Uri url, Connection connection)
+    {
+        string[] changes;
+        bool changed;
+        CancellationTokenSource? held;
+        lock (_gate)
+        {
+            if (_session != session || session.Attempt != connection)
+                return;
+            // Playing can arrive before Ready.
+            held = EndHold(connection);
             changed = State != PlayerState.Playing;
             session.LastPlayed = url;
             connection.PlayingSince = time.GetTimestamp();
             // The engine plays a new stream only once the one before it has run out, so all of
-            // that one's audio has been decoded.
-            var rest = _audible?.ReachedTitles(long.MaxValue) ?? [];
+            // that one's audio has been decoded. One audible since it was ready has none before it.
+            var before = _audible == connection ? null : _audible;
+            var rest = before?.ReachedTitles(long.MaxValue) ?? [];
             string[] waiting = connection.WaitingTitle is { } title ? [title] : [];
             var shown = Title;
             changes = Show([.. rest, .. waiting]);
-            _audible?.Audio?.Dispose();
+            before?.Audio?.Dispose();
             _audible = connection;
             // A reconnect's stream waits for the level the lost one reached.
             connection.Audio!.RebufferLevel = session.Level;
             State = PlayerState.Playing;
             changed |= Title != shown;
         }
+        held?.Cancel();
         if (changed)
             StateChanged?.Invoke();
         RaiseTitleChanged(changes);
     }
 
     // A stall and its resume can arrive in either order, so the state comes from the stream, and only
-    // the level from which event this is. Only the audible connection's count, while it's open.
+    // the level from which event this is. Only the audible connection's count, while it's open, and
+    // a held one's, which change only its level.
     private void OnRebuffer(Session session, Connection connection, bool stalled)
     {
         bool changed;
         lock (_gate)
         {
-            if (_session != session || session.Attempt != connection || _audible != connection)
+            var isHeld = _held?.Session == session && _leaving == connection;
+            var isAudible = _session == session && _audible == connection;
+            if (session.Attempt != connection || !isHeld && !isAudible)
                 return;
             var audio = connection.Audio!;
             if (stalled)
@@ -460,6 +610,8 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
                 session.Level = doubled < LastRebuffer ? doubled : LastRebuffer;
                 audio.RebufferLevel = session.Level;
             }
+            if (isHeld)
+                return;
             var before = State;
             _waitingFor = audio.WaitingFor;
             State = _waitingFor is null ? PlayerState.Playing : PlayerState.Buffering;
@@ -534,6 +686,7 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         private readonly Dictionary<Uri, HlsStream> _hls = [];
 
         public CancellationTokenSource Run { get; private set; } = new();
+        public Station Station => station;
         public Uri[] Streams { get; } = [station.PrimaryStream, .. station.AlternateStreams];
         public HashSet<Uri> Skipped { get; } = [];
         public Uri? LastPlayed { get; set; }
@@ -568,5 +721,11 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
             Level = FirstRebuffer;
             return old;
         }
+
+        // A run again after its own ended, with the waits and the level kept.
+        public void Renew() => Run = new CancellationTokenSource();
     }
+
+    // A station switched from, with what it showed at the switch.
+    private sealed record Hold(Session Session, string? Title, string? LastTitle);
 }

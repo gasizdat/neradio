@@ -25,6 +25,7 @@ public sealed class PlayerTests
     private readonly DateTimeOffset _start;
     private readonly List<string> _titleChanges = [];
     private readonly List<PlayerState> _stateChanges = [];
+    private readonly List<Station> _cancelledSwitches = [];
 
     public PlayerTests()
     {
@@ -34,6 +35,7 @@ public sealed class PlayerTests
         _player = new Player(client, _clock, _engine, _settings);
         _player.TitleChanged += _titleChanges.Add;
         _player.StateChanged += () => _stateChanges.Add(_player.State);
+        _player.SwitchCancelled += _cancelledSwitches.Add;
         _start = _time.GetUtcNow();
     }
 
@@ -46,13 +48,15 @@ public sealed class PlayerTests
         _http.Stream(Other);
         _player.Play(Station(Primary));
         Plays(Primary);
+        var first = _engine.Streams[0];
 
         var second = Station(Other);
         _player.Play(second);
         Assert.Same(second, _player.Station);
+        Assert.False(first.IsLeaving);
+        Assert.False(first.IsStopped);
         Plays(Other);
 
-        var first = _engine.Streams[0];
         Assert.True(first.IsLeaving);
         Assert.False(first.IsStopped);
         Assert.False(_engine.Streams[1].IsStopped);
@@ -68,28 +72,96 @@ public sealed class PlayerTests
         _http.Stream(Other);
         _player.Play(Station(Primary));
         Plays(Primary);
+        var first = _engine.Streams[0];
 
         var second = Station(Other);
         _player.Play(second);
         Assert.Same(second, _player.Station);
-        Assert.True(_engine.Streams[0].IsStopped);
+        Assert.False(first.IsStopped);
         Plays(Other);
 
+        Assert.True(first.IsStopped);
         Assert.False(_engine.Streams[1].IsStopped);
         Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
+    [Fact]
+    public void PlayingAStationWhileNothingIsHeard()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        _http.LastBody(Primary).End();
+        var first = _engine.Streams[0];
+        first.HasRunOut = true;
+        var second = Station(Other);
+
+        _player.Play(second);
+        Assert.True(first.IsStopped);
+        Advance(1);
+        Advance(2);
+
+        Assert.Same(second, _player.Station);
+        Assert.Equal(PlayerState.Reconnecting, _player.State);
+        Assert.Equal([0, 0, 1, 3], RequestTimes());
+        Assert.Empty(_cancelledSwitches);
     }
 
     // Crossfade between stations
 
     [Fact]
+    public void SwitchWithNoPause()
+    {
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var first = _engine.Streams[0];
+        _player.Play(Station(Other));
+
+        Ready(Other);
+
+        Assert.True(first.IsLeaving);
+        Assert.False(first.IsStopped);
+        Assert.Equal(PlayerState.Connecting, _player.State);
+        _engine.Streams[1].Play();
+        Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
+    [Fact]
+    public void NewStationSlowToConnect()
+    {
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var first = _engine.Streams[0];
+        _player.Play(Station(Other));
+
+        for (var second = 0; second < 40; second++)
+        {
+            Advance(1);
+            _http.LastBody(Primary).Send([2]);
+            _http.LastBody(Other).Send([3]);
+        }
+        Assert.Equal(41, first.Written.Length);
+        Assert.False(first.IsLeaving);
+        Plays(Other);
+
+        Assert.True(first.IsLeaving);
+        Assert.Equal([Primary, Other], _http.Requested);
+    }
+
+    [Fact]
     public void OneDownloadAtATime()
     {
         _http.Stream(Primary);
-        _http.Hang(Other);
+        _http.Stream(Other);
         _player.Play(Station(Primary));
         Plays(Primary);
-
         _player.Play(Station(Other));
+
+        Ready(Other);
         _http.LastBody(Primary).Send([9]);
         Advance(600);
 
@@ -125,6 +197,7 @@ public sealed class PlayerTests
         Assert.False(_engine.Streams[0].IsLeaving);
     }
 
+    // Its buffered audio plays on, but its reconnect stops.
     [Fact]
     public void SwitchWhileReconnecting()
     {
@@ -137,44 +210,75 @@ public sealed class PlayerTests
         _http.LastBody(Primary).Send([1]);
 
         _player.Play(Station(Other));
+        Advance(5);
 
-        Assert.True(_engine.Streams[0].IsLeaving);
+        Assert.False(_engine.Streams[0].IsLeaving);
         Assert.False(_engine.Streams[0].IsStopped);
         Assert.True(_engine.Streams[1].IsStopped);
+        Assert.Equal(2, RequestTimes(Primary).Length);
+    }
+
+    [Fact]
+    public void OldStationsConnectionLostDuringASwitch()
+    {
+        _http.Stream(Primary);
+        _http.Hang(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var first = _engine.Streams[0];
+        _player.Play(Station(Other));
+
+        _http.LastBody(Primary).End();
+        Advance(5);
+
+        Assert.Equal(1, first.PlayOuts);
+        Assert.False(first.IsStopped);
+        Assert.Equal([Primary, Other], _http.Requested);
     }
 
     [Fact]
     public void NewStationNeverConnects()
     {
         _http.Stream(Primary);
-        _player.Play(Station(Primary));
+        var first = Station(Primary);
+        _player.Play(first);
         Plays(Primary);
         var second = Station(Other);
 
         _player.Play(second);
-        Advance(1);
-        Advance(2);
 
+        Assert.Same(first, _player.Station);
+        Assert.Equal(PlayerState.Playing, _player.State);
         Assert.False(_engine.Streams[0].IsStopped);
-        Assert.Equal([0, 0, 1, 3], RequestTimes());
-        Assert.Same(second, _player.Station);
-        Assert.Equal(PlayerState.Reconnecting, _player.State);
+        Assert.False(_engine.Streams[0].IsLeaving);
+        Assert.Equal([second], _cancelledSwitches);
+        Advance(30);
+        Assert.Single(RequestTimes(Other));
     }
 
     [Fact]
     public void NetworkChangeWhileTheOldStationPlaysOut()
     {
         _http.Stream(Primary);
-        _player.Play(Station(Primary));
+        _http.Hang(Other);
+        var first = Station(Primary);
+        _player.Play(first);
         Plays(Primary);
+        StallTimes(1);
         _player.Play(Station(Other));
-        Advance(1);
-        Advance(2);
+        Advance(5);
 
         _player.NetworkChanged();
-
+        Assert.Equal(1, _engine.Streams[0].PlayOuts);
         Assert.False(_engine.Streams[0].IsStopped);
-        Assert.Equal([0, 0, 1, 3, 3], RequestTimes());
+        Advance(9);
+        Assert.Empty(_cancelledSwitches);
+        Advance(1);
+
+        Assert.Equal([0, 0, 5, 15], RequestTimes());
+        Assert.Same(first, _player.Station);
+        Plays(Primary);
+        Assert.Equal(TimeSpan.FromSeconds(4), _engine.Streams[^1].RebufferLevel);
     }
 
     // Selected station during a crossfade
@@ -232,6 +336,54 @@ public sealed class PlayerTests
         Assert.Empty(_titleChanges);
     }
 
+    [Fact]
+    public void OldStationShownAgain()
+    {
+        var first = PlayIcy();
+        SendIcy("Artist A - Song 1");
+        Decode();
+        _http.Hang(Other);
+        _player.Play(Station(Other));
+        SendIcy("Artist B - Song 2");
+        SendIcy("Artist C - Song 3");
+        var old = _engine.Streams[0];
+        old.Decoded = old.Written.Length;
+        Advance(5);
+        SendIcy();
+
+        Advance(5);
+
+        Assert.Same(first, _player.Station);
+        Assert.Equal(PlayerState.Playing, _player.State);
+        Assert.Equal("Artist C - Song 3", _player.Title);
+        Assert.Equal(PlayerState.Playing, _stateChanges[^1]);
+        Decode();
+        Assert.Equal(["Artist A - Song 1"], _titleChanges);
+    }
+
+    [Fact]
+    public void OldStationsOggTitleShownAgain()
+    {
+        _http.Stream(Primary, "audio/ogg");
+        _http.Hang(Other);
+        var first = Station(Primary);
+        _player.Play(first);
+        _http.LastBody(Primary).Send([1]);
+        var old = _engine.Streams[0];
+        old.ChangeTitle("Artist A - Song 1");
+        old.Play();
+        _player.Play(Station(Other));
+        old.ChangeTitle("Artist B - Song 2");
+        Advance(5);
+        _http.LastBody(Primary).Send([1]);
+
+        Advance(5);
+
+        Assert.Same(first, _player.Station);
+        Assert.Equal("Artist B - Song 2", _player.Title);
+        Assert.Equal(["Artist A - Song 1"], _titleChanges);
+    }
+
     // What ends a crossfade
 
     [Theory]
@@ -247,8 +399,11 @@ public sealed class PlayerTests
         _player.Play(Station(Other));
 
         _player.Stop(kind);
+        Advance(30);
 
         Assert.True(_engine.Streams[0].IsStopped);
+        Assert.Equal([Primary, Other], _http.Requested);
+        Assert.Empty(_cancelledSwitches);
     }
 
     [Fact]
@@ -270,32 +425,86 @@ public sealed class PlayerTests
     public void SleepTimerRunsOutWhileTheOldStationPlaysOut()
     {
         _http.Stream(Primary);
-        _http.Hang(Other);
+        _http.Stream(Other);
         _player.Play(Station(Primary));
         Plays(Primary);
         _player.SetSleepTimer(TimeSpan.FromMinutes(1));
         _player.Play(Station(Other));
 
-        Advance(60);
+        for (var second = 0; second < 60; second++)
+        {
+            Advance(1);
+            _http.LastBody(Primary).Send([1]);
+            _http.LastBody(Other).Send([1]);
+        }
 
-        Assert.True(_engine.Streams[0].IsStopped);
+        Assert.All(_engine.Streams, stream => Assert.True(stream.IsStopped));
+        Assert.Equal(PlayerState.Stopped, _player.State);
     }
 
     [Fact]
     public void ThirdStation()
     {
         _http.Stream(Primary);
-        _http.Hang(Other);
+        _http.Stream(Other);
         _http.Stream(Alternate);
         _player.Play(Station(Primary));
         Plays(Primary);
+        var first = _engine.Streams[0];
         _player.Play(Station(Other));
 
         _player.Play(Station(Alternate));
+        Assert.True(_engine.Streams[1].IsStopped);
+        Assert.False(first.IsStopped);
+        Assert.False(first.IsLeaving);
         Plays(Alternate);
 
-        Assert.True(_engine.Streams[0].IsStopped);
-        Assert.False(_engine.Streams[1].IsLeaving);
+        Assert.True(first.IsLeaving);
+        Assert.False(_engine.Streams[2].IsLeaving);
+    }
+
+    [Fact]
+    public void ThirdStationThatCannotBeReached()
+    {
+        _http.Stream(Primary);
+        _http.Hang(Other);
+        var first = Station(Primary);
+        _player.Play(first);
+        Plays(Primary);
+        _player.Play(Station(Other));
+        var third = Station(Alternate);
+
+        _player.Play(third);
+
+        Assert.Same(first, _player.Station);
+        Assert.False(_engine.Streams[0].IsStopped);
+        Assert.Equal([third], _cancelledSwitches);
+    }
+
+    // The second station is audible once it's ready, before its Playing arrives.
+    [Fact]
+    public void ThirdStationDuringTheFade()
+    {
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        _http.Stream(Alternate);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var first = _engine.Streams[0];
+        _player.Play(Station(Other));
+        Ready(Other);
+        var second = _engine.Streams[1];
+
+        _player.Play(Station(Alternate));
+        Assert.True(first.IsStopped);
+        Assert.False(second.IsStopped);
+        Assert.False(second.IsLeaving);
+        second.Play();
+        Assert.Equal(PlayerState.Connecting, _player.State);
+        Plays(Alternate);
+
+        Assert.True(second.IsLeaving);
+        Assert.Equal(PlayerState.Playing, _player.State);
     }
 
     [Fact]
@@ -303,14 +512,173 @@ public sealed class PlayerTests
     {
         _http.Stream(Primary);
         _http.Stream(Other, "audio/flac");
-        _player.Play(Station(Primary));
+        var first = Station(Primary);
+        _player.Play(first);
         Plays(Primary);
-        _player.Play(Station(Other));
+        var second = Station(Other);
+        _player.Play(second);
 
         _engine.Streams[1].RejectFormat();
 
-        Assert.True(_engine.Streams[0].IsStopped);
-        Assert.Equal(PlayerState.Unsupported, _player.State);
+        Assert.False(_engine.Streams[0].IsStopped);
+        Assert.Same(first, _player.Station);
+        Assert.Equal(PlayerState.Playing, _player.State);
+        Assert.Equal([second], _cancelledSwitches);
+    }
+
+    // The new station's first round decides a switch
+
+    [Fact]
+    public void NewStationAnswersAnHttpError()
+    {
+        _http.Stream(Primary);
+        _http.Status(Other, HttpStatusCode.Unauthorized);
+        var first = Station(Primary);
+        _player.Play(first);
+        Plays(Primary);
+        var second = Station(Other);
+
+        _player.Play(second);
+
+        Assert.Same(first, _player.Station);
+        Assert.Equal(PlayerState.Playing, _player.State);
+        Assert.False(_engine.Streams[0].IsStopped);
+        Assert.False(_engine.Streams[0].IsLeaving);
+        Assert.Equal([second], _cancelledSwitches);
+    }
+
+    [Fact]
+    public void SecondStreamPlays()
+    {
+        _http.Stream(Primary);
+        _http.Stream(Alternate);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var second = Station(Other, Alternate);
+
+        _player.Play(second);
+        Plays(Alternate);
+
+        Assert.Same(second, _player.Station);
+        Assert.True(_engine.Streams[0].IsLeaving);
+        Assert.Empty(_cancelledSwitches);
+    }
+
+    [Fact]
+    public void OldStationLostBeforeTheRoundEnds()
+    {
+        _http.Stream(Primary);
+        _http.Hang(Other);
+        var first = Station(Primary);
+        _player.Play(first);
+        Plays(Primary);
+        StallTimes(1);
+        _player.Play(Station(Other));
+        _http.LastBody(Primary).End();
+        _engine.Streams[0].HasRunOut = true;
+        _stateChanges.Clear();
+
+        Advance(10);
+
+        Assert.Same(first, _player.Station);
+        Assert.Equal([PlayerState.Reconnecting], _stateChanges);
+        Assert.Equal([0, 0, 10], RequestTimes());
+        Plays(Primary);
+        Assert.Equal(TimeSpan.FromSeconds(8), _engine.Streams[^1].RebufferLevel);
+    }
+
+    [Fact]
+    public void OldStationRebufferingWhenTheSwitchIsCancelled()
+    {
+        _http.Stream(Primary);
+        _http.Hang(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        _player.Play(Station(Other));
+        _engine.Streams[0].Stall();
+        Advance(5);
+        _http.LastBody(Primary).Send([1]);
+
+        Advance(5);
+
+        Assert.Equal(PlayerState.Buffering, _player.State);
+        Assert.Equal(TimeSpan.FromSeconds(4), _player.WaitingFor);
+    }
+
+    [Fact]
+    public void BackToTheOldStation()
+    {
+        _http.Stream(Primary);
+        _http.Hang(Other);
+        var first = Station(Primary);
+        _player.Play(first);
+        Plays(Primary);
+        _player.Play(Station(Other));
+        _stateChanges.Clear();
+
+        _player.Play(first);
+
+        Assert.Same(first, _player.Station);
+        Assert.Equal(PlayerState.Playing, _player.State);
+        Assert.Equal([PlayerState.Playing], _stateChanges);
+        Assert.False(_engine.Streams[0].IsStopped);
+        Assert.False(_engine.Streams[0].IsLeaving);
+        Assert.Equal([Primary, Other], _http.Requested);
+        Assert.Empty(_cancelledSwitches);
+        _http.LastBody(Primary).Send([2]);
+        Assert.Equal([1, 2], _engine.Streams[0].Written);
+    }
+
+    [Fact]
+    public void SecondSwitchAfterACancel()
+    {
+        _http.Stream(Primary);
+        _http.Stream(Alternate);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        _player.Play(Station(Other));
+        var first = _engine.Streams[0];
+
+        _player.Play(Station(Alternate));
+        Assert.False(first.IsStopped);
+        Assert.False(first.IsLeaving);
+        Plays(Alternate);
+
+        Assert.True(first.IsLeaving);
+    }
+
+    [Fact]
+    public void LaterLossesReconnect()
+    {
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var second = Station(Other);
+        _player.Play(second);
+        Plays(Other);
+
+        _http.Refuse(Other);
+        _http.LastBody(Other).End();
+        Advance(1);
+        Advance(2);
+
+        Assert.Same(second, _player.Station);
+        Assert.Equal(PlayerState.Reconnecting, _player.State);
+        Assert.Equal([0, 1, 3], RequestTimes(Other));
+        Assert.Empty(_cancelledSwitches);
+    }
+
+    [Fact]
+    public void PlainPlayOfAStationThatCannotBeReached()
+    {
+        _player.Play(Station(Other));
+        Advance(1);
+        Advance(2);
+
+        Assert.Equal(PlayerState.Reconnecting, _player.State);
+        Assert.Equal([0, 1, 3], RequestTimes());
+        Assert.Empty(_cancelledSwitches);
     }
 
     // The crossfade setting
@@ -324,12 +692,13 @@ public sealed class PlayerTests
         _http.Stream(Other);
         _player.Play(Station(Primary));
         Plays(Primary);
+        var first = _engine.Streams[0];
 
         _player.Play(Station(Other));
+        Assert.False(first.IsStopped);
+        Ready(Other);
 
-        var first = _engine.Streams[0];
         Assert.True(first.IsStopped);
-        Plays(Other);
         Assert.All(_engine.Streams, stream => Assert.False(stream.IsLeaving));
     }
 
@@ -361,6 +730,7 @@ public sealed class PlayerTests
         Plays(Primary);
 
         _player.Play(Station(Other));
+        Plays(Other);
 
         var first = _engine.Streams[0];
         Assert.True(first.IsLeaving);
@@ -911,10 +1281,10 @@ public sealed class PlayerTests
         Plays(Primary);
 
         _player.Play(Station(Other));
+        Plays(Other);
 
         Assert.Equal(0, _engine.Streams[0].PlayOuts);
         Assert.True(_engine.Streams[0].IsStopped);
-        Assert.Equal(0, _engine.Streams[1].PlayOuts);
         Assert.True(_engine.Streams[1].IsLeaving);
     }
 
@@ -1010,6 +1380,7 @@ public sealed class PlayerTests
         Assert.Equal(PlayerState.Stopped, _player.State);
     }
 
+    // The new station starts at full volume once the old one is disposed.
     [Fact]
     public void SwitchWhileRebuffering()
     {
@@ -1017,13 +1388,61 @@ public sealed class PlayerTests
         _http.Stream(Other);
         _player.Play(Station(Primary));
         Plays(Primary);
-        _engine.Streams[0].Stall();
+        var first = _engine.Streams[0];
+        first.Stall();
 
         _player.Play(Station(Other));
-
-        Assert.True(_engine.Streams[0].IsLeaving);
-        Assert.False(_engine.Streams[0].IsStopped);
         Assert.Equal(PlayerState.Connecting, _player.State);
+        _http.LastBody(Primary).Send([2]);
+        Assert.Equal([1, 2], first.Written);
+        Assert.Equal(0, first.PlayOuts);
+        Ready(Other);
+
+        Assert.True(first.IsStopped);
+        Assert.False(first.IsLeaving);
+    }
+
+    [Fact]
+    public void OldStationsBufferRunsOutFirst()
+    {
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var first = _engine.Streams[0];
+        _player.Play(Station(Other));
+        _stateChanges.Clear();
+
+        first.Stall();
+        Assert.Equal(TimeSpan.FromSeconds(8), first.RebufferLevel);
+        first.Resume();
+        first.Stall();
+        Assert.Equal(TimeSpan.FromSeconds(16), first.RebufferLevel);
+        first.Resume();
+        Plays(Other);
+
+        Assert.Equal([PlayerState.Playing], _stateChanges);
+        Assert.True(first.IsLeaving);
+        Assert.Equal(TimeSpan.FromSeconds(4), _engine.Streams[1].RebufferLevel);
+    }
+
+    [Fact]
+    public void OldStationRunsOutDuringACrossfade()
+    {
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var first = _engine.Streams[0];
+        _player.Play(Station(Other));
+        Plays(Other);
+        _stateChanges.Clear();
+
+        first.Stall();
+
+        Assert.Empty(_stateChanges);
+        Assert.Equal(PlayerState.Playing, _player.State);
+        Assert.Equal(TimeSpan.FromSeconds(4), _engine.Streams[1].RebufferLevel);
     }
 
     // Waits between rounds
@@ -2351,6 +2770,13 @@ public sealed class PlayerTests
     {
         _http.LastBody(url).Send([1]);
         _engine.Streams[^1].Play();
+    }
+
+    // The newest connection to the stream sends audio, and its audio is ready to play.
+    private void Ready(Uri url)
+    {
+        _http.LastBody(url).Send([1]);
+        _engine.Streams[^1].BeReady();
     }
 
     // Data keeps arriving on the newest connection to the stream.
