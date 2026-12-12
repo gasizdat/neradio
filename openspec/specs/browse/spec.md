@@ -6,7 +6,7 @@ Lets the user find a station among those the app knows and play it: the Browse s
 ## Requirements
 
 ### Requirement: Station list
-Browse SHALL list every station the app knows, once each, in the order of the list they came from. Stations that are in no list any more, and are known only from the user's data, SHALL come after the list's stations. Each row SHALL show the station's logo, its name, and its genres and country where the station has them, the star (group-screens), and a button that plays the station, or stops it while it's the one playing, connecting, reconnecting or interrupted. Tapping the row outside its buttons SHALL open the station's page. Browse SHALL draw only the rows on screen and a few around them, so that a list of tens of thousands of stations opens and scrolls as a short one does.
+Browse SHALL list every station in the app's lists, once each: the catalog's, or the starter list's, then those of the lists the user added, in the order list-sources gives. Stations that are in no list any more, and are known only from the user's data, SHALL come after the lists' stations. Each row SHALL show the station's logo, its name, and its genres and country where the station has them, the star (group-screens), and a button that plays the station, or stops it while it's the one playing, connecting, reconnecting or interrupted. Tapping the row outside its buttons SHALL open the station's page. Browse SHALL draw only the rows on screen and a few around them, so that a list of tens of thousands of stations opens and scrolls as a short one does.
 
 #### Scenario: Rows show what the list says
 - **WHEN** the app knows a station named `Jazz Lounge` with the genre `jazz` and the country `US`
@@ -22,7 +22,15 @@ Browse SHALL list every station the app knows, once each, in the order of the li
 
 #### Scenario: Station that left its list
 - **WHEN** a station in Favorites is no longer in its list
-- **THEN** Browse shows it after the list's stations
+- **THEN** Browse shows it after the lists' stations
+
+#### Scenario: Stations of a list the user added
+- **WHEN** the user added a list with a station the catalog doesn't have
+- **THEN** Browse shows it after the catalog's stations
+
+#### Scenario: Station of a removed list
+- **WHEN** the user removed a list, and one of its stations is in no group and has none of the user's changes
+- **THEN** Browse doesn't show it
 
 #### Scenario: Star and play on each row
 - **WHEN** Browse lists a station

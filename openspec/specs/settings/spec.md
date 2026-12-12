@@ -6,11 +6,15 @@ Defines the Settings screen, the settings it holds, and how they're kept across 
 ## Requirements
 
 ### Requirement: Settings screen
-The app SHALL have a Settings screen. It SHALL have a switch for the crossfade between stations, which says that the station playing fades into the next one over 2 seconds.
+The app SHALL have a Settings screen. It SHALL have a switch for the crossfade between stations, which says that the station playing fades into the next one over 2 seconds. It SHALL have a "Station lists" row that opens the Station lists screen (list-sources), and says how many lists the user has added.
 
 #### Scenario: Open Settings
 - **WHEN** the user opens Settings
 - **THEN** it shows the crossfade switch and what it does
+
+#### Scenario: Open Station lists
+- **WHEN** the user has added 2 lists, and presses "Station lists" in Settings
+- **THEN** the Station lists screen opens, and the row said that 2 lists are added
 
 ### Requirement: Crossfade setting
 The crossfade switch SHALL be on until the user turns it off. While it's off, playing a station while another is audible SHALL stop the old one at once, with no crossfade (playback). A change SHALL apply from the next switch between stations; a crossfade under way SHALL finish as it started.

@@ -173,7 +173,7 @@ hand check can see.
 
 ## 8. The apps
 
-- [ ] 8.1 App tests on Windows and the A73 (`NERADIO_APP_TESTS=windows,phone`) verify that:
+- [x] 8.1 App tests on Windows and the A73 (`NERADIO_APP_TESTS=windows,phone`) verify that:
   - a list added from the test server's web address shows its stations in Browse, and still does
     after a restart with the server stopped;
   - accepting the offer after adding a list creates its group, listed on Groups;
