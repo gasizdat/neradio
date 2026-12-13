@@ -60,7 +60,7 @@
 
 ## 4. The apps
 
-- [ ] 4.1 App tests on Windows and the A73 (`NERADIO_APP_TESTS=windows,phone`):
+- [x] 4.1 App tests on Windows and the A73 (`NERADIO_APP_TESTS=windows,phone`):
   - a switch to a test station whose stream answers 401 keeps the first station heard, with no
     silence, and shows the message;
   - a switch to "Late Tone" (8 s to connect) keeps the first one heard until it fades in;

@@ -135,10 +135,12 @@ public sealed partial class RebufferTests
         await app.Ear.WaitForSoundAsync();
     }
 
-    // Tone Two answers 2 s late, so sound before then is what the slow station had, played out.
+    // Tone Two answers 2 s late, before the slow station has buffered its level: the slow one stays
+    // silent, then stops, and Tone Two starts at full volume. Half a second in, a 2 s fade-in would be
+    // at a quarter of it.
     [Theory]
     [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
-    public async Task SwitchWhileRebufferingPlaysWhatArrivedThenTheNextStation(Platform platform)
+    public async Task SwitchWhileRebufferingWaitsThenStartsTheNextStationAtFullVolume(Platform platform)
     {
         await using var app = await AppSession.StartAsync(platform);
         await PlayAsync(app);
@@ -149,11 +151,15 @@ public sealed partial class RebufferTests
         var switched = DateTime.UtcNow;
         await app.ClickInRowAsync(TestStations.Second, "[aria-label='Play Tone Two']");
         await app.WaitForAsync(".now-mini-name .lamp[data-status=playing]");
+        await app.Ear.WaitForSoundAsync();
+        await Task.Delay(1000, TestContext.Current.CancellationToken);
 
         var beforeTheNext = TimeSpan.FromSeconds(1.8);
-        Assert.True(app.Ear.LongestSilence(switched, switched + beforeTheNext) < beforeTheNext, "What had arrived didn't play at the switch.");
+        Assert.True(app.Ear.LongestSilence(switched, switched + beforeTheNext) >= beforeTheNext - TimeSpan.FromSeconds(0.3), "Sound while the old station rebuffered.");
+        var first = app.Ear.Between(switched, DateTime.UtcNow).First(level => level.Level >= Ear.Silence);
+        var started = app.Ear.Between(first.At, first.At + TimeSpan.FromSeconds(0.5));
+        Assert.Contains(started, level => level.Level >= 0.4f);
         Assert.Equal(TestStations.Second, (await app.TextsAsync(".now-mini-name")).Single());
-        await app.Ear.WaitForSoundAsync();
     }
 
     // From the station's page, which shows its state once it's the player's.
