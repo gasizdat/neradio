@@ -507,6 +507,37 @@ public sealed class PlayerTests
         Assert.Equal(PlayerState.Playing, _player.State);
     }
 
+    // Its Playing arrives while it's held. Taken back, it counts as played: its title shows, and once
+    // it has played a minute, a lost connection reconnects at once.
+    [Fact]
+    public void ThirdStationBetweenTheSecondsReadyAndItsPlaying()
+    {
+        _http.Stream(Primary);
+        _http.Stream(Other, "audio/ogg");
+        _http.Hang(Alternate);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var second = Station(Other);
+        _player.Play(second);
+        _http.LastBody(Other).Send([1]);
+        var stream = _engine.Streams[1];
+        stream.ChangeTitle("Artist A - Song 1");
+        stream.BeReady();
+        _player.Play(Station(Alternate));
+        stream.Play();
+        Advance(5);
+        _http.LastBody(Other).Send([1]);
+
+        Advance(5);
+
+        Assert.Same(second, _player.Station);
+        Assert.Equal(PlayerState.Playing, _player.State);
+        Assert.Equal("Artist A - Song 1", _player.Title);
+        Listen(Other, 60);
+        _http.LastBody(Other).End();
+        Assert.Equal([0, 70], RequestTimes(Other));
+    }
+
     [Fact]
     public void NewStationInAnUnsupportedFormat()
     {

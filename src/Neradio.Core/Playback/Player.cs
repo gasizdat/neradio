@@ -292,8 +292,10 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
 
         _leaving?.Audio?.Dispose();
         _leaving = audible;
-        // From here, its Ogg titles wait for a cancel, which shows the last.
-        audible.WaitingTitle = null;
+        // From here, its Ogg titles wait for a cancel, which shows the last. One audible since it was
+        // ready, which hasn't played yet, keeps the title its audio starts with.
+        if (audible.PlayingSince is not null)
+            audible.WaitingTitle = null;
         _held = new Hold(session, Title, _lastTitle);
         _session = null;
         _audible = null;
@@ -564,7 +566,18 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         CancellationTokenSource? held;
         lock (_gate)
         {
-            if (_session != session || session.Attempt != connection)
+            if (session.Attempt != connection)
+                return;
+            // Held between its Ready and its Playing: it plays, for a cancel to take back, but shows
+            // nothing.
+            if (_held?.Session == session && _leaving == connection)
+            {
+                session.LastPlayed = url;
+                connection.PlayingSince = time.GetTimestamp();
+                connection.Audio!.RebufferLevel = session.Level;
+                return;
+            }
+            if (_session != session)
                 return;
             // Playing can arrive before Ready.
             held = EndHold(connection);
