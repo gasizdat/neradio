@@ -70,7 +70,7 @@
     station silent while it rebuffers, and the new one at full volume once it's ready.
 
   Run the full suite and list the results in the PR.
-- [ ] 4.2 By hand, on the A73, and listed in the PR: the switch from "Radio Record Deep" to the
+- [x] 4.2 By hand, on the A73, and listed in the PR: the switch from "Radio Record Deep" to the
   catalog's "Deep House", which answers 401.
 
 ## Workflow follow-up
