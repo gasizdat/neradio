@@ -5,8 +5,9 @@ using Neradio.Core.Playback.Abstractions;
 namespace Neradio.Engine.Bass;
 
 // Every stream plays through one mixer. A stream joins it paused, and takes over once about 4
-// seconds of its audio are buffered and the one before it has run out or leaves, in the same mix. The
-// mixer plays only while it has a stream, so the device's output stops with playback.
+// seconds of its audio are buffered and the one before it has run out after its connection ended,
+// leaves or is gone, in the same mix. The mixer plays only while it has a stream, so the device's
+// output stops with playback.
 // Pausing it keeps the audio it had mixed ahead, about half a second, which would play when the next
 // station starts: setting its position drops that audio. Stopping it doesn't.
 internal sealed class BassEngine : IAudioEngine
@@ -76,14 +77,15 @@ internal sealed class BassEngine : IAudioEngine
     public bool IsCurrent(MixerSource source) => Volatile.Read(ref _current) == source;
 
     // Also runs on the mixer thread, in a stall sync, so it takes no lock: the switch happens
-    // in the mix where the old stream runs out, or where the next one is ready to replace a
-    // leaving one, which then fades into it. A stream that has run out is claimed first, as it
-    // could play on after rebuffering, and handed back if the next one was taken meanwhile.
+    // in the mix where the old stream runs out after its connection ended, or where the next one is
+    // ready to replace a leaving one, which then fades into it. One that rebuffers keeps its place.
+    // A stream that has run out is claimed first, as it could play on after rebuffering, and handed
+    // back if the next one was taken meanwhile.
     public void TakeOver()
     {
         var next = Volatile.Read(ref _next);
         var current = Volatile.Read(ref _current);
-        if (next is not { IsReady: true } || current is { HasRunOut: false, IsLeaving: false })
+        if (next is not { IsReady: true } || current is { IsLeaving: false } and not { HasRunOut: true, HasEnded: true })
             return;
         var claimed = current is { HasRunOut: true };
         if (claimed && !current!.TryReplace())

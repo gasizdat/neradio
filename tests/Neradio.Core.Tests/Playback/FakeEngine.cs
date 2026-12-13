@@ -33,12 +33,18 @@ sealed class FakeAudioStream(string contentType) : IAudioStream
     public TimeSpan Buffered { get; set; }
     public TimeSpan RebufferLevel { get; set; } = TimeSpan.FromSeconds(4);
     public TimeSpan? WaitingFor { get; private set; }
+    // Its audio has played to the end of what's buffered, after its connection ended.
+    public bool HasRunOut { get; set; }
+    public bool IsHeard => !HasRunOut && WaitingFor is null && !IsStopped;
 
+    public event Action? Ready;
     public event Action? Playing;
     public event Action? Stalled;
     public event Action? Resumed;
     public event Action? Unsupported;
     public event Action<string>? TitleChanged;
+
+    public void BeReady() => Ready?.Invoke();
 
     public void Play() => Playing?.Invoke();
 

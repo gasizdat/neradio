@@ -11,6 +11,7 @@ namespace Neradio.App.Tests.Harness;
 //   /slow.mp3              the 440 Hz tone with no burst, at the share of its bitrate Share says
 //   /logo.png, /logo.webp, /logo.svg  a 256 px picture
 //   /huge.png              the PNG with 5 MiB after it, more than the app loads of a logo
+//   /locked.mp3            401 Unauthorized, as a stream whose listener key has expired
 //   /list.json             List, a station list a test adds by its address; not found while it's null
 internal sealed class TestStreams : IDisposable
 {
@@ -116,6 +117,9 @@ internal sealed class TestStreams : IDisposable
                 case "/huge.png":
                     response.ContentType = "image/png";
                     await response.OutputStream.WriteAsync(_hugeLogo);
+                    break;
+                case "/locked.mp3":
+                    response.StatusCode = 401;
                     break;
                 case "/list.json":
                     Interlocked.Increment(ref _listRequests);

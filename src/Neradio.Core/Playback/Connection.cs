@@ -36,6 +36,7 @@ internal sealed class Connection : IDisposable
     // The engine can decode an Ogg title before the audio that carries it plays.
     public string? WaitingTitle { get; set; }
 
+    public event Action? Ready;
     public event Action? Playing;
     public event Action? Stalled;
     public event Action? Resumed;
@@ -45,6 +46,7 @@ internal sealed class Connection : IDisposable
     public void Open(string contentType)
     {
         Audio = _engine.Open(contentType);
+        Audio.Ready += () => Ready?.Invoke();
         Audio.Playing += () => Playing?.Invoke();
         Audio.Stalled += () => Stalled?.Invoke();
         Audio.Resumed += () => Resumed?.Invoke();

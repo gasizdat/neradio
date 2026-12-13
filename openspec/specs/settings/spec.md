@@ -17,7 +17,7 @@ The app SHALL have a Settings screen. It SHALL have a switch for the crossfade b
 - **THEN** the Station lists screen opens, and the row said that 2 lists are added
 
 ### Requirement: Crossfade setting
-The crossfade switch SHALL be on until the user turns it off. While it's off, playing a station while another is audible SHALL stop the old one at once, with no crossfade (playback). A change SHALL apply from the next switch between stations; a crossfade under way SHALL finish as it started.
+The crossfade switch SHALL be on until the user turns it off. While it's off, playing a station while another is audible SHALL keep the old one playing until the new one is ready, and then stop it at once as the new one starts, with no crossfade (playback). A change SHALL apply from the next switch between stations; a crossfade under way SHALL finish as it started.
 
 #### Scenario: On by default
 - **WHEN** the app runs for the first time
@@ -25,7 +25,7 @@ The crossfade switch SHALL be on until the user turns it off. While it's off, pl
 
 #### Scenario: Turned off
 - **WHEN** the user turns the crossfade switch off, and then plays another station while one plays
-- **THEN** the first station falls silent at once, and the second one starts once it's ready, with no fade
+- **THEN** the first station plays until the second one is ready, then falls silent at once as the second one starts, with no fade
 
 #### Scenario: Turned on again
 - **WHEN** the user turns the crossfade switch off and on again, and then plays another station while one plays
