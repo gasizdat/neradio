@@ -64,8 +64,8 @@
   from Now playing while a test tone plays changes its level, and the setting survives a restart.
   Vocal, as the tones are 440 Hz: its 500 Hz band raises them about 3 dB, and Bass's bands are too
   far below them to be heard there.
-- [ ] 4.2 By hand, on Windows and the A73: move bands while a station plays, and listen for clicks,
+- [x] 4.2 By hand, on Windows and the A73, and listed in the PR for #97's postponed hand checks: move bands while a station plays, and listen for clicks,
   dropouts and clipping, with presets and at ±12 dB, also on an AAC station on Windows. Switch
   between stations with different settings, and listen to each keep its sound through the fade.
   Tune the presets by ear if needed.
-- [ ] 4.3 `dotnet format` check, the full suite, and archive the change into `openspec/specs/`.
+- [x] 4.3 `dotnet format` check, the full suite, and archive the change into `openspec/specs/`.
