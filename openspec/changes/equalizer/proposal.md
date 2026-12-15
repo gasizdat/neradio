@@ -34,7 +34,7 @@ the app can do it now. It's the next row of build stage 3 (#97).
 
 ### Modified Capabilities
 
-- `settings`: an Equalizer row on the Settings screen. The equalizer's settings are kept, read and
+- `settings`: an Equalizer row on the Settings screen. The global setting and the user's presets are kept, read and
   saved under the existing requirements: "Settings are kept", "Unreadable settings" and "A setting
   that can't be saved".
 - `now-playing`: an Equalizer button that opens the Equalizer screen for the selected station.
@@ -45,8 +45,9 @@ the app can do it now. It's the next row of build stage 3 (#97).
   channel. This includes the Windows AAC source, whose decoded audio goes through the same chain.
   `ManagedBass.Fx` and the `bass_fx24` archive are fetched at build time, as BASS is. BASS_FX may
   be passed on as long as no fee is charged (Q5).
-- `Neradio.Core`: `Settings` stores the global bands, the user's presets and the stations' own
-  settings. `Player` gives each stream it opens the bands of its station.
+- `Neradio.Core`: `Settings` stores the global bands and the user's presets, and a station's own
+  setting is kept in its `library.json` entry, beside its name and logo. `Player` owns every band
+  change and gives each stream the bands of its station.
 - `Neradio.UI`: the Equalizer screen, the Settings row and the Now playing button.
 - Covers Feature 7 and part of Feature 4 (Settings holds the equalizer). Settles Q33
   (`doc/entrypoint/UserStory.md`).
