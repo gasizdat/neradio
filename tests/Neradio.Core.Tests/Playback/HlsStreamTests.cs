@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.Extensions.Time.Testing;
 using Neradio.Core.Playback;
+using Neradio.Core.Stations;
 
 namespace Neradio.Core.Tests.Playback;
 
@@ -8,6 +9,7 @@ public sealed class HlsStreamTests
 {
     private static readonly Uri Master = new("https://hls.example/live.m3u8");
     private static readonly Uri Media = new("https://hls.example/high.m3u8");
+    private static readonly Station Station = new() { Name = "HLS", PrimaryStream = Master };
 
     private readonly FakeTimeProvider _time = new();
     private readonly FakeEngine _engine = new();
@@ -22,7 +24,7 @@ public sealed class HlsStreamTests
         _http = new FakeHttp(_time);
         _client = new HttpClient(_http);
         _hls = new HlsStream(_time);
-        _connection = new Connection(_engine, _time, _session.Token);
+        _connection = new Connection(_engine, _time, Station, _session.Token);
     }
 
     // Variants
@@ -170,7 +172,7 @@ public sealed class HlsStreamTests
         var before = _http.Requests.Count;
 
         Serve(98, 105);
-        var second = new Connection(_engine, _time, CancellationToken.None);
+        var second = new Connection(_engine, _time, Station, CancellationToken.None);
         var playlist = Playlist(98, 105);
         _hls.ReadAsync(_client, Media, playlist, second);
 
@@ -191,7 +193,7 @@ public sealed class HlsStreamTests
         _session.Cancel();
 
         Serve(110, 117);
-        var second = new Connection(_engine, _time, CancellationToken.None);
+        var second = new Connection(_engine, _time, Station, CancellationToken.None);
         var playlist = Playlist(110, 117);
         _hls.ReadAsync(_client, Media, playlist, second);
 

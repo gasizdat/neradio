@@ -10,6 +10,7 @@
   <ItemGroup>
     <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="ManagedBass" Version="4.0.2" />
+    <PackageVersion Include="ManagedBass.Fx" Version="4.0.2" />
     <PackageVersion Include="ManagedBass.Mix" Version="4.0.2" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.15" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />

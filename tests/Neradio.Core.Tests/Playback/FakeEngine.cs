@@ -7,9 +7,9 @@ sealed class FakeEngine : IAudioEngine
     public List<FakeAudioStream> Streams { get; } = [];
     public float Volume { get; private set; } = 1;
 
-    public IAudioStream Open(string contentType)
+    public IAudioStream Open(string contentType, float[] bands)
     {
-        var stream = new FakeAudioStream(contentType);
+        var stream = new FakeAudioStream(contentType) { Bands = bands };
         Streams.Add(stream);
         return stream;
     }
@@ -36,6 +36,8 @@ sealed class FakeAudioStream(string contentType) : IAudioStream
     // Its audio has played to the end of what's buffered, after its connection ended.
     public bool HasRunOut { get; set; }
     public bool IsHeard => !HasRunOut && WaitingFor is null && !IsStopped;
+    // What it opened with, then each SetBands.
+    public float[] Bands { get; set; } = [];
 
     public event Action? Ready;
     public event Action? Playing;
@@ -89,6 +91,8 @@ sealed class FakeAudioStream(string contentType) : IAudioStream
         }
         _written.Write(data.Span);
     }
+
+    public void SetBands(float[] bands) => Bands = bands;
 
     public void PlayOut() => PlayOuts++;
 

@@ -19,8 +19,8 @@ internal sealed class FileSource : MixerSource
     private int _readFromNext;
     private bool _isCreating;
 
-    public FileSource(BassEngine engine)
-        : base(engine)
+    public FileSource(BassEngine engine, float[] bands)
+        : base(engine, bands)
     {
         _procedures = new FileProcedures
         {

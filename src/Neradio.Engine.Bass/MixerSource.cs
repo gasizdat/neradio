@@ -1,4 +1,5 @@
 using ManagedBass;
+using ManagedBass.Fx;
 using ManagedBass.Mix;
 using Neradio.Core.Playback.Abstractions;
 
@@ -21,6 +22,8 @@ internal abstract class MixerSource : IAudioStream
     protected const double BufferSeconds = 60;
     // How often a write waiting for room in the buffer tries again.
     protected static readonly TimeSpan Retry = TimeSpan.FromMilliseconds(100);
+    // The equalizer's bands, in Hz, each one octave wide.
+    private static readonly float[] Centers = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 
     // BASS holds these as raw function pointers, so they must live as long as the channel.
     private readonly SyncProcedure _stalled;
@@ -35,10 +38,16 @@ internal abstract class MixerSource : IAudioStream
     private volatile bool _isDisposed;
     // While it rebuffers, the ticks of audio it waits for; 0 otherwise.
     private long _waitingTicks;
+    // The latest gains, which the equalizer starts with once the channel exists. Under the gate.
+    private float[] _bands;
+    private int _equalizer;
+    // The bands below half the channel's rate: the peak EQ takes no band at or above it.
+    private int _bandCount;
 
-    protected MixerSource(BassEngine engine)
+    protected MixerSource(BassEngine engine, float[] bands)
     {
         _engine = engine;
+        _bands = bands;
         _stalled = (_, _, data, _) =>
         {
             if (data == 0)
@@ -84,6 +93,16 @@ internal abstract class MixerSource : IAudioStream
     protected abstract double BufferedSeconds { get; }
 
     public abstract ValueTask WriteAsync(ReadOnlyMemory<byte> data, CancellationToken cancellation);
+
+    public void SetBands(float[] bands)
+    {
+        lock (Gate)
+        {
+            _bands = bands;
+            if (_equalizer != 0)
+                ApplyBands();
+        }
+    }
 
     public void Play()
     {
@@ -144,6 +163,10 @@ internal abstract class MixerSource : IAudioStream
     protected void Attach(int channel)
     {
         Channel = channel;
+        var info = ManagedBass.Bass.ChannelGetInfo(channel);
+        _bandCount = Centers.Count(center => center < info.Frequency / 2f);
+        _equalizer = ManagedBass.Bass.ChannelSetFX(channel, EffectType.PeakEQ, 0);
+        ApplyBands();
         _engine.Add(channel);
         // A mixer sync can only be set on a channel that's in the mixer already.
         BassMix.ChannelSetSync(channel, SyncFlags.Stalled | SyncFlags.Mixtime, 0, _stalled);
@@ -214,6 +237,22 @@ internal abstract class MixerSource : IAudioStream
         if (hasEnded && Move(PlaysOut, States + RunOut))
             _engine.TakeOver();
         Raise(() => Resumed?.Invoke());
+    }
+
+    // Under the gate.
+    private void ApplyBands()
+    {
+        for (var band = 0; band < _bandCount; band++)
+        {
+            var parameters = new PeakEQParameters
+            {
+                lBand = band,
+                fBandwidth = 1,
+                fCenter = Centers[band],
+                fGain = _bands[band],
+            };
+            ManagedBass.Bass.FXSetParameters(_equalizer, parameters);
+        }
     }
 
     // Keeps the count of stalls, unless `to` adds States to it.

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Neradio.Core.Stations;
+using static Neradio.Core.Stations.StationListReader;
 
 namespace Neradio.Core;
 
@@ -17,28 +18,103 @@ public sealed class Settings
     {
         _folder = folder;
         using var document = Read();
-        var crossfade = document is null ? default : StationListReader.Property(document.RootElement, "crossfade");
+        var root = document?.RootElement ?? default;
+        var crossfade = Value(root, "crossfade");
         Crossfade = crossfade.ValueKind != JsonValueKind.False;
+        var equalizer = Value(root, "equalizer");
+        Equalizer = Preset.ReadBands(equalizer) ?? Preset.Flat.Bands;
+        var presets = Value(root, "presets");
+        Presets = ReadPresets(presets);
     }
 
     // The station playing fades into the next one.
     public bool Crossfade { get; private set; }
 
-    // When it can't be saved, the setting is as it was, and it throws SaveFailedException.
+    // The global setting's bands, for every station with no setting of its own.
+    public float[] Equalizer { get; private set; }
+
+    // The user's own presets, in the order they were saved.
+    public Preset[] Presets { get; private set; }
+
+    // When it can't be saved, the setting is as it was, and it throws SaveFailedException. So do the
+    // other changes.
     public void SetCrossfade(bool on)
     {
         var old = Crossfade;
         Crossfade = on;
-        var content = Write();
-        try
+        Save(() => Crossfade = old);
+    }
+
+    public void SetEqualizer(float[] bands)
+    {
+        var old = Equalizer;
+        Equalizer = bands;
+        Save(() => Equalizer = old);
+    }
+
+    // Null when the trimmed name is empty, or another preset's, built in or the user's, ignoring case.
+    public Preset? AddPreset(string name, float[] bands)
+    {
+        var trimmed = name.Trim();
+        if (!IsFree(trimmed, Presets, null))
+            return null;
+        var old = Presets;
+        var preset = new Preset(trimmed, bands);
+        Presets = [.. old, preset];
+        Save(() => Presets = old);
+        return preset;
+    }
+
+    // False, and the name kept, on a name AddPreset refuses. A built-in preset can't be renamed.
+    public bool RenamePreset(Preset preset, string name)
+    {
+        var trimmed = name.Trim();
+        if (!Presets.Contains(preset) || !IsFree(trimmed, Presets, preset))
+            return false;
+        var old = Presets;
+        Presets = old
+            .Select(kept => kept == preset ? preset with { Name = trimmed } : kept)
+            .ToArray();
+        Save(() => Presets = old);
+        return true;
+    }
+
+    // A built-in preset can't be deleted.
+    public void DeletePreset(Preset preset)
+    {
+        if (!Presets.Contains(preset))
+            return;
+        var old = Presets;
+        Presets = old.Where(kept => kept != preset).ToArray();
+        Save(() => Presets = old);
+    }
+
+    // The preset itself, being renamed, doesn't take the name.
+    private static bool IsFree(string name, Preset[] presets, Preset? renamed) =>
+        name.Length > 0
+        && !Preset.BuiltIn
+            .Concat(presets)
+            .Any(preset => preset != renamed && string.Equals(preset.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    private static JsonElement Value(JsonElement root, string name) =>
+        root.ValueKind == JsonValueKind.Object ? Property(root, name) : default;
+
+    // One without a free name or with bands that can't be read is skipped.
+    private static Preset[] ReadPresets(JsonElement value)
+    {
+        Preset[] presets = [];
+        foreach (var entry in ReadArray(value))
         {
-            _folder.WriteAtomically(FileName, content);
+            if (entry.ValueKind != JsonValueKind.Object)
+                continue;
+            var nameValue = Property(entry, "name");
+            var name = ReadString(nameValue)?.Trim() ?? "";
+            var bandsValue = Property(entry, "bands");
+            var bands = Preset.ReadBands(bandsValue);
+            if (bands is not null && IsFree(name, presets, null))
+                presets = [.. presets, new Preset(name, bands)];
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            Crossfade = old;
-            throw new SaveFailedException(e);
-        }
+        return presets;
     }
 
     // Null when there's no file, or one that can't be opened or isn't a JSON object.
@@ -61,6 +137,20 @@ public sealed class Settings
         }
     }
 
+    private void Save(Action undo)
+    {
+        var content = Write();
+        try
+        {
+            _folder.WriteAtomically(FileName, content);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            undo();
+            throw new SaveFailedException(e);
+        }
+    }
+
     private byte[] Write()
     {
         using var buffer = new MemoryStream();
@@ -69,6 +159,16 @@ public sealed class Settings
         {
             writer.WriteStartObject();
             writer.WriteBoolean("crossfade", Crossfade);
+            Preset.WriteBands(writer, "equalizer", Equalizer);
+            writer.WriteStartArray("presets");
+            foreach (var preset in Presets)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("name", preset.Name);
+                Preset.WriteBands(writer, "bands", preset.Bands);
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
             writer.WriteEndObject();
         }
         return buffer.ToArray();

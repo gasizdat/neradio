@@ -684,7 +684,7 @@ public sealed class UserLibraryTests
         var time = new FakeTimeProvider();
         var http = new FakeHttp(time);
         var engine = new FakeEngine();
-        var player = new Player(new HttpClient(http), time, engine, new Settings(new MemoryFolder()));
+        var player = new Player(new HttpClient(http), time, engine, new Settings(new MemoryFolder()), library);
         http.Stream(a.PrimaryStream);
         player.Play(a);
         http.LastBody(a.PrimaryStream).Send([1]);
@@ -1705,6 +1705,104 @@ public sealed class UserLibraryTests
         Assert.Equal("First", c.DisplayName);
         Assert.Equal([c], library.Groups.Single().Stations);
     }
+
+    // A station's own equalizer setting
+
+    [Fact]
+    public async Task EqualizerKeptForAStationWithoutAnId()
+    {
+        var library = await StartAsync();
+        var (a, _, _) = await StationsAsync(library);
+
+        library.SetEqualizer(a, Jazz);
+
+        var restarted = await StartAsync();
+        var (a2, _, _) = await StationsAsync(restarted);
+        Assert.Null(a2.Id);
+        Assert.Equal(Jazz, a2.Equalizer);
+    }
+
+    [Fact]
+    public async Task EqualizerKeptWhenTheStationGainsAnId()
+    {
+        _folder.Put("library.json", """
+            {"version": 1, "stations": [{"name": "Night Owl", "streams": ["https://c.example/live"], "equalizer": [3, 2, 1, 2, -1, -1, 0, 1, 2, 3]}],
+             "favorites": {"stations": []}, "groups": []}
+            """);
+
+        var library = await StartAsync();
+
+        var (_, _, c) = await StationsAsync(library);
+        Assert.Equal(new Guid(IdC), c.Id);
+        Assert.Equal(Jazz, c.Equalizer);
+    }
+
+    // Its equalizer setting doesn't make it edited: the Edited tag is for a name or a logo.
+    [Fact]
+    public async Task StationWithOnlyItsEqualizerHasAnEntryUntilItGoes()
+    {
+        var library = await StartAsync();
+        var (a, _, _) = await StationsAsync(library);
+
+        library.SetEqualizer(a, Jazz);
+
+        Assert.Contains("SomaFM Groove Salad Classic", _folder.Text("library.json"), StringComparison.Ordinal);
+        Assert.False(a.IsEdited);
+        library.SetEqualizer(a, null);
+        Assert.DoesNotContain("SomaFM Groove Salad Classic", _folder.Text("library.json"), StringComparison.Ordinal);
+        var restarted = await StartAsync();
+        var (a2, _, _) = await StationsAsync(restarted);
+        Assert.Null(a2.Equalizer);
+    }
+
+    [Theory]
+    [InlineData("[1, 2, 3]")]
+    [InlineData("\"Jazz\"")]
+    [InlineData("null")]
+    public async Task DamagedEqualizerTakesNoSettingOfItsOwn(string value)
+    {
+        _folder.Put("library.json", $$"""
+            {"version": 1, "stations": [{"name": "Night Owl", "streams": ["https://c.example/live"], "userName": "Owl", "equalizer": {{value}}}],
+             "favorites": {"stations": []}, "groups": []}
+            """);
+
+        var library = await StartAsync();
+
+        var (_, _, c) = await StationsAsync(library);
+        Assert.Null(c.Equalizer);
+        Assert.Equal("Owl", c.DisplayName);
+    }
+
+    // Only a group, a name or a logo keeps a removed list's station in Browse.
+    [Fact]
+    public async Task EqualizerAloneDoesntKeepARemovedListsStation()
+    {
+        var library = await StartAsync();
+        var kitchen = await AddListAsync(library, "kitchen.json", K1);
+        var k1 = library.StationsOf(kitchen.Entry!).Single();
+        library.SetEqualizer(k1, Jazz);
+
+        var kept = library.RemoveList(kitchen.Entry!);
+
+        Assert.Equal(0, kept);
+        Assert.DoesNotContain("Kitchen One", await ShownAsync(library));
+        Assert.Equal(Jazz, k1.Equalizer);
+    }
+
+    [Fact]
+    public async Task EqualizerThatCantBeSaved()
+    {
+        var library = await StartAsync();
+        var (a, _, _) = await StationsAsync(library);
+        library.SetEqualizer(a, Jazz);
+        _folder.FailNextWrite = true;
+
+        Assert.Throws<SaveFailedException>(() => library.SetEqualizer(a, null));
+
+        Assert.Equal(Jazz, a.Equalizer);
+    }
+
+    private static float[] Jazz => Preset.BuiltIn[6].Bands;
 
     private async Task<UserLibrary> StartAsync(string list = ThreeStations)
     {

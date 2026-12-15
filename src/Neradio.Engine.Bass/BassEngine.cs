@@ -1,4 +1,5 @@
 using ManagedBass;
+using ManagedBass.Fx;
 using ManagedBass.Mix;
 using Neradio.Core.Playback.Abstractions;
 
@@ -43,6 +44,9 @@ internal sealed class BassEngine : IAudioEngine
         ManagedBass.Bass.NetBufferLength = BufferMilliseconds;
         ManagedBass.Bass.Init(decoding ? 0 : -1, 48000);
         ManagedBass.Bass.PluginLoad("bassopus");
+        // Loads BASS_FX, whose effects BASS can't create until then.
+        if (BassFx.Version.Major == 0)
+            throw new InvalidOperationException("BASS_FX couldn't be loaded.");
         var flags = BassFlags.Float | BassFlags.MixerNonStop;
         _mixer = BassMix.CreateMixerStream(48000, 2, decoding ? flags | BassFlags.Decode : flags);
         _fadeBytes = ManagedBass.Bass.ChannelSeconds2Bytes(_mixer, FadeSeconds);
@@ -53,19 +57,14 @@ internal sealed class BassEngine : IAudioEngine
     public long ResumeFadeBytes { get; }
     internal int Mixer => _mixer;
 
-    public IAudioStream Open(string contentType)
+    public IAudioStream Open(string contentType, float[] bands)
     {
 #if WINDOWS
-        MixerSource source = IsAac(contentType) ? new AacSource(this) : new FileSource(this);
+        MixerSource source = IsAac(contentType) ? new AacSource(this, bands) : new FileSource(this, bands);
 #else
-        MixerSource source = new FileSource(this);
+        MixerSource source = new FileSource(this, bands);
 #endif
-        lock (_gate)
-        {
-            Volatile.Write(ref _next, source);
-            ManagedBass.Bass.ChannelPlay(_mixer);
-        }
-        return source;
+        return Open(source);
     }
 
     public void SetVolume(float volume) =>
@@ -119,6 +118,17 @@ internal sealed class BassEngine : IAudioEngine
                 ManagedBass.Bass.ChannelSetPosition(_mixer, 0);
             }
         }
+    }
+
+    // Also the engine tests', for a source they make.
+    internal IAudioStream Open(MixerSource source)
+    {
+        lock (_gate)
+        {
+            Volatile.Write(ref _next, source);
+            ManagedBass.Bass.ChannelPlay(_mixer);
+        }
+        return source;
     }
 #if WINDOWS
 

@@ -1,12 +1,16 @@
+using System.Buffers.Binary;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using ManagedBass;
+using ManagedBass.Fx;
+using Neradio.Core;
 using Neradio.Core.Playback.Abstractions;
 
 namespace Neradio.Engine.Bass.Tests;
 
 // The engine on BASS's "no sound" device, its mix pulled as fast as BASS makes it. The test files
-// hold 5 seconds of a tone peaking at 0.5: 440 Hz, and 660 Hz in high.mp3.
+// hold 5 seconds of a tone peaking at 0.5: 440 Hz, and 660 Hz in high.mp3. The equalizer's tests
+// write tones of their own, as WAV.
 public sealed class BassEngineTests
 {
     private const int Rate = 48000;
@@ -21,6 +25,9 @@ public sealed class BassEngineTests
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
     // Long enough for an event the thread pool raises to have come.
     private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(300);
+    private static readonly float[] Flat = Preset.Flat.Bands;
+    // The bands, from 31 Hz up: 125 Hz is the third, 4 kHz the eighth, 16 kHz the last.
+    private static readonly float[] Cut125 = [0, 0, -12, 0, 0, 0, 0, 0, 0, 0];
 
     private readonly BassEngine _engine = new(decoding: true);
 
@@ -114,7 +121,7 @@ public sealed class BassEngineTests
         var page = new byte[1024 * 1024];
         for (var i = 0; i < page.Length; i++)
             page[i] = line[i % line.Length];
-        var stream = _engine.Open("text/html");
+        var stream = _engine.Open("text/html", Flat);
         var unsupported = false;
         stream.Unsupported += () => unsupported = true;
 
@@ -126,7 +133,7 @@ public sealed class BassEngineTests
     [Fact]
     public async Task DataWithNoAacFrameIsUnsupported()
     {
-        var stream = _engine.Open("audio/aac");
+        var stream = _engine.Open("audio/aac", Flat);
         var unsupported = false;
         stream.Unsupported += () => unsupported = true;
 
@@ -459,6 +466,125 @@ public sealed class BassEngineTests
         Assert.True(Peak(started) > 0.4f);
     }
 
+    // Equalizer
+
+    [Fact]
+    public void BassFxIsLoaded() => Assert.NotEqual(0, BassFx.Version.Major);
+
+    [Fact]
+    public async Task FlatLeavesTheTonesAsTheyAre()
+    {
+        var feed = OpenWav(Flat, Rate, 125, 4000);
+
+        await feed.WriteAsync(10);
+
+        Until(() => feed.Has("Playing"));
+        var mix = Pull(1);
+        Assert.InRange(Peak(mix, 125), 0.22f, 0.28f);
+        Assert.InRange(Peak(mix, 4000), 0.22f, 0.28f);
+    }
+
+    // 0.25 cut by 12 dB is 0.063.
+    [Fact]
+    public async Task CutLowersItsBandAlone()
+    {
+        var feed = OpenWav(Cut125, Rate, 125, 4000);
+
+        await feed.WriteAsync(10);
+
+        Until(() => feed.Has("Playing"));
+        var mix = Pull(1);
+        Assert.InRange(Peak(mix, 125), 0.04f, 0.08f);
+        Assert.InRange(Peak(mix, 4000), 0.22f, 0.28f);
+    }
+
+    [Fact]
+    public async Task BandsChangeWhileTheStreamPlays()
+    {
+        var feed = OpenWav(Flat, Rate, 125, 4000);
+        await feed.WriteAsync(20);
+        Until(() => feed.Has("Playing"));
+        var before = Pull(1);
+
+        feed.Stream.SetBands(Cut125);
+
+        var after = Pull(1);
+        Assert.InRange(Peak(before, 125), 0.22f, 0.28f);
+        var changed = Part(after, 0.5, 1);
+        Assert.InRange(Peak(changed, 125), 0.04f, 0.08f);
+        Assert.Equal(0, LongestSilence([.. before, .. after]));
+    }
+
+    [Fact]
+    public async Task BandsSetBeforeTheChannelExistsAreTheOnesItStartsWith()
+    {
+        var feed = OpenWav(Flat, Rate, 125, 4000);
+
+        feed.Stream.SetBands(Cut125);
+        await feed.WriteAsync(10);
+
+        Until(() => feed.Has("Playing"));
+        var mix = Pull(1);
+        Assert.InRange(Peak(mix, 125), 0.04f, 0.08f);
+    }
+
+    // At 22.05 kHz, the 16 kHz band is past anything the stream holds.
+    [Fact]
+    public async Task BandPastHalfTheRateIsLeftOut()
+    {
+        float[] bands = [0, 0, -12, 0, 0, 0, 0, 0, 0, 12];
+        var feed = OpenWav(bands, 22050, 125, 4000);
+
+        await feed.WriteAsync(10);
+
+        Until(() => feed.Has("Playing"));
+        var mix = Pull(1);
+        Assert.InRange(Peak(mix, 125), 0.04f, 0.08f);
+        Assert.InRange(Peak(mix, 4000), 0.22f, 0.28f);
+    }
+
+    // Windows' decoder gives float audio when it can, so the source is made to take 16-bit audio. A
+    // boost of 440 Hz, which peaks at 0.5, makes about 2.5 if the source pushes float. Clipped in a
+    // 16-bit channel, it would make 1.0, a little more once resampled.
+    [Fact]
+    public async Task SixteenBitAacIsBoostedPastFullScale()
+    {
+        Assert.SkipUnless(HasAacDecoder(), "This Windows has no Media Foundation AAC decoder.");
+        float[] bands = [0, 0, 0, 12, 12, 0, 0, 0, 0, 0];
+        var stream = _engine.Open(new AacSource(_engine, bands, prefersFloat: false));
+        var path = Path.Combine(AppContext.BaseDirectory, "Audio", "tone.aac");
+        var feed = new Feed(stream, [], File.ReadAllBytes(path));
+
+        await feed.WriteAsync(10);
+
+        Until(() => feed.Has("Playing"));
+        var mix = Pull(1);
+        Assert.True(Peak(mix) > 1.5f);
+    }
+
+    // The old stream cuts 125 Hz, and the next one boosts it and cuts 4 kHz: halfway through the
+    // fade, each tone is half of 0.5 cut by 12 dB, 0.063.
+    [Fact]
+    public async Task EachStreamKeepsItsBandsThroughTheCrossfade()
+    {
+        var old = OpenWav(Cut125, Rate, 125);
+        await old.WriteAsync(30);
+        Until(() => old.Has("Playing"));
+        Pull(1);
+        old.Stream.Leave();
+        var next = OpenWav([0, 0, 12, 0, 0, 0, 0, -12, 0, 0], Rate, 4000);
+
+        await next.WriteAsync(10);
+
+        Until(() => next.Has("Playing"));
+        var mix = Pull(3);
+        var middle = Part(mix, 0.9, 1.1);
+        Assert.InRange(Peak(middle, 125), 0.04f, 0.09f);
+        Assert.InRange(Peak(middle, 4000), 0.04f, 0.09f);
+        var after = Part(mix, 2.5, 3);
+        Assert.InRange(Peak(after, 4000), 0.1f, 0.15f);
+    }
+
     // A stream that played 4.5 seconds, then stalled with its connection open. What's written next
     // goes on from the middle of the file, past its lead-in.
     private async Task<Feed> StalledAsync(TimeSpan level)
@@ -472,7 +598,7 @@ public sealed class BassEngineTests
         return feed;
     }
 
-    private Feed Open(string file)
+    private Feed Open(string file, float[]? bands = null)
     {
         var contentType = Path.GetExtension(file) switch
         {
@@ -480,8 +606,40 @@ public sealed class BassEngineTests
             ".mp3" => "audio/mpeg",
             _ => "audio/ogg",
         };
-        var stream = _engine.Open(contentType);
-        return new Feed(stream, file);
+        var stream = _engine.Open(contentType, bands ?? Flat);
+        var path = Path.Combine(AppContext.BaseDirectory, "Audio", file);
+        var audio = File.ReadAllBytes(path);
+        return new Feed(stream, [], audio);
+    }
+
+    // 16-bit stereo WAV of 5 seconds of the tones, each peaking at 0.5 divided among them, whose
+    // length is left open so that it can repeat.
+    private Feed OpenWav(float[] bands, int rate, params double[] frequencies)
+    {
+        var stream = _engine.Open("audio/wav", bands);
+        var frames = rate * 5;
+        var audio = new byte[frames * Channels * sizeof(short)];
+        var samples = MemoryMarshal.Cast<byte, short>(audio.AsSpan());
+        for (var frame = 0; frame < frames; frame++)
+        {
+            var value = frequencies.Sum(frequency => Math.Sin(2 * Math.PI * frequency * frame / rate)) * 0.5 / frequencies.Length;
+            samples[frame * Channels] = (short)(value * short.MaxValue);
+            samples[frame * Channels + 1] = (short)(value * short.MaxValue);
+        }
+        var header = new byte[44];
+        "RIFF"u8.CopyTo(header);
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(4), uint.MaxValue);
+        "WAVEfmt "u8.CopyTo(header.AsSpan(8));
+        BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(16), 16);
+        BinaryPrimitives.WriteInt16LittleEndian(header.AsSpan(20), 1);
+        BinaryPrimitives.WriteInt16LittleEndian(header.AsSpan(22), Channels);
+        BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(24), rate);
+        BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(28), rate * Channels * sizeof(short));
+        BinaryPrimitives.WriteInt16LittleEndian(header.AsSpan(32), Channels * sizeof(short));
+        BinaryPrimitives.WriteInt16LittleEndian(header.AsSpan(34), 16);
+        "data"u8.CopyTo(header.AsSpan(36));
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(40), uint.MaxValue);
+        return new Feed(stream, header, audio);
     }
 
     private float[] Pull(double seconds)
@@ -559,20 +717,22 @@ public sealed class BassEngineTests
         }
     }
 
-    // A stream fed from a test file, which repeats for as long as it's written, with the events it
-    // raised in order.
+    // A stream fed 5 seconds of audio, which repeats for as long as it's written after the header,
+    // with the events it raised in order.
     private sealed class Feed
     {
         private const double FileSeconds = 5;
 
+        private readonly byte[] _header;
         private readonly byte[] _audio;
         private readonly List<string> _raised = [];
+        private long _position;
 
-        public Feed(IAudioStream stream, string file)
+        public Feed(IAudioStream stream, byte[] header, byte[] audio)
         {
             Stream = stream;
-            var path = Path.Combine(AppContext.BaseDirectory, "Audio", file);
-            _audio = File.ReadAllBytes(path);
+            _header = header;
+            _audio = audio;
             stream.Ready += () => Add("Ready");
             stream.Playing += () => Add("Playing");
             stream.Stalled += () => Add("Stalled");
@@ -598,10 +758,13 @@ public sealed class BassEngineTests
         public ValueTask WriteAsync(double seconds)
         {
             var length = (int)(_audio.Length * seconds / FileSeconds);
-            var data = new byte[length];
+            var start = Written == 0 ? _header : [];
+            var data = new byte[start.Length + length];
+            start.CopyTo(data, 0);
             for (var i = 0; i < length; i++)
-                data[i] = _audio[(Written + i) % _audio.Length];
-            Written += length;
+                data[start.Length + i] = _audio[(_position + i) % _audio.Length];
+            _position += length;
+            Written += data.Length;
             return Stream.WriteAsync(data, TestContext.Current.CancellationToken);
         }
 

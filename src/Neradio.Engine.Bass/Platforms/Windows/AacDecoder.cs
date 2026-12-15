@@ -12,9 +12,11 @@ internal sealed class AacDecoder
 
     private readonly IMFTransform _transform;
     private readonly int _outputSize;
+    private readonly bool _prefersFloat;
 
-    public AacDecoder(ReadOnlySpan<byte> header)
+    public AacDecoder(ReadOnlySpan<byte> header, bool prefersFloat)
     {
+        _prefersFloat = prefersFloat;
         MediaFoundationApi.Startup();
         // ADTS header fields, ISO/IEC 13818-7.
         var samplingFrequencyIndex = (header[2] >> 2) & 0x0F;
@@ -106,9 +108,10 @@ internal sealed class AacDecoder
         IsFloat = chosen.SubType == AudioSubtypes.MFAudioFormat_Float;
     }
 
-    // Float if the decoder offers it, else its first type, 16-bit PCM.
+    // Float if the decoder offers it, unless 16-bit PCM is preferred; else its first type.
     private IMFMediaType PickOutput()
     {
+        var preferred = _prefersFloat ? AudioSubtypes.MFAudioFormat_Float : AudioSubtypes.MFAudioFormat_PCM;
         IMFMediaType? first = null;
         for (var index = 0; ; index++)
         {
@@ -123,7 +126,7 @@ internal sealed class AacDecoder
             }
             first ??= candidate;
             var offered = new MediaType(candidate);
-            if (offered.SubType == AudioSubtypes.MFAudioFormat_Float)
+            if (offered.SubType == preferred)
                 return candidate;
         }
     }

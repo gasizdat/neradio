@@ -20,7 +20,9 @@ public sealed class PlayerTests
     private readonly SettableClock _clock;
     private readonly FakeEngine _engine = new();
     private readonly FakeHttp _http;
-    private readonly Settings _settings = new(new MemoryFolder());
+    private readonly MemoryFolder _folder = new();
+    private readonly Settings _settings;
+    private readonly UserLibrary _library;
     private readonly Player _player;
     private readonly DateTimeOffset _start;
     private readonly List<string> _titleChanges = [];
@@ -32,7 +34,10 @@ public sealed class PlayerTests
         _clock = new SettableClock(_time);
         _http = new FakeHttp(_time);
         var client = new HttpClient(_http);
-        _player = new Player(client, _clock, _engine, _settings);
+        _settings = new Settings(_folder);
+        var list = new StationLibrary(new ListFile("""{"version": 1, "stations": []}"""), _folder);
+        _library = new UserLibrary(list, new ListSources(client, _folder, _time), _folder, _time);
+        _player = new Player(client, _clock, _engine, _settings, _library);
         _player.TitleChanged += _titleChanges.Add;
         _player.StateChanged += () => _stateChanges.Add(_player.State);
         _player.SwitchCancelled += _cancelledSwitches.Add;
@@ -2792,6 +2797,188 @@ public sealed class PlayerTests
 
         Assert.Equal([PlayerState.Stopped], _stateChanges);
     }
+
+    // The setting follows the station
+
+    [Fact]
+    public async Task StationOpensWithItsOwnSettingOrTheGlobalOne()
+    {
+        await _library.GetStationsAsync();
+        _settings.SetEqualizer(Rock);
+        var own = Station(Primary);
+        _player.SetBands(own, Jazz);
+        _http.Stream(Primary);
+        _http.Stream(Other);
+
+        _player.Play(own);
+        _player.Play(Station(Other));
+
+        Assert.Equal(Jazz, _engine.Streams[0].Bands);
+        Assert.Equal(Rock, _engine.Streams[1].Bands);
+    }
+
+    [Fact]
+    public async Task ReconnectOpensWithTheSameBands()
+    {
+        await _library.GetStationsAsync();
+        var station = Station(Primary);
+        _player.SetBands(station, Jazz);
+        _http.Stream(Primary);
+        _player.Play(station);
+        Plays(Primary);
+
+        _http.LastBody(Primary).End();
+        Advance(1);
+
+        Assert.Equal(2, _engine.Streams.Count);
+        Assert.Equal(Jazz, _engine.Streams[1].Bands);
+    }
+
+    // An HLS station opens its stream once its first segment has downloaded.
+    [Fact]
+    public void GlobalChangeWhileConnectingReachesTheStreamItOpens()
+    {
+        var segment = new Uri("https://lists.example/100.ts");
+        _http.Text(Hls, "#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXT-X-MEDIA-SEQUENCE:100\n#EXTINF:10,\n100.ts\n");
+        _http.Stream(segment, "video/mp2t");
+        _player.Play(Station(Hls));
+        Assert.Empty(_engine.Streams);
+
+        _player.SetBands(null, Rock);
+        _http.LastBody(segment).Send(MpegTsWriter.Segment([100]));
+        _http.LastBody(segment).End();
+
+        Assert.Equal(Rock, _engine.Streams.Single().Bands);
+    }
+
+    [Fact]
+    public async Task GlobalChangeDuringASwitchReachesTheLeavingStationAlone()
+    {
+        await _library.GetStationsAsync();
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var next = Station(Other);
+        _player.SetBands(next, Treble);
+        _player.Play(next);
+        Ready(Other);
+
+        _player.SetBands(null, Bass);
+
+        Assert.True(_engine.Streams[0].IsLeaving);
+        Assert.Equal(Bass, _engine.Streams[0].Bands);
+        Assert.Equal(Treble, _engine.Streams[1].Bands);
+    }
+
+    [Fact]
+    public void GlobalChangeDuringACancelledSwitchReachesTheOldStation()
+    {
+        _http.Stream(Primary);
+        _http.Hang(Other);
+        var first = Station(Primary);
+        _player.Play(first);
+        Plays(Primary);
+        _player.Play(Station(Other));
+
+        _player.SetBands(null, Bass);
+        Advance(10);
+
+        Assert.Same(first, _player.Station);
+        Assert.Equal(Bass, _engine.Streams[0].Bands);
+    }
+
+    // A station's own setting
+
+    [Fact]
+    public async Task ForThisStationThenAChangeLeavesTheGlobalSetting()
+    {
+        await _library.GetStationsAsync();
+        _http.Stream(Primary);
+        var station = Station(Primary);
+        _player.Play(station);
+        Plays(Primary);
+
+        _player.SetBands(station, _settings.Equalizer);
+        _player.SetBands(station, Jazz);
+
+        Assert.Equal(Preset.Flat.Bands, _settings.Equalizer);
+        Assert.Equal(Jazz, station.Equalizer);
+        Assert.Equal(Jazz, _engine.Streams[0].Bands);
+    }
+
+    [Fact]
+    public async Task UseTheGlobalSettingGivesThePlayingStreamTheGlobalBands()
+    {
+        await _library.GetStationsAsync();
+        _settings.SetEqualizer(Rock);
+        _http.Stream(Primary);
+        var station = Station(Primary);
+        _player.SetBands(station, Jazz);
+        _player.Play(station);
+        Plays(Primary);
+
+        _player.UseGlobal(station);
+
+        Assert.Null(station.Equalizer);
+        Assert.Equal(Rock, _engine.Streams[0].Bands);
+    }
+
+    // As while a slider moves.
+    [Fact]
+    public void BandsAreHeardBeforeTheyreSaved()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+
+        _player.HearBands(null, Bass);
+
+        Assert.Equal(Bass, _engine.Streams[0].Bands);
+        Assert.Equal(Preset.Flat.Bands, _settings.Equalizer);
+        Assert.Equal(0, _folder.Writes);
+    }
+
+    [Fact]
+    public void GlobalChangeThatCantBeSavedPutsTheStreamsBandsBack()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        _player.HearBands(null, Bass);
+        _folder.FailWritesTo = "settings.json";
+
+        Assert.Throws<SaveFailedException>(() => _player.SetBands(null, Bass));
+
+        Assert.Equal(Preset.Flat.Bands, _engine.Streams[0].Bands);
+        Assert.Equal(Preset.Flat.Bands, _settings.Equalizer);
+    }
+
+    [Fact]
+    public async Task StationsChangeThatCantBeSavedPutsTheStreamsBandsBack()
+    {
+        await _library.GetStationsAsync();
+        _http.Stream(Primary);
+        var station = Station(Primary);
+        _player.SetBands(station, Jazz);
+        _player.Play(station);
+        Plays(Primary);
+        _player.HearBands(station, Bass);
+        _folder.FailWritesTo = "library.json";
+
+        Assert.Throws<SaveFailedException>(() => _player.SetBands(station, Bass));
+
+        Assert.Equal(Jazz, station.Equalizer);
+        Assert.Equal(Jazz, _engine.Streams[0].Bands);
+    }
+
+    private static float[] Bass => Preset.BuiltIn[1].Bands;
+
+    private static float[] Treble => Preset.BuiltIn[2].Bands;
+
+    private static float[] Rock => Preset.BuiltIn[4].Bands;
+
+    private static float[] Jazz => Preset.BuiltIn[6].Bands;
 
     private static Station Station(params Uri[] streams) =>
         new() { Name = "Station", PrimaryStream = streams[0], AlternateStreams = streams[1..] };

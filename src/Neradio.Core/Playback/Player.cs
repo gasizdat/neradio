@@ -5,7 +5,7 @@ namespace Neradio.Core.Playback;
 
 // Plays one station at a time and keeps it playing: it connects in rounds over the station's
 // streams, with longer and longer waits between them, until playback stops.
-public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engine, Settings settings)
+public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engine, Settings settings, UserLibrary library)
 {
     // Before the second round and each one after it. The last wait repeats.
     private static readonly TimeSpan[] Waits =
@@ -214,6 +214,32 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
             StateChanged?.Invoke();
     }
 
+    // The streams of the stations a setting is for take the bands at once, unsaved, as while a slider
+    // moves: the station's own setting, or with null, the global one.
+    public void HearBands(Station? station, float[] bands)
+    {
+        lock (_gate)
+        {
+            var reached = Connections().Where(connection => station is null ? connection.Station.Equalizer is null : connection.Station == station);
+            foreach (var connection in reached)
+                connection.SetBands(bands);
+        }
+    }
+
+    // Saves the global setting, with null, or the station's own, which it has from then on. Every
+    // stream then takes its station's bands: when the change can't be saved, the saved ones again,
+    // and it throws SaveFailedException.
+    public void SetBands(Station? station, float[] bands) => Save(() =>
+    {
+        if (station is null)
+            settings.SetEqualizer(bands);
+        else
+            library.SetEqualizer(station, bands);
+    });
+
+    // The station plays with the global setting again, as SetBands.
+    public void UseGlobal(Station station) => Save(() => library.SetEqualizer(station, null));
+
     // Whether the station plays, reconnects or is interrupted, it stops, and doesn't play again
     // after an interruption.
     private void SleepTimerRanOut(int number)
@@ -245,6 +271,35 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         _titlePoll ??= time.CreateTimer(_ => ShowReachedTitles(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _titlePoll.Change(TitlePoll, TitlePoll);
         return session;
+    }
+
+    // Saved outside the lock: the library's Changed handlers take the media controls' lock, under
+    // which they stop the player.
+    private void Save(Action save)
+    {
+        try
+        {
+            save();
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                foreach (var connection in Connections())
+                    connection.SetBands(BandsOf(connection.Station));
+            }
+        }
+    }
+
+    private float[] BandsOf(Station station) => station.Equalizer ?? settings.Equalizer;
+
+    // Under the lock: every connection whose audio is heard, or may be.
+    private IEnumerable<Connection> Connections()
+    {
+        Connection?[] connections = [_session?.Attempt, _audible, _leaving, _held?.Session.Attempt];
+        return connections
+            .OfType<Connection>()
+            .Distinct();
     }
 
     // Under the lock. False when no timer ran.
@@ -506,7 +561,7 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     // The rewind is for audio dropped before it played: what it downloaded is downloaded again.
     private async Task<TimeSpan?> AttemptAsync(Session session, Uri url, Func<Connection, Task> read, Action? rewind, CancellationToken token)
     {
-        using var connection = new Connection(engine, time, token);
+        using var connection = new Connection(engine, time, session.Station, token);
         connection.Ready += () => OnReady(session, connection);
         connection.Playing += () => OnPlaying(session, url, connection);
         connection.Stalled += () => OnRebuffer(session, connection, stalled: true);
@@ -516,6 +571,8 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         {
             ThrowIfEnded(session, token);
             session.Attempt = connection;
+            // From here, a change to the bands reaches it.
+            connection.SetBands(BandsOf(session.Station));
         }
         try
         {

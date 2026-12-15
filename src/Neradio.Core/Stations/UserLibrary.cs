@@ -2,9 +2,9 @@ using System.Globalization;
 
 namespace Neradio.Core.Stations;
 
-// The user's groups, and their names and logos for stations, over every station the app knows. It
-// saves once for each change, and nothing else writes them. A change that can't be saved is undone,
-// and throws SaveFailedException. Every change comes on the UI's thread.
+// The user's groups, and their names, logos and equalizer settings for stations, over every station
+// the app knows. It saves once for each change, and nothing else writes them. A change that can't be
+// saved is undone, and throws SaveFailedException. Every change comes on the UI's thread.
 public sealed class UserLibrary
 {
     private const string FileName = "library.json";
@@ -236,6 +236,14 @@ public sealed class UserLibrary
     public void ResetName(Station station) => Edit(station, "", station.UserLogo, null);
 
     public void ResetLogo(Station station) => Edit(station, station.UserName ?? "", null, null);
+
+    // Null takes its own setting away, so it plays with the global one.
+    public void SetEqualizer(Station station, float[]? bands)
+    {
+        var old = station.Equalizer;
+        station.Equalizer = bands;
+        Save(() => station.Equalizer = old);
+    }
 
     // Null when the picture can't be read: gone, as after editing library.json by hand, or deleted or
     // locked while it's read. The media controls read it on any thread, so it never throws.

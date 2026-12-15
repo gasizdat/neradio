@@ -20,6 +20,8 @@ public sealed class Station
     // Set only by UserLibrary. Name and Logo stay the list's.
     public string? UserName { get; internal set; }
     public string? UserLogo { get; internal set; }
+    // Its own equalizer setting's bands; null while it plays with the global setting.
+    public float[]? Equalizer { get; internal set; }
 
     public string DisplayName => UserName ?? Name;
 
@@ -30,4 +32,7 @@ public sealed class Station
     public string? UserPicture => UserLogo is InitialsTile ? null : UserLogo;
 
     public bool IsEdited => UserName is not null || UserLogo is not null;
+
+    // What library.json keeps of the user's own for it, besides its groups.
+    internal bool HasUserData => IsEdited || Equalizer is not null;
 }

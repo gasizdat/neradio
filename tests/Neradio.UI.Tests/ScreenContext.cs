@@ -24,8 +24,7 @@ public abstract class ScreenContext : BunitContext
         Http = new FakeHttp(Time);
         var client = new HttpClient(Http);
         Settings = new Settings(Folder);
-        Player = new Player(client, Time, Engine, Settings);
-        Services.AddSingleton(Player);
+        Services.AddSingleton(services => new Player(client, Time, Engine, Settings, services.GetRequiredService<UserLibrary>()));
         Services.AddSingleton(Settings);
         Services.AddSingleton<TimeProvider>(Time);
         Services.AddSingleton<IStationListFile>(_ => new ListFile(StationList));
@@ -50,7 +49,7 @@ public abstract class ScreenContext : BunitContext
     protected string StationList { get; set; } = """{"version": 1, "stations": []}""";
 
     protected FakeTimeProvider Time { get; } = new();
-    protected Player Player { get; }
+    protected Player Player => Services.GetRequiredService<Player>();
     protected Settings Settings { get; }
     protected UserLibrary Library => Services.GetRequiredService<UserLibrary>();
     // A first catalog, with a station no test's station list has.
