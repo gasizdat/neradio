@@ -528,6 +528,24 @@ public sealed class BassEngineTests
         Assert.InRange(Peak(mix, 125), 0.04f, 0.08f);
     }
 
+    // A faded-out station's connection outlives its stream until the next switch, and gets the
+    // changes meanwhile. BASS may give the freed equalizer's handle to another stream's. A call to
+    // BASS would leave its error code as Handle; none leaves it as it was.
+    [Fact]
+    public async Task BandsAfterTheStreamIsFreedReachNoEqualizer()
+    {
+        var feed = OpenWav(Flat, Rate, 125, 4000);
+        await feed.WriteAsync(10);
+        Until(() => feed.Has("Playing"));
+        feed.Stream.Dispose();
+        var before = ManagedBass.Bass.LastError;
+
+        feed.Stream.SetBands(Cut125);
+
+        Assert.NotEqual(Errors.Handle, before);
+        Assert.Equal(before, ManagedBass.Bass.LastError);
+    }
+
     // At 22.05 kHz, the 16 kHz band is past anything the stream holds.
     [Fact]
     public async Task BandPastHalfTheRateIsLeftOut()

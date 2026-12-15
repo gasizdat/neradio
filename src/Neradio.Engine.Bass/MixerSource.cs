@@ -154,6 +154,8 @@ internal abstract class MixerSource : IAudioStream
             _isDisposed = true;
             if (Channel != 0)
                 ManagedBass.Bass.StreamFree(Channel);
+            // Freed with the channel, and BASS may give its handle to another stream's.
+            _equalizer = 0;
             Release();
         }
         _engine.Remove(this);
