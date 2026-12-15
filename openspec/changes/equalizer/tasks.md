@@ -55,13 +55,15 @@
 - [x] 3.2 Settings' "Equalizer" row, saying the global setting's preset or Custom and opening the
   global setting, and Now playing's "Equalizer" button. Verify with bUnit tests: "Open the
   equalizer" and "Open the equalizer from Now playing".
-- [ ] 3.3 Both layouts: the sliders fit the phone's width, and keyboard steps work on desktop.
-  Check it in the running app on Windows and the A73.
+- [x] 3.3 Both layouts: the sliders fit the phone's width, and keyboard steps work on desktop.
+  Check it in the running app on Windows and the A73, where app tests pin both.
 
 ## 4. Verification
 
-- [ ] 4.1 App tests on Windows and the phone (`NERADIO_APP_TESTS=windows,phone`): choosing Bass
+- [x] 4.1 App tests on Windows and the phone (`NERADIO_APP_TESTS=windows,phone`): choosing Vocal
   from Now playing while a test tone plays changes its level, and the setting survives a restart.
+  Vocal, as the tones are 440 Hz: its 500 Hz band raises them about 3 dB, and Bass's bands are too
+  far below them to be heard there.
 - [ ] 4.2 By hand, on Windows and the A73: move bands while a station plays, and listen for clicks,
   dropouts and clipping, with presets and at ±12 dB, also on an AAC station on Windows. Switch
   between stations with different settings, and listen to each keep its sound through the fade.

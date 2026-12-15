@@ -84,6 +84,37 @@ public sealed class LayoutTests
         await app.ScreenshotAsync("browse-rows-phone");
     }
 
+    // Ten vertical sliders in one row, which scrolls sideways if it must; the page itself doesn't.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task EqualizerBandsFitOnThePhone(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await app.UseLayoutAsync(desktop: false);
+        await app.GoToAsync("settings/equalizer");
+        await app.WaitForAsync(".eq input");
+
+        var problems = await app.Page.EvaluateAsync<string[]>("""
+            (() => {
+                const eq = document.querySelector('.eq');
+                const row = eq.getBoundingClientRect();
+                const sliders = [...eq.querySelectorAll('input')];
+                const problems = sliders
+                    .filter(slider => slider.getBoundingClientRect().height <= slider.getBoundingClientRect().width)
+                    .map(slider => slider.getAttribute('aria-label') + ': not vertical');
+                if (row.left < 0 || row.right > innerWidth + 0.5) problems.push('the row is wider than the screen');
+                eq.scrollLeft = eq.scrollWidth;
+                const last = sliders.at(-1).getBoundingClientRect();
+                if (last.left < row.left - 0.5 || last.right > row.right + 0.5) problems.push('16k is out of reach');
+                if (document.querySelector('.main').scrollWidth > document.querySelector('.main').clientWidth + 0.5) problems.push('the page scrolls sideways');
+                return problems;
+            })()
+            """);
+
+        Assert.Empty(problems);
+        await app.ScreenshotAsync("equalizer-phone");
+    }
+
     // The phone's WebView scales text with the system's font size, and a row of a fixed height would let
     // its text spill into the next.
     [Fact]
