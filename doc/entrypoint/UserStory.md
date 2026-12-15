@@ -201,7 +201,7 @@ Where a question has a proposed default, it's given after it. An answered questi
 ## Player and appearance
 
 - **Q32.** What does "complete information" (Feature 6) include? *Default: name, logo, current track title, stream format and bitrate, genre and country from the catalog, and the groups that contain the station.*
-- **Q33.** Is the equalizer global or per station, and does it have presets? *Default: global, with presets.*
+- **Q33. Resolved (#14):** both. A global setting, built-in presets and the user's own, and a station can have its own setting, changed and saved on the fly while it plays. In a crossfade, each station keeps its own sound.
 - **Q34.** What can a background (Feature 3) be: built-in presets, the user's own images, or both? Is there one for the whole app, or one per screen or station? *Default: both kinds, one for the whole app.*
 - **Q35.** Does the visualization have one style or several? *Default: a few styles. It runs only while visible, to save battery.*
 - **Q42. Resolved (#58):** the crossfade is on by default and lasts 2 seconds. Only a switch between stations fades; a plain Play and a Stop don't. The old station plays, and downloads, until the new station is ready, and then fades into it; with the crossfade off, it then stops at once. If none of the new station's streams plays in its first round, the switch is cancelled and the old station plays on (#104).
