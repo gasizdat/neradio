@@ -1,3 +1,4 @@
+using System.Globalization;
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -99,6 +100,28 @@ public sealed class EqualizerPageTests : ScreenContext
 
         Assert.Equal(["Pop"], Chosen(page));
         Assert.Equal(["-1", "+1", "+2", "+3", "+2", "0", "-1", "-1", "+1", "+1"], Gains(page));
+    }
+
+    // Swedish writes a minus that a range input can't read.
+    [Fact]
+    public void SlidersReadTheirNumbersInEveryCulture()
+    {
+        Settings.SetEqualizer([-3, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        var culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("sv-SE");
+        try
+        {
+            var page = Render<EqualizerPage>();
+
+            var slider = Sliders(page)[0];
+            Assert.Equal("-12", slider.GetAttribute("min"));
+            Assert.Equal("12", slider.GetAttribute("max"));
+            Assert.Equal("-3", slider.GetAttribute("value"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
     }
 
     // Built-in presets

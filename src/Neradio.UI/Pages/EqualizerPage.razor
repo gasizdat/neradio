@@ -63,7 +63,7 @@
             var at = band;
             <label class="eq-band">
                 <span class="readout">@Gain(bands[at])</span>
-                <input type="range" min="@(-Preset.MaxGain)" max="@Preset.MaxGain" step="1" value="@bands[at]" aria-label="@Labels[at] Hz" @oninput="e => Move(at, e)" @onchange="e => Release(at, e)" />
+                <input type="range" min="@Number(-Preset.MaxGain)" max="@Number(Preset.MaxGain)" step="1" value="@Number(bands[at])" aria-label="@Labels[at] Hz" @oninput="e => Move(at, e)" @onchange="e => Release(at, e)" />
                 <span class="readout">@Labels[at]</span>
             </label>
         }
@@ -130,6 +130,9 @@
     }
 
     private static string Gain(float gain) => gain.ToString("+0;-0;0", CultureInfo.InvariantCulture);
+
+    // Some cultures write a minus that a range input can't read.
+    private static string Number(float value) => value.ToString(CultureInfo.InvariantCulture);
 
     private void Move(int band, ChangeEventArgs e)
     {
