@@ -79,7 +79,7 @@ A statement marked *(open: Qn)* depends on a question in [Open and unclear quest
 
 6. The application must display complete information about the currently playing station *(open: Q32)*.
 
-7. The application must include a built-in equalizer *(open: Q33)*.
+7. The application must include a built-in equalizer.
    - 10 bands, applied live while playing.
    - The app processes the audio itself. Android's system equalizer can't be used, because it has a different number of bands on each device (often 5).
 
