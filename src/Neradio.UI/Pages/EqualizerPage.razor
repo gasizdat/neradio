@@ -97,8 +97,9 @@
     private static readonly string[] Labels = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
 
     private bool _onStation;
-    // While a slider moves: the bands heard, not saved yet.
-    private float[]? _moving;
+    // While a slider moves: the bands heard, not saved yet, and the saved ones they started from. A
+    // drag that ends where it began sends no change, so they count only while those are still saved.
+    private (float[] From, float[] Bands)? _moving;
     private Sheet? _sheet;
 
     [SupplyParameterFromQuery(Name = "station")]
@@ -110,7 +111,10 @@
     // The setting a change goes into: the station's own, or with null, the global one.
     private Station? Target => Selected is { Equalizer: not null } station ? station : null;
 
-    private float[] Shown => _moving ?? Target?.Equalizer ?? Settings.Equalizer;
+    // A change replaces the saved bands, never changes them.
+    private float[] Saved => Target?.Equalizer ?? Settings.Equalizer;
+
+    private float[] Shown => _moving is { } moving && moving.From == Saved ? moving.Bands : Saved;
 
     protected override void OnInitialized()
     {
@@ -129,10 +133,11 @@
 
     private void Move(int band, ChangeEventArgs e)
     {
+        var saved = Saved;
         float[] bands = [.. Shown];
         var gain = float.Parse((string)e.Value!, CultureInfo.InvariantCulture);
         bands[band] = Math.Clamp(gain, -Preset.MaxGain, Preset.MaxGain);
-        _moving = bands;
+        _moving = (saved, bands);
         Player.HearBands(Target, bands);
     }
 
@@ -140,7 +145,7 @@
     private void Release(int band, ChangeEventArgs e)
     {
         Move(band, e);
-        var bands = _moving!;
+        var bands = _moving!.Value.Bands;
         _moving = null;
         Messages.Save(() => Player.SetBands(Target, bands));
     }

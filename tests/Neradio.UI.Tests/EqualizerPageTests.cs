@@ -67,6 +67,40 @@ public sealed class EqualizerPageTests : ScreenContext
         Assert.Equal(6, new Settings(Folder).Equalizer[0]);
     }
 
+    // Dragged away and back before it's let go, a slider sends no change.
+    [Fact]
+    public void DragThatEndsWhereItBeganLeavesNothingBehind()
+    {
+        Load();
+        var station = Known("Jazz Lounge");
+        Play(station);
+        Player.SetBands(station, Jazz);
+        Player.SetBands(null, Rock);
+        var page = Render<EqualizerPage>();
+        Sliders(page)[0].Input("5");
+        Sliders(page)[0].Input("4");
+
+        page.Find(".section-head button").Click();
+        Assert.Equal(["Jazz"], Chosen(page));
+        Sliders(page)[1].Change("3");
+
+        Assert.Equal([3, 3, 1, 2, -1, -1, 0, 1, 2, 3], station.Equalizer);
+        Assert.Equal(Rock, Settings.Equalizer);
+    }
+
+    [Fact]
+    public void PresetAfterADragThatEndsWhereItBegan()
+    {
+        var page = Render<EqualizerPage>();
+        Sliders(page)[0].Input("5");
+        Sliders(page)[0].Input("0");
+
+        Chip(page, "Pop").Click();
+
+        Assert.Equal(["Pop"], Chosen(page));
+        Assert.Equal(["-1", "+1", "+2", "+3", "+2", "0", "-1", "-1", "+1", "+1"], Gains(page));
+    }
+
     // Built-in presets
 
     [Fact]
