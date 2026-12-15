@@ -41,9 +41,14 @@
       <BassDir>$(BaseIntermediateOutputPath)bass$(BassSuffix)\</BassDir>
     </PropertyGroup>
     <ItemGroup>
-      <BassArchive Include="bass24;bassmix24;bassopus24" />
+      <BassArchive Include="bass24;bassopus24" Url="https://www.un4seen.com/files/" />
+      <!-- un4seen replaced 2.4.13.1 in place with 2.4.13.2, whose mixer hangs reading a file-push
+           source that has run out of data. The release holds 2.4.13.1's archives, unmodified. -->
+      <BassArchive Include="bassmix24" Url="https://github.com/gasizdat/neradio/releases/download/bassmix-2.4.13.1/" Hash="9FA4F57AFCFB737833A9D21302616860B9CA8B607C8B8F392294FAD319A61BA1" Condition="'$(TargetPlatformIdentifier)' != 'android'" />
+      <BassArchive Include="bassmix24" Url="https://github.com/gasizdat/neradio/releases/download/bassmix-2.4.13.1/" Hash="1E86DF9154917789D1072CF81AC0BD439CB67D5711DAC8B61299425E97B8B34B" Condition="'$(TargetPlatformIdentifier)' == 'android'" />
     </ItemGroup>
-    <DownloadFile SourceUrl="https://www.un4seen.com/files/%(BassArchive.Identity)$(BassSuffix).zip" DestinationFolder="$(BassDir)zip" Condition="!Exists('$(BassDir)zip\%(BassArchive.Identity)$(BassSuffix).zip')" />
+    <DownloadFile SourceUrl="%(BassArchive.Url)%(BassArchive.Identity)$(BassSuffix).zip" DestinationFolder="$(BassDir)zip" Condition="!Exists('$(BassDir)zip\%(BassArchive.Identity)$(BassSuffix).zip')" />
+    <VerifyFileHash File="$(BassDir)zip\%(BassArchive.Identity)$(BassSuffix).zip" Hash="%(BassArchive.Hash)" Condition="'%(BassArchive.Hash)' != ''" />
     <Unzip SourceFiles="$(BassDir)zip\%(BassArchive.Identity)$(BassSuffix).zip" DestinationFolder="$(BassDir)%(BassArchive.Identity)" Condition="!Exists('$(BassDir)%(BassArchive.Identity)')" />
     <!-- BASS ships Android libraries for more ABIs; the app builds for these two. -->
     <ItemGroup Condition="'$(TargetPlatformIdentifier)' == 'android'">
