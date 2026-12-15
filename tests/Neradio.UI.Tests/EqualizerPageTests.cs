@@ -388,6 +388,21 @@ public sealed class EqualizerPageTests : ScreenContext
         Assert.Equal("0", Gains(page)[0]);
     }
 
+    [Theory]
+    [InlineData("settings/equalizer")]
+    [InlineData(OnStation)]
+    public void TopBarOfTheEqualizer(string path)
+    {
+        var app = RenderApp(path);
+
+        app.WaitForAssertion(() => Assert.Equal("Equalizer", app.Find(".topbar h1").TextContent));
+        Assert.Equal("page", app.Find(".tabs .tab[href='settings']").GetAttribute("aria-current"));
+        Assert.Equal("page", app.Find(".side .nav-item[href='settings']").GetAttribute("aria-current"));
+        Assert.Null(app.Find(".side .nav-item[href='']").GetAttribute("aria-current"));
+        app.Find(".topbar button[aria-label='Back']").Click();
+        JSInterop.VerifyInvoke("history.back");
+    }
+
     [Fact]
     public void OpensAtTheTop()
     {
