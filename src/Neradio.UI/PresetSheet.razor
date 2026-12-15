@@ -40,7 +40,12 @@
     private async Task SaveAsync()
     {
         var isFree = false;
-        if (!Messages.Save(() => isFree = Renamed is null ? Settings.AddPreset(_name, Bands) is not null : Settings.RenamePreset(Renamed, _name)))
+        var isSaved = Renamed switch
+        {
+            null => Messages.Save(() => isFree = Settings.AddPreset(_name, Bands) is not null),
+            var preset => Messages.Save(() => isFree = Settings.RenamePreset(preset, _name)),
+        };
+        if (!isSaved)
             return;
         if (!isFree)
         {
