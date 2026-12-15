@@ -1,0 +1,159 @@
+@page "/settings/equalizer"
+@* One setting at a time: the global one, or with ?station=true, the selected station's. A station
+   with no setting of its own shows the global one, and a change to it changes the global one. *@
+@inherits PlayerView
+@using System.Globalization
+@inject Settings Settings
+@inject Messages Messages
+@inject IJSRuntime JS
+
+@{
+    var station = Selected;
+    var bands = Shown;
+    var chosen = Settings.PresetOf(bands);
+}
+<div class="page">
+    <BackLink />
+    <div class="page-head"><h1>Equalizer</h1></div>
+    @if (station is null)
+    {
+        <div class="section-head">
+            <h2>Global setting</h2>
+            @if (Player.Station is { } selected)
+            {
+                <button class="btn btn--quiet" @onclick="() => _onStation = true">@selected.DisplayName<Icon Name="next" /></button>
+            }
+        </div>
+        <p class="hint">For every station with no setting of its own.</p>
+    }
+    else
+    {
+        <div class="section-head">
+            <h2>@station.DisplayName</h2>
+            <button class="btn btn--quiet" @onclick="() => _onStation = false">Global setting<Icon Name="next" /></button>
+        </div>
+        @if (station.Equalizer is null)
+        {
+            <div class="inline">
+                <span class="hint">Plays with the global setting.</span>
+                <button class="btn" @onclick="() => ForThisStation(station)">For this station</button>
+            </div>
+        }
+        else
+        {
+            <div class="inline">
+                <span class="hint">Has its own setting.</span>
+                <button class="btn" @onclick="() => UseGlobal(station)">Use the global setting</button>
+            </div>
+        }
+    }
+    <div class="chips" role="group" aria-label="Presets">
+        @foreach (var preset in Preset.BuiltIn.Concat(Settings.Presets))
+        {
+            <button class="chip" aria-pressed="@(preset == chosen ? "true" : "false")" @onclick="() => Choose(preset)">@preset.Name</button>
+        }
+        @if (chosen is null)
+        {
+            <span class="chip" aria-pressed="true">Custom</span>
+        }
+    </div>
+    <div class="eq" role="group" aria-label="Bands, in dB">
+        @for (var band = 0; band < bands.Length; band++)
+        {
+            var at = band;
+            <label class="eq-band">
+                <span class="readout">@Gain(bands[at])</span>
+                <input type="range" min="@(-Preset.MaxGain)" max="@Preset.MaxGain" step="1" value="@bands[at]" aria-label="@Labels[at] Hz" @oninput="e => Move(at, e)" @onchange="e => Release(at, e)" />
+                <span class="readout">@Labels[at]</span>
+            </label>
+        }
+    </div>
+    <div class="inline"><button class="btn" @onclick="() => _sheet = new(null)"><Icon Name="plus" />Save as preset</button></div>
+    @if (Settings.Presets.Length > 0)
+    {
+        <div class="section">
+            <h2>Your presets</h2>
+            <div class="list">
+                @foreach (var preset in Settings.Presets)
+                {
+                    <div @key="preset.Name" class="row">
+                        <span class="row-main"><span class="row-title"><span>@preset.Name</span></span></span>
+                        <span class="row-actions">
+                            <button class="icon-btn" aria-label="Rename @preset.Name" @onclick="() => _sheet = new(preset)"><Icon Name="edit" /></button>
+                            <button class="icon-btn" aria-label="Delete @preset.Name" @onclick="() => Delete(preset)"><Icon Name="trash" /></button>
+                        </span>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+@if (_sheet is { } sheet)
+{
+    <PresetSheet Renamed="sheet.Renamed" Bands="bands" Close="() => _sheet = null" />
+}
+
+@code {
+    private static readonly string[] Labels = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
+
+    private bool _onStation;
+    // While a slider moves: the bands heard, not saved yet.
+    private float[]? _moving;
+    private Sheet? _sheet;
+
+    [SupplyParameterFromQuery(Name = "station")]
+    public bool OnStation { get; set; }
+
+    // The station whose setting it shows; null for the global setting.
+    private Station? Selected => _onStation ? Player.Station : null;
+
+    // The setting a change goes into: the station's own, or with null, the global one.
+    private Station? Target => Selected is { Equalizer: not null } station ? station : null;
+
+    private float[] Shown => _moving ?? Target?.Equalizer ?? Settings.Equalizer;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _onStation = OnStation;
+    }
+
+    // The scroll area is Browse's too, and may still be scrolled down from it.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await JS.InvokeVoidAsync("neradio.scrollToTop");
+    }
+
+    private static string Gain(float gain) => gain.ToString("+0;-0;0", CultureInfo.InvariantCulture);
+
+    private void Move(int band, ChangeEventArgs e)
+    {
+        float[] bands = [.. Shown];
+        var gain = float.Parse((string)e.Value!, CultureInfo.InvariantCulture);
+        bands[band] = Math.Clamp(gain, -Preset.MaxGain, Preset.MaxGain);
+        _moving = bands;
+        Player.HearBands(Target, bands);
+    }
+
+    // On a keyboard step too. One that can't be saved puts the saved bands back.
+    private void Release(int band, ChangeEventArgs e)
+    {
+        Move(band, e);
+        var bands = _moving!;
+        _moving = null;
+        Messages.Save(() => Player.SetBands(Target, bands));
+    }
+
+    private void Choose(Preset preset) => Messages.Save(() => Player.SetBands(Target, preset.Bands));
+
+    // Starting from the bands it plays with.
+    private void ForThisStation(Station station) => Messages.Save(() => Player.SetBands(station, Settings.Equalizer));
+
+    private void UseGlobal(Station station) => Messages.Save(() => Player.UseGlobal(station));
+
+    private void Delete(Preset preset) => Messages.Save(() => Settings.DeletePreset(preset));
+
+    // Null to save the bands as a new preset.
+    private sealed record Sheet(Preset? Renamed);
+}

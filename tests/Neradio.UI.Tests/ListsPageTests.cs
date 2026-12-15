@@ -40,7 +40,7 @@ public sealed class ListsPageTests : ScreenContext
         var app = RenderApp("settings");
 
         var row = app.WaitForElement(".row-main[href='settings/lists']");
-        app.WaitForAssertion(() => Assert.Equal("The catalog, and 2 lists you added", app.Find(".row-main .row-meta").TextContent));
+        app.WaitForAssertion(() => Assert.Equal("The catalog, and 2 lists you added", app.Find(".row-main[href='settings/lists'] .row-meta").TextContent));
         NavigateTo(row.GetAttribute("href")!);
 
         app.WaitForAssertion(() => Assert.Equal("Station lists", app.Find(".page-head h1").TextContent));

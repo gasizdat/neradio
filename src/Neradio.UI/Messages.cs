@@ -8,6 +8,7 @@ public sealed class Messages(TimeProvider time)
 {
     public const string NameNeeded = "Type a name for the new group first.";
     public const string PictureUnreadable = "The picture couldn't be read.";
+    public const string PresetNameTaken = "Another preset has that name.";
 
     private static readonly TimeSpan Shown = TimeSpan.FromSeconds(4);
 

@@ -45,14 +45,14 @@
 
 ## 3. Screens
 
-- [ ] 3.1 The Equalizer screen at `/settings/equalizer`, on the global setting or the selected
+- [x] 3.1 The Equalizer screen at `/settings/equalizer`, on the global setting or the selected
   station's: 10 sliders with their gains, the presets with the chosen one marked or Custom, "Save as
   preset" with a name, rename and delete for the user's presets, "For this station" or "Use the
   global setting", and the links between the global setting and the selected station's. A failed
   save says that the change couldn't be saved. Verify with bUnit tests for each scenario of the
   "Built-in presets", "Equalizer screen", "The user's presets" and "A station's own setting"
   requirements.
-- [ ] 3.2 Settings' "Equalizer" row, saying the global setting's preset or Custom and opening the
+- [x] 3.2 Settings' "Equalizer" row, saying the global setting's preset or Custom and opening the
   global setting, and Now playing's "Equalizer" button. Verify with bUnit tests: "Open the
   equalizer" and "Open the equalizer from Now playing".
 - [ ] 3.3 Both layouts: the sliders fit the phone's width, and keyboard steps work on desktop.

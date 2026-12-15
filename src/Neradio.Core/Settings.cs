@@ -89,6 +89,12 @@ public sealed class Settings
         Save(() => Presets = old);
     }
 
+    // The preset, built in or the user's, whose bands these are; null for Custom.
+    public Preset? PresetOf(float[] bands) =>
+        Preset.BuiltIn
+            .Concat(Presets)
+            .FirstOrDefault(preset => preset.Bands.SequenceEqual(bands));
+
     // The preset itself, being renamed, doesn't take the name.
     private static bool IsFree(string name, Preset[] presets, Preset? renamed) =>
         name.Length > 0

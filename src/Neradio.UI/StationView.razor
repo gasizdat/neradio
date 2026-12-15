@@ -57,6 +57,11 @@
             <PlayButton Station="Station" Big="true" />
             <SleepTimer />
             <button class="btn" @onclick="Open"><Icon Name="edit" />Name and logo</button>
+            @* The equalizer edits the selected station's setting. *@
+            @if (Station == Player.Station)
+            {
+                <a class="btn" href="settings/equalizer?station=true"><Icon Name="prefs" />Equalizer</a>
+            }
         </div>
         <div class="section">
             <h2>In your groups</h2>

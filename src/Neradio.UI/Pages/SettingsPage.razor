@@ -16,6 +16,13 @@
     </label>
     <div class="list">
         <div class="row">
+            <a class="row-main" href="settings/equalizer">
+                <span class="row-title"><span>Equalizer</span></span>
+                <span class="row-meta">@(Settings.PresetOf(Settings.Equalizer)?.Name ?? "Custom")</span>
+            </a>
+            <span class="row-actions"><a class="icon-btn" href="settings/equalizer" aria-label="Equalizer"><Icon Name="next" /></a></span>
+        </div>
+        <div class="row">
             <a class="row-main" href="settings/lists">
                 <span class="row-title"><span>Station lists</span></span>
                 <span class="row-meta">@ListsMeta()</span>
