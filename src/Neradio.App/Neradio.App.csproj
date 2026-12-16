@@ -14,6 +14,9 @@
     <ApplicationId>io.github.gasizdat.neradio</ApplicationId>
     <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
+    <!-- Android takes it from ApplicationDisplayVersion, Windows would take 1.0.0, and Visual Studio
+         can't load a project whose package version differs across its target frameworks. -->
+    <Version>$(ApplicationDisplayVersion)</Version>
 
     <WindowsPackageType>None</WindowsPackageType>
 
