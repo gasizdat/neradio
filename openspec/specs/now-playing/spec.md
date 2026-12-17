@@ -117,3 +117,10 @@ While the selected station plays, buffers or reconnects, once some of its audio 
 #### Scenario: Another station's page
 - **WHEN** a station plays and the user opens another station's page
 - **THEN** that page shows no buffer
+
+### Requirement: Equalizer button
+While a station is selected, Now playing SHALL have an "Equalizer" button that opens the Equalizer screen (equalizer) for that station.
+
+#### Scenario: Open the equalizer from Now playing
+- **WHEN** a station is selected, and the user presses "Equalizer" on Now playing
+- **THEN** the Equalizer screen opens and names that station

@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <PackageReference Include="ManagedBass" />
+    <PackageReference Include="ManagedBass.Fx" />
     <PackageReference Include="ManagedBass.Mix" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>
@@ -42,6 +43,7 @@
     </PropertyGroup>
     <ItemGroup>
       <BassArchive Include="bass24;bassopus24" Url="https://www.un4seen.com/files/" />
+      <BassArchive Include="bass_fx24" Url="https://www.un4seen.com/files/z/0/" />
       <!-- un4seen replaced 2.4.13.1 in place with 2.4.13.2, whose mixer hangs reading a file-push
            source that has run out of data. The release holds 2.4.13.1's archives, unmodified. -->
       <BassArchive Include="bassmix24" Url="https://github.com/gasizdat/neradio/releases/download/bassmix-2.4.13.1/" Hash="9FA4F57AFCFB737833A9D21302616860B9CA8B607C8B8F392294FAD319A61BA1" Condition="'$(TargetPlatformIdentifier)' != 'android'" />

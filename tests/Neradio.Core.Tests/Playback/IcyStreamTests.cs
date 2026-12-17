@@ -2,12 +2,14 @@ using System.Net;
 using System.Text;
 using Microsoft.Extensions.Time.Testing;
 using Neradio.Core.Playback;
+using Neradio.Core.Stations;
 
 namespace Neradio.Core.Tests.Playback;
 
 public sealed class IcyStreamTests
 {
     private static readonly Uri Url = new("https://a.example/live");
+    private static readonly Station Station = new() { Name = "A", PrimaryStream = Url };
 
     private readonly FakeTimeProvider _time = new();
     private readonly FakeEngine _engine = new();
@@ -19,7 +21,7 @@ public sealed class IcyStreamTests
     {
         _http = new FakeHttp(_time);
         _client = new HttpClient(_http);
-        _connection = new Connection(_engine, _time, CancellationToken.None);
+        _connection = new Connection(_engine, _time, Station, CancellationToken.None);
     }
 
     // The request

@@ -1,0 +1,57 @@
+@* A name for the bands, saved as a new preset, or a new name for one of the user's presets. A name
+   that's taken, or that can't be saved, leaves the sheet open with it. *@
+@inject Settings Settings
+@inject Messages Messages
+
+<div class="sheet-layer">
+    <div class="sheet" role="dialog" aria-label="@Title">
+        <div class="sheet-head">
+            <h2>@Title</h2>
+            <button class="icon-btn" aria-label="Close" @onclick="Close"><Icon Name="x" /></button>
+        </div>
+        <div class="field">
+            <label for="preset-name">Name</label>
+            <input id="preset-name" type="text" placeholder="For example: Late night" @bind="_name" @bind:event="oninput" />
+        </div>
+        <div class="sheet-actions">
+            <button class="btn" @onclick="Close">Cancel</button>
+            <button class="btn btn--primary" disabled="@(_name.Trim().Length == 0)" @onclick="SaveAsync">Save</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _name = "";
+
+    // Null to save the bands as a new preset.
+    [Parameter]
+    public Preset? Renamed { get; set; }
+
+    [Parameter, EditorRequired]
+    public float[] Bands { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public EventCallback Close { get; set; }
+
+    private string Title => Renamed is null ? "Save as preset" : "Rename preset";
+
+    protected override void OnInitialized() => _name = Renamed?.Name ?? "";
+
+    private async Task SaveAsync()
+    {
+        var isFree = false;
+        var isSaved = Renamed switch
+        {
+            null => Messages.Save(() => isFree = Settings.AddPreset(_name, Bands) is not null),
+            var preset => Messages.Save(() => isFree = Settings.RenamePreset(preset, _name)),
+        };
+        if (!isSaved)
+            return;
+        if (!isFree)
+        {
+            Messages.Show(Messages.PresetNameTaken);
+            return;
+        }
+        await Close.InvokeAsync();
+    }
+}

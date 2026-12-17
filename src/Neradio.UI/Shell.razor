@@ -17,7 +17,8 @@
     {
         "station" => "browse",
         "group" => "groups",
-        "lists" => "settings",
+        "lists" or "equalizer" => "settings",
+        "station-equalizer" => "now",
         _ => screen,
     };
 }
@@ -40,7 +41,7 @@
         }
     </nav>
     <header class="topbar">
-        @if (screen is "now" or "station" or "group" or "lists")
+        @if (screen is "now" or "station" or "group" or "lists" or "equalizer" or "station-equalizer")
         {
             <button class="icon-btn" aria-label="Back" @onclick="BackAsync"><Icon Name="back" /></button>
         }
@@ -85,17 +86,22 @@
     }
 
     // The screen the address names, with the station's index or the group's key in it.
-    private static (string Screen, string? Key) Parse(string path) =>
-        path.Split('/', 2) switch
+    private static (string Screen, string? Key) Parse(string path)
+    {
+        var route = path.Split('?')[0];
+        return route.Split('/', 2) switch
         {
             ["now"] => ("now", null),
+            ["now", "equalizer"] => ("station-equalizer", null),
             ["groups"] => ("groups", null),
             ["groups", var key] => ("group", key),
             ["stations", var index] => ("station", index),
             ["settings"] => ("settings", null),
             ["settings", "lists"] => ("lists", null),
+            ["settings", "equalizer"] => ("equalizer", null),
             _ => ("browse", null),
         };
+    }
 
     private static string? Current(bool isCurrent) => isCurrent ? "page" : null;
 
@@ -108,6 +114,7 @@
         "groups" => "Groups",
         "settings" => "Settings",
         "lists" => "Station lists",
+        "equalizer" or "station-equalizer" => "Equalizer",
         "station" => StationAt(key)?.DisplayName ?? "Station",
         "group" => Routes.FindGroup(Library.Groups, key!)?.Name ?? "Group",
         _ => "Browse",

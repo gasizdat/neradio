@@ -5,7 +5,7 @@ using static Neradio.Core.Stations.StationListReader;
 namespace Neradio.Core.Stations;
 
 // library.json: a copy of each station the user's data refers to, as station list entries with the
-// user's name and logo, and the groups, as indexes into those stations. One bad station, group or
+// user's name, logo and equalizer setting, and the groups, as indexes into those stations. One bad station, group or
 // index is skipped where it's read, as in a station list.
 internal static class UserLibraryFile
 {
@@ -74,7 +74,7 @@ internal static class UserLibraryFile
 
     public static byte[] Write(Group[] groups, IEnumerable<Station> known)
     {
-        var edited = known.Where(station => station.IsEdited);
+        var edited = known.Where(station => station.HasUserData);
         var stations = groups
             .SelectMany(group => group.Members)
             .Concat(edited)
@@ -120,12 +120,14 @@ internal static class UserLibraryFile
             return null;
 
         var station = known.Add(read);
-        if (!station.IsEdited)
+        if (!station.HasUserData)
         {
             var userName = Property(entry, "userName");
             station.UserName = ReadName(userName);
             var userLogo = Property(entry, "userLogo");
             station.UserLogo = ReadFileName(userLogo);
+            var equalizer = Property(entry, "equalizer");
+            station.Equalizer = Preset.ReadBands(equalizer);
         }
         return station;
     }
@@ -214,6 +216,8 @@ internal static class UserLibraryFile
             writer.WriteString("userName", userName);
         if (station.UserLogo is { } userLogo)
             writer.WriteString("userLogo", userLogo);
+        if (station.Equalizer is { } equalizer)
+            Preset.WriteBands(writer, "equalizer", equalizer);
         writer.WriteEndObject();
     }
 

@@ -344,6 +344,11 @@ p { margin: 0; }
 
 .readout { font-family: var(--font-readout); font-variant-numeric: tabular-nums; font-size: var(--step--1); color: var(--muted); letter-spacing: 0.01em; }
 
+/* The equalizer's bands: one row of vertical sliders, which scrolls sideways where it doesn't fit. */
+.eq { display: flex; gap: 2px; overflow-x: auto; }
+.eq-band { display: flex; flex: 1 0 32px; flex-direction: column; align-items: center; gap: 6px; }
+.eq-band input { writing-mode: vertical-lr; direction: rtl; width: 28px; height: 180px; accent-color: var(--accent); }
+
 /* Logos: the initials tile, with the station's own image over it while that image is usable. */
 .logo {
   position: relative;
@@ -401,6 +406,10 @@ p { margin: 0; }
   white-space: nowrap;
 }
 .tag--accent { background: var(--accent-soft); color: var(--fg); }
+/* A station's own equalizer: its icon, and a button that takes the setting off, whose larger target
+   doesn't make the tag taller. */
+.tag .icon { width: 12px; height: 12px; }
+.tag .icon-btn { width: 24px; height: 24px; margin: -4px -6px -4px -2px; color: inherit; }
 .tag--warn { background: var(--warn-soft); color: var(--warn); }
 
 .search {

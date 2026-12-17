@@ -5,8 +5,10 @@ using Neradio.Core.Playback;
 namespace Neradio.Engine.Bass;
 
 // AAC on Windows: decoded by Windows' own decoder as it's written, and its audio pushed into the
-// mixer. The audio waits there to play, so the buffer is counted in decoded audio.
-internal sealed class AacSource(BassEngine engine) : MixerSource(engine)
+// mixer. The audio waits there to play, so the buffer is counted in decoded audio. It's pushed as
+// float, so the equalizer's boosts can't clip in the channel, before the float mixer. The tests
+// take 16-bit audio from the decoder, which it gives only when it offers no float.
+internal sealed class AacSource(BassEngine engine, float[] bands, bool prefersFloat = true) : MixerSource(engine, bands)
 {
     // Data that holds no ADTS frame by then isn't AAC.
     private const int FramelessLimit = 64 * 1024;
@@ -71,12 +73,13 @@ internal sealed class AacSource(BassEngine engine) : MixerSource(engine)
 
     private void Decode(byte[] frame)
     {
-        _decoder ??= new AacDecoder(frame);
+        _decoder ??= new AacDecoder(frame, prefersFloat);
         var pcm = _decoder.Decode(frame);
-        foreach (var audio in pcm)
+        foreach (var decoded in pcm)
         {
             if (Channel == 0)
                 Create();
+            var audio = _decoder.IsFloat ? decoded : ToFloat(decoded);
             ManagedBass.Bass.StreamPutData(Channel, audio, audio.Length);
             _pushed += audio.Length;
         }
@@ -85,10 +88,18 @@ internal sealed class AacSource(BassEngine engine) : MixerSource(engine)
     // The decoder has settled its output format once it produces audio.
     private void Create()
     {
-        var sampleSize = _decoder!.IsFloat ? 4 : 2;
-        var format = _decoder.IsFloat ? BassFlags.Float : BassFlags.Default;
-        _bytesPerSecond = _decoder.Rate * _decoder.Channels * sampleSize;
-        var channel = ManagedBass.Bass.CreateStream(_decoder.Rate, _decoder.Channels, BassFlags.Decode | format, StreamProcedureType.Push);
+        _bytesPerSecond = _decoder!.Rate * _decoder.Channels * sizeof(float);
+        var channel = ManagedBass.Bass.CreateStream(_decoder.Rate, _decoder.Channels, BassFlags.Decode | BassFlags.Float, StreamProcedureType.Push);
         Attach(channel);
+    }
+
+    private static byte[] ToFloat(byte[] pcm)
+    {
+        var samples = MemoryMarshal.Cast<byte, short>(pcm);
+        var floats = new float[samples.Length];
+        for (var i = 0; i < samples.Length; i++)
+            floats[i] = samples[i] / 32768f;
+        var bytes = MemoryMarshal.AsBytes(floats.AsSpan());
+        return bytes.ToArray();
     }
 }

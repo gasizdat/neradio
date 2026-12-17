@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Neradio.App.Tests.Harness;
 
 namespace Neradio.App.Tests;
@@ -82,6 +83,87 @@ public sealed class LayoutTests
 
         Assert.Empty(overlaps);
         await app.ScreenshotAsync("browse-rows-phone");
+    }
+
+    // Ten vertical sliders in one row, which scrolls sideways if it must; the page itself doesn't.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task EqualizerBandsFitOnThePhone(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await app.UseLayoutAsync(desktop: false);
+        await app.GoToAsync("settings/equalizer");
+        await app.WaitForAsync(".eq input");
+
+        var problems = await app.Page.EvaluateAsync<string[]>("""
+            (() => {
+                const eq = document.querySelector('.eq');
+                const row = eq.getBoundingClientRect();
+                const sliders = [...eq.querySelectorAll('input')];
+                const problems = sliders
+                    .filter(slider => slider.getBoundingClientRect().height <= slider.getBoundingClientRect().width)
+                    .map(slider => slider.getAttribute('aria-label') + ': not vertical');
+                if (row.left < 0 || row.right > innerWidth + 0.5) problems.push('the row is wider than the screen');
+                eq.scrollLeft = eq.scrollWidth;
+                const last = sliders.at(-1).getBoundingClientRect();
+                if (last.left < row.left - 0.5 || last.right > row.right + 0.5) problems.push('16k is out of reach');
+                if (document.querySelector('.main').scrollWidth > document.querySelector('.main').clientWidth + 0.5) problems.push('the page scrolls sideways');
+                return problems;
+            })()
+            """);
+
+        Assert.Empty(problems);
+        await app.ScreenshotAsync("equalizer-phone");
+    }
+
+    // A long name beside the link to the global setting, and Global before the presets.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task StationsEqualizerFitsOnThePhone(Platform platform)
+    {
+        const string name = "A rather long name of my own for this station";
+        var library = TestStations.Library(TestStreams.Shared, renamed: name);
+        await using var app = await AppSession.StartAsync(platform, new Dictionary<string, byte[]> { ["library.json"] = library });
+        await app.UseLayoutAsync(desktop: false);
+        await app.ClickInRowAsync(name, $"[aria-label='Play {name}']");
+        await app.GoToAsync("now/equalizer");
+        await app.WaitForAsync(".chip[aria-pressed=true]", "Global · Flat");
+
+        var problems = await app.Page.EvaluateAsync<string[]>("""
+            (() => {
+                const head = document.querySelector('.section-head');
+                const title = head.querySelector('h2').getBoundingClientRect();
+                const link = head.querySelector('a').getBoundingClientRect();
+                const problems = [];
+                if (link.right > innerWidth + 0.5) problems.push('the link is off the screen');
+                if (title.right > link.left + 0.5 && title.bottom > link.top + 0.5) problems.push('the name runs under the link');
+                if (document.querySelector('.main').scrollWidth > document.querySelector('.main').clientWidth + 0.5) problems.push('the page scrolls sideways');
+                return problems;
+            })()
+            """);
+
+        Assert.Empty(problems);
+        await app.ScreenshotAsync("station-equalizer-phone");
+    }
+
+    // The × has a larger target than it shows, and the tag is no taller for it.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task EqualizerTagIsAsTallAsTheOthers(Platform platform)
+    {
+        var library = JsonNode.Parse(TestStations.Library(TestStreams.Shared, renamed: "Renamed Tone"))!;
+        library["stations"]![0]!["equalizer"] = new JsonArray(3, 2, 1, 2, -1, -1, 0, 1, 2, 3);
+        var data = new Dictionary<string, byte[]> { ["library.json"] = JsonSerializer.SerializeToUtf8Bytes(library) };
+        await using var app = await AppSession.StartAsync(platform, data);
+        await app.UseLayoutAsync(desktop: false);
+        await app.GoToAsync("stations/0");
+        await app.WaitForAsync(".original .tag", "Jazz");
+
+        var heights = await app.Page.EvaluateAsync<double[]>("[...document.querySelectorAll('.original .tag')].map(tag => tag.getBoundingClientRect().height)");
+
+        Assert.Equal(2, heights.Length);
+        Assert.InRange(heights[1] - heights[0], -0.5, 0.5);
+        await app.ScreenshotAsync("equalizer-tag-phone");
     }
 
     // The phone's WebView scales text with the system's font size, and a row of a fixed height would let

@@ -1,4 +1,5 @@
 using Neradio.Core.Playback.Abstractions;
+using Neradio.Core.Stations;
 
 namespace Neradio.Core.Playback;
 
@@ -14,20 +15,24 @@ internal sealed class Connection : IDisposable
     private readonly CancellationTokenSource _cancel;
     // ICY titles, each with how many bytes of audio came before it.
     private readonly Queue<(long At, string Title)> _titles = new();
-    // Its audio can outlive it, and the engine can still reject that audio's format.
+    // Its audio can outlive it, and the engine can still reject that audio's format. Holds its bands
+    // against its audio opening, too.
     private readonly Lock _gate = new();
     private TimeSpan _limit = Limit;
     private long _written;
     private volatile bool _isUnsupported;
     private bool _isDisposed;
+    private float[] _bands = Preset.Flat.Bands;
 
-    public Connection(IAudioEngine engine, TimeProvider time, CancellationToken cancellation)
+    public Connection(IAudioEngine engine, TimeProvider time, Station station, CancellationToken cancellation)
     {
         _engine = engine;
+        Station = station;
         _stall = new CancellationTokenSource(Limit, time);
         _cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellation, _stall.Token);
     }
 
+    public Station Station { get; }
     public CancellationToken Token => _cancel.Token;
     public IAudioStream? Audio { get; private set; }
     public bool IsUnsupported => _isUnsupported;
@@ -45,13 +50,24 @@ internal sealed class Connection : IDisposable
 
     public void Open(string contentType)
     {
-        Audio = _engine.Open(contentType);
+        lock (_gate)
+            Audio = _engine.Open(contentType, _bands);
         Audio.Ready += () => Ready?.Invoke();
         Audio.Playing += () => Playing?.Invoke();
         Audio.Stalled += () => Stalled?.Invoke();
         Audio.Resumed += () => Resumed?.Invoke();
         Audio.Unsupported += Reject;
         Audio.TitleChanged += title => TitleChanged?.Invoke(title);
+    }
+
+    // Its audio's, or the ones its audio opens with. Also once it's disposed, as its audio plays on.
+    public void SetBands(float[] bands)
+    {
+        lock (_gate)
+        {
+            _bands = bands;
+            Audio?.SetBands(bands);
+        }
     }
 
     // HLS data arrives a segment at a time, so its limit counts the playlist's target duration too.

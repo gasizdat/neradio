@@ -259,6 +259,34 @@ public sealed class StationPageTests : ScreenContext
         Assert.Empty(Notes(page));
     }
 
+    // On a station that isn't playing too.
+    [Fact]
+    public void StationWithItsOwnEqualizer()
+    {
+        Player.SetBands(Known("SomaFM n5MD"), Jazz);
+
+        var page = RenderPage("SomaFM n5MD");
+
+        Assert.Equal(["Jazz"], Notes(page));
+        Assert.Single(Note(page, "Jazz").QuerySelectorAll("button[aria-label='Use the global equalizer']"));
+    }
+
+    [Fact]
+    public void RemoveTheEqualizerFromThePage()
+    {
+        var station = Known("SomaFM n5MD");
+        Player.SetBands(null, Rock);
+        Player.SetBands(station, Jazz);
+        Play(station);
+        var page = RenderPage("SomaFM n5MD");
+
+        Note(page, "Jazz").QuerySelector("button")!.Click();
+
+        Assert.Null(station.Equalizer);
+        Assert.Equal(Rock, Engine.Streams.Single().Bands);
+        page.WaitForAssertion(() => Assert.Empty(Notes(page)));
+    }
+
     [Fact]
     public void StationTheUserDidntChange()
     {
@@ -643,6 +671,10 @@ public sealed class StationPageTests : ScreenContext
         return page;
     }
 
+    private static float[] Rock => Core.Preset.BuiltIn[4].Bands;
+
+    private static float[] Jazz => Core.Preset.BuiltIn[6].Bands;
+
     private static void OpenTheSheet(IRenderedComponent<StationPage> page) =>
         page.FindAll(".now-controls .btn").Single(button => button.TextContent.Contains("Name and logo")).Click();
 
@@ -650,10 +682,10 @@ public sealed class StationPageTests : ScreenContext
         page.FindAll(".sheet button").Single(button => button.TextContent.Trim() == text);
 
     private static string[] Notes(IRenderedComponent<StationPage> page) =>
-        page.FindAll(".original .tag").Select(tag => tag.TextContent).ToArray();
+        page.FindAll(".original .tag").Select(tag => tag.TextContent.Trim()).ToArray();
 
     private static AngleSharp.Dom.IElement Note(IRenderedComponent<StationPage> page, string tag) =>
-        page.FindAll(".original").Single(note => note.QuerySelector(".tag")!.TextContent == tag);
+        page.FindAll(".original").Single(note => note.QuerySelector(".tag")!.TextContent.Trim() == tag);
 
     private static string[] MemberChips(IRenderedComponent<StationPage> page) =>
         page.FindAll(".chip--member").Select(chip => chip.FirstChild!.TextContent).ToArray();

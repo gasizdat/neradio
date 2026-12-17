@@ -33,6 +33,11 @@ public interface IAudioStream : IDisposable
     // Completes once the stream's buffer, 60 seconds of audio, has room for the data.
     ValueTask WriteAsync(ReadOnlyMemory<byte> data, CancellationToken cancellation);
 
+    // The equalizer's gains in dB, from −12 to +12, for the bands at 31, 62, 125, 250 and 500 Hz and
+    // 1, 2, 4, 8 and 16 kHz, heard at once. A band at or above half the stream's sample rate does
+    // nothing.
+    void SetBands(float[] bands);
+
     // Its connection has ended: a stream that rebuffers plays what it has at once, and it doesn't
     // rebuffer again. A next stream takes over once its audio has run out.
     void PlayOut();

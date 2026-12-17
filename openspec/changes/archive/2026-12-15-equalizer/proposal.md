@@ -14,13 +14,16 @@ the app can do it now. It's the next row of build stage 3 (#97).
 - Built-in presets: Flat (the default), Bass, Treble, Vocal, Rock, Pop, Jazz, Classical and
   Electronic. The user can save the current bands as a preset of their own, and rename and delete
   their own presets. Built-in presets can't be changed.
-- The equalizer is global: every station plays with it. A station can have its own setting,
-  through "For this station". From then on, a change made while that station is selected goes into
-  the station's own setting, and is saved on the fly. "Use the global setting" removes it again.
+- The equalizer is global: every station plays with it. A station can have its own setting: on
+  the selected station's Equalizer screen, a preset chosen or a band moved goes into the station's
+  own setting, and is saved on the fly, and Global gives it the global setting back. Its page shows
+  the setting it has of its own, with a × that takes it off, and the global setting's screen lists
+  the stations that have one.
 - In a crossfade, each station keeps its own sound: the old station fades out with its setting,
   and the new one fades in with its own.
-- Settings gets an Equalizer row that opens the Equalizer screen. Now playing gets an Equalizer
-  button that opens the same screen, for the station that's selected.
+- Settings gets an Equalizer row that opens the Equalizer screen on the global setting, and counts
+  the stations with their own. Now playing gets an Equalizer button that opens it for the station
+  that's selected.
 - Settles Q33. The default answer, "global, with presets", is overruled by the owner's answer in
   #14: presets, the user's own presets, a preset chosen for a station, and a station's settings
   changed and saved on the fly while it plays. `UserStory.md` marks Q33 resolved.
@@ -38,6 +41,7 @@ the app can do it now. It's the next row of build stage 3 (#97).
   saved under the existing requirements: "Settings are kept", "Unreadable settings" and "A setting
   that can't be saved".
 - `now-playing`: an Equalizer button that opens the Equalizer screen for the selected station.
+- `station-page`: a tag with the preset of a station's own setting, and a × that takes it off.
 
 ## Impact
 
@@ -48,7 +52,8 @@ the app can do it now. It's the next row of build stage 3 (#97).
 - `Neradio.Core`: `Settings` stores the global bands and the user's presets, and a station's own
   setting is kept in its `library.json` entry, beside its name and logo. `Player` owns every band
   change and gives each stream the bands of its station.
-- `Neradio.UI`: the Equalizer screen, the Settings row and the Now playing button.
+- `Neradio.UI`: the Equalizer screen, the Settings row, the Now playing button and the station
+  page's note.
 - Covers Feature 7 and part of Feature 4 (Settings holds the equalizer). Settles Q33
   (`doc/entrypoint/UserStory.md`).
 - The hand check that #7 left, listening for equalizer glitches, is done on Windows and the A73.
