@@ -16,12 +16,11 @@ It's the next row of build stage 3 (#97).
   prompt on. A prompt under way keeps the level it started with.
 - The level is a setting under "Settings are kept", "Unreadable settings" and "A setting that can't
   be saved": stored in `settings.json`, and a setting the file lacks takes A fifth.
-- On Windows the row doesn't show: Windows doesn't lower the station for other apps, and the
+- On Windows the choices don't show: Windows doesn't lower the station for other apps, and the
   playback spec requires nothing there.
 - Covers Feature 11, playing in the background on Android, alongside other apps' audio as Q31
-  settled it. No open question is settled:
-  the choices and that the row is Android-only are proposed here for the owner's review, since the
-  owner didn't answer when asked.
+  settled it. No open question is settled: the choices, and that they're on Android only, are
+  proposed here for the owner's review, since the owner didn't answer when asked.
 
 ## Capabilities
 
