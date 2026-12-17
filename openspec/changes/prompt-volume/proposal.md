@@ -13,7 +13,7 @@ It's the next row of build stage 3 (#97).
 - Settings gets "Music under prompts", on Android only: four choices in a row, with the chosen one
   marked: Not lowered, Half, A fifth (the default, as now) and Silent.
 - The station drops to the chosen level while another app's short prompt plays, from the next
-  prompt on. A prompt under way keeps the level it started with.
+  prompt on. A choice made during a prompt applies from the next one.
 - The level is a setting under "Settings are kept", "Unreadable settings" and "A setting that can't
   be saved": stored in `settings.json`, and a setting the file lacks takes A fifth.
 - On Windows the choices don't show: Windows doesn't lower the station for other apps, and the

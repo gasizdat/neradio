@@ -36,14 +36,17 @@ for "a choice of how much to lower it".
 ### The player reads the setting at the prompt's start
 
 `Duck(true)` sets the engine's volume to `settings.PromptVolume` instead of the constant, which goes.
-A choice made during a prompt applies from the next one, since the volume is set only at its start;
-the spec says so. Not lowered sets the volume to 1, which keeps `Duck`'s two branches as they are.
+A choice made during a prompt applies from the next one, since only a prompt's start sets the volume;
+the spec says so. Playing a station still sets the volume to 1, also during a prompt, as it does now:
+a stop gives the audio up, so the prompt's end may never come. Not lowered sets the volume to 1,
+which keeps `Duck`'s two branches as they are.
 
 ### Android-only, through a flag the app registers
 
-`Neradio.UI` gets a record `Device(bool LowersForPrompts)`, which `MauiProgram` registers with
+`Neradio.UI` gets a record `DeviceAudio(bool LowersForPrompts)`, which `MauiProgram` registers with
 `OperatingSystem.IsAndroid()`. The Settings page shows the choices when it's true. bUnit tests
-register either value, so both pages are tested on Windows.
+register either value, so both pages are tested on Windows. Not `Device` or `Platform`:
+MAUI's global usings in `Neradio.App` already import both names, so `MauiProgram` couldn't name it.
 
 *Alternative:* `OperatingSystem.IsAndroid()` in the page. bUnit would then never render the choices,
 and their tests would have to be app tests on the phone.

@@ -10,7 +10,7 @@
 
 ## 2. The Settings page
 
-- [ ] 2.1 The `Device(bool LowersForPrompts)` record in `Neradio.UI`, registered in `MauiProgram`
+- [ ] 2.1 The `DeviceAudio(bool LowersForPrompts)` record in `Neradio.UI`, registered in `MauiProgram`
   with `OperatingSystem.IsAndroid()`, and in the UI tests' setup. Verify by the build of both apps.
 - [ ] 2.2 "Music under prompts" on the Settings page, with its hint and four chips, the chosen one
   marked, a choice through `Messages.Save`, shown only when `LowersForPrompts`. Verify with bUnit

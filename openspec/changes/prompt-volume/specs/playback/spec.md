@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Short prompts from other apps
-On Android, while another app plays a short prompt, such as a navigation instruction, the app SHALL lower its volume to the level chosen under "Music under prompts" (settings), and restore it after the prompt. A prompt SHALL keep the level it started with until it ends. On Windows nothing is required.
+On Android, while another app plays a short prompt, such as a navigation instruction, the app SHALL lower its volume to the level chosen under "Music under prompts" (settings), and restore it after the prompt. A choice made during a prompt SHALL apply from the next one. On Windows nothing is required.
 
 #### Scenario: Navigation prompt
 - **WHEN** a navigation app speaks an instruction while a station plays on Android
