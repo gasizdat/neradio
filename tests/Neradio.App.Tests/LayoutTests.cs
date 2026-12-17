@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Neradio.App.Tests.Harness;
 
 namespace Neradio.App.Tests;
@@ -143,6 +144,26 @@ public sealed class LayoutTests
 
         Assert.Empty(problems);
         await app.ScreenshotAsync("station-equalizer-phone");
+    }
+
+    // The × has a larger target than it shows, and the tag is no taller for it.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task EqualizerTagIsAsTallAsTheOthers(Platform platform)
+    {
+        var library = JsonNode.Parse(TestStations.Library(TestStreams.Shared, renamed: "Renamed Tone"))!;
+        library["stations"]![0]!["equalizer"] = new JsonArray(3, 2, 1, 2, -1, -1, 0, 1, 2, 3);
+        var data = new Dictionary<string, byte[]> { ["library.json"] = JsonSerializer.SerializeToUtf8Bytes(library) };
+        await using var app = await AppSession.StartAsync(platform, data);
+        await app.UseLayoutAsync(desktop: false);
+        await app.GoToAsync("stations/0");
+        await app.WaitForAsync(".original .tag", "Jazz");
+
+        var heights = await app.Page.EvaluateAsync<double[]>("[...document.querySelectorAll('.original .tag')].map(tag => tag.getBoundingClientRect().height)");
+
+        Assert.Equal(2, heights.Length);
+        Assert.InRange(heights[1] - heights[0], -0.5, 0.5);
+        await app.ScreenshotAsync("equalizer-tag-phone");
     }
 
     // The phone's WebView scales text with the system's font size, and a row of a fixed height would let

@@ -56,9 +56,9 @@
   own setting" requirements.
 - [x] 3.2 Settings' "Equalizer" row, saying the global setting's preset or Custom and how many
   stations have their own, and opening the global setting; Now playing's "Equalizer" button; the
-  station page's "Own equalizer" note with "Use global". Verify with bUnit tests: "Open the
+  station page's equalizer tag with its ×. Verify with bUnit tests: "Open the
   equalizer", "Stations with their own setting in the row", "Open the equalizer from Now playing",
-  "Station with its own equalizer" and "Use global from the page".
+  "Station with its own equalizer" and "Remove the equalizer from the page".
 - [x] 3.3 Both layouts: the sliders fit the phone's width, a station's long name fits beside the
   link to the global setting, and keyboard steps work on desktop.
   Check it in the running app on Windows and the A73, where app tests pin both.

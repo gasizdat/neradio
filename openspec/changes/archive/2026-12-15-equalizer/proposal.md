@@ -17,8 +17,8 @@ the app can do it now. It's the next row of build stage 3 (#97).
 - The equalizer is global: every station plays with it. A station can have its own setting: on
   the selected station's Equalizer screen, a preset chosen or a band moved goes into the station's
   own setting, and is saved on the fly, and Global gives it the global setting back. Its page shows
-  the setting it has of its own, with "Use global", and the global setting's screen lists the
-  stations that have one.
+  the setting it has of its own, with a × that takes it off, and the global setting's screen lists
+  the stations that have one.
 - In a crossfade, each station keeps its own sound: the old station fades out with its setting,
   and the new one fades in with its own.
 - Settings gets an Equalizer row that opens the Equalizer screen on the global setting, and counts
@@ -41,7 +41,7 @@ the app can do it now. It's the next row of build stage 3 (#97).
   saved under the existing requirements: "Settings are kept", "Unreadable settings" and "A setting
   that can't be saved".
 - `now-playing`: an Equalizer button that opens the Equalizer screen for the selected station.
-- `station-page`: an `Own equalizer` note, with "Use global", on a station with its own setting.
+- `station-page`: a tag with the preset of a station's own setting, and a × that takes it off.
 
 ## Impact
 

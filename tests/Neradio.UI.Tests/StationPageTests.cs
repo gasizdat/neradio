@@ -267,12 +267,12 @@ public sealed class StationPageTests : ScreenContext
 
         var page = RenderPage("SomaFM n5MD");
 
-        Assert.Equal(["Own equalizer"], Notes(page));
-        Assert.Contains("Jazz", Note(page, "Own equalizer").TextContent);
+        Assert.Equal(["Jazz"], Notes(page));
+        Assert.Single(Note(page, "Jazz").QuerySelectorAll("button[aria-label='Use the global equalizer']"));
     }
 
     [Fact]
-    public void UseGlobalFromThePage()
+    public void RemoveTheEqualizerFromThePage()
     {
         var station = Known("SomaFM n5MD");
         Player.SetBands(null, Rock);
@@ -280,7 +280,7 @@ public sealed class StationPageTests : ScreenContext
         Play(station);
         var page = RenderPage("SomaFM n5MD");
 
-        Note(page, "Own equalizer").QuerySelector("button")!.Click();
+        Note(page, "Jazz").QuerySelector("button")!.Click();
 
         Assert.Null(station.Equalizer);
         Assert.Equal(Rock, Engine.Streams.Single().Bands);
@@ -682,10 +682,10 @@ public sealed class StationPageTests : ScreenContext
         page.FindAll(".sheet button").Single(button => button.TextContent.Trim() == text);
 
     private static string[] Notes(IRenderedComponent<StationPage> page) =>
-        page.FindAll(".original .tag").Select(tag => tag.TextContent).ToArray();
+        page.FindAll(".original .tag").Select(tag => tag.TextContent.Trim()).ToArray();
 
     private static AngleSharp.Dom.IElement Note(IRenderedComponent<StationPage> page, string tag) =>
-        page.FindAll(".original").Single(note => note.QuerySelector(".tag")!.TextContent == tag);
+        page.FindAll(".original").Single(note => note.QuerySelector(".tag")!.TextContent.Trim() == tag);
 
     private static string[] MemberChips(IRenderedComponent<StationPage> page) =>
         page.FindAll(".chip--member").Select(chip => chip.FirstChild!.TextContent).ToArray();

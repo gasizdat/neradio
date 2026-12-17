@@ -30,9 +30,7 @@
             @if (Station.Equalizer is { } equalizer)
             {
                 <div class="original">
-                    <span class="tag tag--accent">Own equalizer</span>
-                    <span>@Settings.NameOf(equalizer)</span>
-                    <button class="btn btn--quiet" @onclick="UseGlobal"><Icon Name="reset" />Use global</button>
+                    <span class="tag tag--accent"><Icon Name="prefs" />@Settings.NameOf(equalizer)<button class="icon-btn" aria-label="Use the global equalizer" @onclick="UseGlobal"><Icon Name="x" /></button></span>
                 </div>
             }
             @if (!Library.IsListed(Station))

@@ -406,6 +406,10 @@ p { margin: 0; }
   white-space: nowrap;
 }
 .tag--accent { background: var(--accent-soft); color: var(--fg); }
+/* A station's own equalizer: its icon, and a button that takes the setting off, whose larger target
+   doesn't make the tag taller. */
+.tag .icon { width: 12px; height: 12px; }
+.tag .icon-btn { width: 24px; height: 24px; margin: -4px -6px -4px -2px; color: inherit; }
 .tag--warn { background: var(--warn-soft); color: var(--warn); }
 
 .search {

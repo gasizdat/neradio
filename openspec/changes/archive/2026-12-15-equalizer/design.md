@@ -126,10 +126,10 @@
     it. A link opens the global setting's screen. The route is a page of its own,
     `NowEqualizerPage`, holding `EqualizerPage`: the router keeps a page across a link between two
     of its routes, so that link would still show the station's setting.
-  - A station's page shows an `Own equalizer` note with the preset and "Use global", as it does for
-    the user's name and logo, for any station, playing or not. The Equalizer button stays on the
-    selected station's page: a setting is chosen by ear, and a station that doesn't play can't be
-    heard.
+  - A station's page shows a tag with the equalizer's icon, the preset and a × that takes the
+    setting off, as it does for the user's name and logo, for any station, playing or not. The
+    Equalizer button stays on the selected station's page: a setting is chosen by ear, and a
+    station that doesn't play can't be heard.
   *Alternative:* the first version, one screen that edited the global setting on a station too,
   until "For this station" gave the station its own. A preset chosen under the station's name then
   changed every station, and nothing outside the screen showed which stations had their own. The
