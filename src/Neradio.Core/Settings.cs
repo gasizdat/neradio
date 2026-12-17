@@ -95,6 +95,8 @@ public sealed class Settings
             .Concat(Presets)
             .FirstOrDefault(preset => preset.Bands.SequenceEqual(bands));
 
+    public string NameOf(float[] bands) => PresetOf(bands)?.Name ?? "Custom";
+
     // The preset itself, being renamed, doesn't take the name.
     private static bool IsFree(string name, Preset[] presets, Preset? renamed) =>
         name.Length > 0

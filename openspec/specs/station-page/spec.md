@@ -62,6 +62,17 @@ For a station with the user's name, the page SHALL show a `Renamed` tag, `Origin
 - **WHEN** the user opens the page of a station with neither the user's name nor the user's logo
 - **THEN** the page shows neither note
 
+### Requirement: Own equalizer note
+For a station with a setting of its own on the equalizer (equalizer), the page SHALL show an `Own equalizer` tag, the setting's preset or Custom, and a "Use global" button, whether or not the station is the selected one. "Use global" SHALL remove the station's own setting, so that it plays with the global setting, and the note SHALL go. A station with no setting of its own SHALL show no such note.
+
+#### Scenario: Station with its own equalizer
+- **WHEN** `SomaFM n5MD` has its own Jazz setting and isn't playing, and the user opens its page
+- **THEN** the page shows an `Own equalizer` tag, Jazz and "Use global"
+
+#### Scenario: Use global from the page
+- **WHEN** `SomaFM n5MD` plays with its own Jazz setting, the global setting is Rock, and the user presses "Use global" on its page
+- **THEN** it plays with Rock, has no setting of its own, and the page shows no `Own equalizer` note
+
 ### Requirement: Name and logo sheet
 "Name and logo" SHALL open a sheet with the station's name field, empty unless the user named it, with the list's name as its placeholder. It SHALL let the user choose a picture, the initials tile, or, when the list gives the station a logo, the station's own logo, and preview the result. Save SHALL apply both or, when they can't be saved, neither. Cancel SHALL change nothing. "Reset to the original" SHALL clear both choices, and is shown once one of them differs from the list's.
 

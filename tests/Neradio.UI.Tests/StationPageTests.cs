@@ -259,6 +259,34 @@ public sealed class StationPageTests : ScreenContext
         Assert.Empty(Notes(page));
     }
 
+    // On a station that isn't playing too.
+    [Fact]
+    public void StationWithItsOwnEqualizer()
+    {
+        Player.SetBands(Known("SomaFM n5MD"), Jazz);
+
+        var page = RenderPage("SomaFM n5MD");
+
+        Assert.Equal(["Own equalizer"], Notes(page));
+        Assert.Contains("Jazz", Note(page, "Own equalizer").TextContent);
+    }
+
+    [Fact]
+    public void UseGlobalFromThePage()
+    {
+        var station = Known("SomaFM n5MD");
+        Player.SetBands(null, Rock);
+        Player.SetBands(station, Jazz);
+        Play(station);
+        var page = RenderPage("SomaFM n5MD");
+
+        Note(page, "Own equalizer").QuerySelector("button")!.Click();
+
+        Assert.Null(station.Equalizer);
+        Assert.Equal(Rock, Engine.Streams.Single().Bands);
+        page.WaitForAssertion(() => Assert.Empty(Notes(page)));
+    }
+
     [Fact]
     public void StationTheUserDidntChange()
     {
@@ -642,6 +670,10 @@ public sealed class StationPageTests : ScreenContext
         page.WaitForElement(".now");
         return page;
     }
+
+    private static float[] Rock => Core.Preset.BuiltIn[4].Bands;
+
+    private static float[] Jazz => Core.Preset.BuiltIn[6].Bands;
 
     private static void OpenTheSheet(IRenderedComponent<StationPage> page) =>
         page.FindAll(".now-controls .btn").Single(button => button.TextContent.Contains("Name and logo")).Click();

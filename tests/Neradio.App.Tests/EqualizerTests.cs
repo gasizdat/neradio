@@ -9,6 +9,7 @@ public sealed class EqualizerTests
 {
     private const float Raised = 1.2f;
 
+    // As the station's own setting: the global one stays Flat.
     [Theory]
     [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
     public async Task PresetChosenFromNowPlayingIsHeardAndKeptAcrossARestart(Platform platform)
@@ -31,7 +32,7 @@ public sealed class EqualizerTests
         var restarted = Loudest(app.Ear);
         Assert.True(restarted > flat * Raised, $"Vocal played at {restarted} after a restart, Flat at {flat}.");
         await app.GoToAsync("settings");
-        await app.WaitForAsync(".row-main[href='settings/equalizer'] .row-meta", "Vocal");
+        await app.WaitForAsync(".row-main[href='settings/equalizer'] .row-meta", "Flat · 1 station has its own");
     }
 
     // Each step is heard and saved, as a slider's release is.

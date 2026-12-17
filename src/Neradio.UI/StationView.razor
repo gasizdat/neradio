@@ -1,6 +1,7 @@
 @* A station's page, which Now playing shows for the selected station. Only on screens that have
    waited for the library to load. *@
 @inherits PlayerView
+@inject Settings Settings
 @inject Messages Messages
 
 @{
@@ -24,6 +25,14 @@
                 <div class="original">
                     <span class="tag tag--accent">Your logo</span>
                     <button class="btn btn--quiet" @onclick="ResetLogo"><Icon Name="reset" />Reset logo</button>
+                </div>
+            }
+            @if (Station.Equalizer is { } equalizer)
+            {
+                <div class="original">
+                    <span class="tag tag--accent">Own equalizer</span>
+                    <span>@Settings.NameOf(equalizer)</span>
+                    <button class="btn btn--quiet" @onclick="UseGlobal"><Icon Name="reset" />Use global</button>
                 </div>
             }
             @if (!Library.IsListed(Station))
@@ -60,7 +69,7 @@
             @* The equalizer edits the selected station's setting. *@
             @if (Station == Player.Station)
             {
-                <a class="btn" href="settings/equalizer?station=true"><Icon Name="prefs" />Equalizer</a>
+                <a class="btn" href="now/equalizer"><Icon Name="prefs" />Equalizer</a>
             }
         </div>
         <div class="section">
@@ -99,6 +108,8 @@
     private void ResetName() => Messages.Save(() => Library.ResetName(Station));
 
     private void ResetLogo() => Messages.Save(() => Library.ResetLogo(Station));
+
+    private void UseGlobal() => Messages.Save(() => Player.UseGlobal(Station));
 
     private void Open() => _isEditing = true;
 

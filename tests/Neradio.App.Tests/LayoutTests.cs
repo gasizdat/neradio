@@ -115,6 +115,36 @@ public sealed class LayoutTests
         await app.ScreenshotAsync("equalizer-phone");
     }
 
+    // A long name beside the link to the global setting, and Global before the presets.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task StationsEqualizerFitsOnThePhone(Platform platform)
+    {
+        const string name = "A rather long name of my own for this station";
+        var library = TestStations.Library(TestStreams.Shared, renamed: name);
+        await using var app = await AppSession.StartAsync(platform, new Dictionary<string, byte[]> { ["library.json"] = library });
+        await app.UseLayoutAsync(desktop: false);
+        await app.ClickInRowAsync(name, $"[aria-label='Play {name}']");
+        await app.GoToAsync("now/equalizer");
+        await app.WaitForAsync(".chip[aria-pressed=true]", "Global · Flat");
+
+        var problems = await app.Page.EvaluateAsync<string[]>("""
+            (() => {
+                const head = document.querySelector('.section-head');
+                const title = head.querySelector('h2').getBoundingClientRect();
+                const link = head.querySelector('a').getBoundingClientRect();
+                const problems = [];
+                if (link.right > innerWidth + 0.5) problems.push('the link is off the screen');
+                if (title.right > link.left + 0.5 && title.bottom > link.top + 0.5) problems.push('the name runs under the link');
+                if (document.querySelector('.main').scrollWidth > document.querySelector('.main').clientWidth + 0.5) problems.push('the page scrolls sideways');
+                return problems;
+            })()
+            """);
+
+        Assert.Empty(problems);
+        await app.ScreenshotAsync("station-equalizer-phone");
+    }
+
     // The phone's WebView scales text with the system's font size, and a row of a fixed height would let
     // its text spill into the next.
     [Fact]

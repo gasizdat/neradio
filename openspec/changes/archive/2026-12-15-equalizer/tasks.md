@@ -39,29 +39,35 @@
   with the global setting; a reconnect opens with the same bands; a global change while a station
   connects reaches the stream it opens; during a switch, a global change reaches a leaving station
   with no setting of its own and not a new one with its own; a global change during a switch that's
-  then cancelled reaches the old station; "For this station", then a change, leaves the global
-  setting as it was; "Use the global setting" gives the playing stream the global bands; a failed
-  save puts the streams' bands back.
+  then cancelled reaches the old station; a station's change leaves the global setting as it was;
+  bands heard on a station during a switch spare the leaving one; "Use global" gives the playing
+  stream the global bands; a failed save puts the streams' bands back.
 
 ## 3. Screens
 
-- [x] 3.1 The Equalizer screen at `/settings/equalizer`, on the global setting or the selected
-  station's: 10 sliders with their gains, the presets with the chosen one marked or Custom, "Save as
-  preset" with a name, rename and delete for the user's presets, "For this station" or "Use the
-  global setting", and the links between the global setting and the selected station's. A failed
+- [x] 3.1 The Equalizer screen: at `/settings/equalizer` on the global setting, with the stations that
+  have their own, each with "Use global", and a note when the selected one has its own; at
+  `/now/equalizer` (`NowEqualizerPage`) on the selected station's, with Global first among the
+  presets and a link to the global setting. Both: 10 sliders with their gains, the presets with the
+  chosen one marked or Custom, "Save as preset" with a name, and rename and delete for the user's
+  presets. A failed
   save says that the change couldn't be saved. Verify with bUnit tests for each scenario of the
-  "Built-in presets", "Equalizer screen", "The user's presets" and "A station's own setting"
-  requirements.
-- [x] 3.2 Settings' "Equalizer" row, saying the global setting's preset or Custom and opening the
-  global setting, and Now playing's "Equalizer" button. Verify with bUnit tests: "Open the
-  equalizer" and "Open the equalizer from Now playing".
-- [x] 3.3 Both layouts: the sliders fit the phone's width, and keyboard steps work on desktop.
+  "Built-in presets", "Global setting", "Equalizer screen", "The user's presets" and "A station's
+  own setting" requirements.
+- [x] 3.2 Settings' "Equalizer" row, saying the global setting's preset or Custom and how many
+  stations have their own, and opening the global setting; Now playing's "Equalizer" button; the
+  station page's "Own equalizer" note with "Use global". Verify with bUnit tests: "Open the
+  equalizer", "Stations with their own setting in the row", "Open the equalizer from Now playing",
+  "Station with its own equalizer" and "Use global from the page".
+- [x] 3.3 Both layouts: the sliders fit the phone's width, a station's long name fits beside the
+  link to the global setting, and keyboard steps work on desktop.
   Check it in the running app on Windows and the A73, where app tests pin both.
 
 ## 4. Verification
 
 - [x] 4.1 App tests on Windows and the phone (`NERADIO_APP_TESTS=windows,phone`): choosing Vocal
-  from Now playing while a test tone plays changes its level, and the setting survives a restart.
+  from Now playing while a test tone plays changes its level, and the setting survives a restart,
+  as the station's own: the global one is still Flat.
   Vocal, as the tones are 440 Hz: its 500 Hz band raises them about 3 dB, and Bass's bands are too
   far below them to be heard there.
 - [x] 4.2 By hand, on Windows and the A73, and listed in the PR for #97's postponed hand checks: move bands while a station plays, and listen for clicks,

@@ -18,7 +18,7 @@
         <div class="row">
             <a class="row-main" href="settings/equalizer">
                 <span class="row-title"><span>Equalizer</span></span>
-                <span class="row-meta">@(Settings.PresetOf(Settings.Equalizer)?.Name ?? "Custom")</span>
+                <span class="row-meta">@EqualizerMeta()</span>
             </a>
             <span class="row-actions"><a class="icon-btn" href="settings/equalizer" aria-label="Equalizer"><Icon Name="next" /></a></span>
         </div>
@@ -40,11 +40,13 @@
 @code {
     // Null until the library has read the lists.
     private int? _lists;
+    private int _owners;
 
     protected override async Task OnInitializedAsync()
     {
-        await Library.GetStationsAsync();
+        var stations = await Library.GetStationsAsync();
         _lists = Library.Lists.Count();
+        _owners = stations.Count(station => station.Equalizer is not null);
     }
 
     // The scroll area is Browse's too, and may still be scrolled down from it.
@@ -60,6 +62,17 @@
         1 => "The catalog, and 1 list you added",
         var count => $"The catalog, and {count} lists you added",
     };
+
+    private string EqualizerMeta()
+    {
+        var global = Settings.NameOf(Settings.Equalizer);
+        return _owners switch
+        {
+            0 => global,
+            1 => $"{global} · 1 station has its own",
+            var count => $"{global} · {count} stations have their own",
+        };
+    }
 
     private void Turn(bool on) => Messages.Save(() => Settings.SetCrossfade(on));
 }

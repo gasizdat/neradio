@@ -2871,6 +2871,27 @@ public sealed class PlayerTests
         Assert.Equal(Treble, _engine.Streams[1].Bands);
     }
 
+    // As while a slider moves on the station's Equalizer screen, before it has a setting of its own.
+    [Fact]
+    public async Task BandsHeardOnAStationDuringASwitchSpareTheLeavingOne()
+    {
+        await _library.GetStationsAsync();
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var next = Station(Other);
+        _player.Play(next);
+        Ready(Other);
+
+        _player.HearBands(next, Bass);
+
+        Assert.True(_engine.Streams[0].IsLeaving);
+        Assert.Equal(Preset.Flat.Bands, _engine.Streams[0].Bands);
+        Assert.Equal(Bass, _engine.Streams[1].Bands);
+        Assert.Equal(Preset.Flat.Bands, _settings.Equalizer);
+    }
+
     [Fact]
     public void GlobalChangeDuringACancelledSwitchReachesTheOldStation()
     {
@@ -2891,7 +2912,7 @@ public sealed class PlayerTests
     // A station's own setting
 
     [Fact]
-    public async Task ForThisStationThenAChangeLeavesTheGlobalSetting()
+    public async Task AStationsChangeLeavesTheGlobalSetting()
     {
         await _library.GetStationsAsync();
         _http.Stream(Primary);
@@ -2899,7 +2920,6 @@ public sealed class PlayerTests
         _player.Play(station);
         Plays(Primary);
 
-        _player.SetBands(station, _settings.Equalizer);
         _player.SetBands(station, Jazz);
 
         Assert.Equal(Preset.Flat.Bands, _settings.Equalizer);

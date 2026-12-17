@@ -68,11 +68,15 @@ Settings SHALL say that the station catalog comes from IPRD, the International P
 - **THEN** the system's browser opens `https://github.com/gasizdat/neradio-catalog`, and the app stays where it was
 
 ### Requirement: Equalizer row
-Settings SHALL have an "Equalizer" row that opens the Equalizer screen (equalizer) on the global setting, and says the global setting's preset, or Custom. The equalizer's global setting and the user's presets SHALL be settings under "Settings are kept", "Unreadable settings" and "A setting that can't be saved".
+Settings SHALL have an "Equalizer" row that opens the Equalizer screen (equalizer) on the global setting, and says the global setting's preset, or Custom, and, when any station has a setting of its own, how many do. The equalizer's global setting and the user's presets SHALL be settings under "Settings are kept", "Unreadable settings" and "A setting that can't be saved".
 
 #### Scenario: Open the equalizer
 - **WHEN** the global setting is Rock, and the user presses "Equalizer" in Settings
 - **THEN** the Equalizer screen opens, and the row said Rock
+
+#### Scenario: Stations with their own setting in the row
+- **WHEN** the global setting is Flat, and one station has a setting of its own
+- **THEN** the row says `Flat · 1 station has its own`
 
 #### Scenario: Equalizer kept across a restart
 - **WHEN** the user saves a preset, chooses Rock as the global setting, and the app restarts

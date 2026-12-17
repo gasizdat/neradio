@@ -214,8 +214,8 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
             StateChanged?.Invoke();
     }
 
-    // The streams of the stations a setting is for take the bands at once, unsaved, as while a slider
-    // moves: the station's own setting, or with null, the global one.
+    // The station's streams take the bands at once, unsaved, as while a slider moves, also before it
+    // has a setting of its own; with null, those of every station with none.
     public void HearBands(Station? station, float[] bands)
     {
         lock (_gate)

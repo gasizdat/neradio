@@ -1,6 +1,6 @@
 @page "/settings/equalizer"
-@* One setting at a time: the global one, or with ?station=true, the selected station's. A station
-   with no setting of its own shows the global one, and a change to it changes the global one. *@
+@* One setting: the global one, or on Now playing's screen, the selected station's. A station with no
+   setting of its own shows Global as chosen, and a change to it gives it a setting of its own. *@
 @inherits PlayerView
 @using System.Globalization
 @inject Settings Settings
@@ -9,50 +9,49 @@
 
 @{
     var station = Selected;
-    var bands = Shown;
-    var chosen = Settings.PresetOf(bands);
+    var moved = Moved;
+    var bands = moved ?? Saved;
+    var global = station is { Equalizer: null } && moved is null;
+    var chosen = global ? null : Settings.PresetOf(bands);
+    Station[] owners = station is null && _stations is not null ? [.. _stations.Where(known => known.Equalizer is not null)] : [];
 }
 <div class="page">
     <BackLink />
     <div class="page-head"><h1>Equalizer</h1></div>
     @if (station is null)
     {
-        <div class="section-head">
-            <h2>Global setting</h2>
-            @if (Player.Station is { } selected)
-            {
-                <button class="btn btn--quiet" @onclick="() => _onStation = true">@selected.DisplayName<Icon Name="next" /></button>
-            }
-        </div>
+        <div class="section-head"><h2>Global setting</h2></div>
         <p class="hint">For every station with no setting of its own.</p>
+        @if (Player.Station is { Equalizer: { } own } selected)
+        {
+            <p class="hint">@selected.DisplayName has its own setting, @Settings.NameOf(own), so changes here don't reach it.</p>
+        }
     }
     else
     {
         <div class="section-head">
             <h2>@station.DisplayName</h2>
-            <button class="btn btn--quiet" @onclick="() => _onStation = false">Global setting<Icon Name="next" /></button>
+            <a class="btn btn--quiet" href="settings/equalizer">Edit the global setting<Icon Name="next" /></a>
         </div>
         @if (station.Equalizer is null)
         {
-            <div class="inline">
-                <span class="hint">Plays with the global setting.</span>
-                <button class="btn" @onclick="() => ForThisStation(station)">For this station</button>
-            </div>
+            <p class="hint">Plays with the global setting. A preset or a band chosen here is for this station only.</p>
         }
         else
         {
-            <div class="inline">
-                <span class="hint">Has its own setting.</span>
-                <button class="btn" @onclick="() => UseGlobal(station)">Use the global setting</button>
-            </div>
+            <p class="hint">Has its own setting. Choose Global to play it with the global setting again.</p>
         }
     }
     <div class="chips" role="group" aria-label="Presets">
+        @if (station is not null)
+        {
+            <button class="chip" aria-pressed="@Pressed(global)" @onclick="() => UseGlobal(station)">Global · @Settings.NameOf(Settings.Equalizer)</button>
+        }
         @foreach (var preset in Preset.BuiltIn.Concat(Settings.Presets))
         {
-            <button class="chip" aria-pressed="@(preset == chosen ? "true" : "false")" @onclick="() => Choose(preset)">@preset.Name</button>
+            <button class="chip" aria-pressed="@Pressed(preset == chosen)" @onclick="() => Choose(preset)">@preset.Name</button>
         }
-        @if (chosen is null)
+        @if (!global && chosen is null)
         {
             <span class="chip" aria-pressed="true">Custom</span>
         }
@@ -69,6 +68,24 @@
         }
     </div>
     <div class="inline"><button class="btn" @onclick="() => _sheet = new(null)"><Icon Name="plus" />Save as preset</button></div>
+    @if (owners.Length > 0)
+    {
+        <div class="section">
+            <h2>Stations with their own setting</h2>
+            <div class="list">
+                @foreach (var owner in owners)
+                {
+                    <div @key="owner" class="row">
+                        <span class="row-main">
+                            <span class="row-title"><span>@owner.DisplayName</span></span>
+                            <span class="row-meta">@Settings.NameOf(owner.Equalizer!)</span>
+                        </span>
+                        <span class="row-actions"><button class="btn btn--quiet" @onclick="() => UseGlobal(owner)">Use global</button></span>
+                    </div>
+                }
+            </div>
+        </div>
+    }
     @if (Settings.Presets.Length > 0)
     {
         <div class="section">
@@ -96,31 +113,26 @@
 @code {
     private static readonly string[] Labels = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
 
-    private bool _onStation;
+    // Null until the library has loaded.
+    private Station[]? _stations;
     // While a slider moves: the bands heard, not saved yet, and the saved ones they started from. A
     // drag that ends where it began sends no change, so they count only while those are still saved.
     private (float[] From, float[] Bands)? _moving;
     private Sheet? _sheet;
 
-    [SupplyParameterFromQuery(Name = "station")]
+    // On Now playing's screen (NowEqualizerPage): the selected station's setting.
+    [Parameter]
     public bool OnStation { get; set; }
 
     // The station whose setting it shows; null for the global setting.
-    private Station? Selected => _onStation ? Player.Station : null;
-
-    // The setting a change goes into: the station's own, or with null, the global one.
-    private Station? Target => Selected is { Equalizer: not null } station ? station : null;
+    private Station? Selected => OnStation ? Player.Station : null;
 
     // A change replaces the saved bands, never changes them.
-    private float[] Saved => Target?.Equalizer ?? Settings.Equalizer;
+    private float[] Saved => Selected?.Equalizer ?? Settings.Equalizer;
 
-    private float[] Shown => _moving is { } moving && moving.From == Saved ? moving.Bands : Saved;
+    private float[]? Moved => _moving is { } moving && moving.From == Saved ? moving.Bands : null;
 
-    protected override void OnInitialized()
-    {
-        base.OnInitialized();
-        _onStation = OnStation;
-    }
+    protected override async Task OnInitializedAsync() => _stations = await Library.GetStationsAsync();
 
     // The scroll area is Browse's too, and may still be scrolled down from it.
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -129,19 +141,22 @@
             await JS.InvokeVoidAsync("neradio.scrollToTop");
     }
 
+    private static string Pressed(bool chosen) => chosen ? "true" : "false";
+
     private static string Gain(float gain) => gain.ToString("+0;-0;0", CultureInfo.InvariantCulture);
 
     // Some cultures write a minus that a range input can't read.
     private static string Number(float value) => value.ToString(CultureInfo.InvariantCulture);
 
+    // On a station, the bands are heard on it alone, even while it has no setting of its own yet.
     private void Move(int band, ChangeEventArgs e)
     {
         var saved = Saved;
-        float[] bands = [.. Shown];
+        float[] bands = [.. Moved ?? saved];
         var gain = float.Parse((string)e.Value!, CultureInfo.InvariantCulture);
         bands[band] = Math.Clamp(gain, -Preset.MaxGain, Preset.MaxGain);
         _moving = (saved, bands);
-        Player.HearBands(Target, bands);
+        Player.HearBands(Selected, bands);
     }
 
     // On a keyboard step too. One that can't be saved puts the saved bands back.
@@ -150,13 +165,10 @@
         Move(band, e);
         var bands = _moving!.Value.Bands;
         _moving = null;
-        Messages.Save(() => Player.SetBands(Target, bands));
+        Messages.Save(() => Player.SetBands(Selected, bands));
     }
 
-    private void Choose(Preset preset) => Messages.Save(() => Player.SetBands(Target, preset.Bands));
-
-    // Starting from the bands it plays with.
-    private void ForThisStation(Station station) => Messages.Save(() => Player.SetBands(station, Settings.Equalizer));
+    private void Choose(Preset preset) => Messages.Save(() => Player.SetBands(Selected, preset.Bands));
 
     private void UseGlobal(Station station) => Messages.Save(() => Player.UseGlobal(station));
 

@@ -114,18 +114,32 @@
 - **Bands for a stream not opened yet.** `Connection` holds its station's current bands, which
   `Player` updates under its lock, and passes the latest ones to `engine.Open`. So a change made
   while the station connects, before `IcyStream` or `HlsStream` opens the stream, isn't lost.
-- **Screens.** The Equalizer screen is a page under Settings, at `/settings/equalizer`. It edits
-  one setting at a time, the global one or a station's own:
-  - From Settings' row, it opens on the global setting.
-  - From Now playing's button, it opens on the selected station. A station with its own setting
-    shows that. One without shows the global setting, with "For this station".
-  - On a station's setting, a "Global setting" link opens the global one, and back on the global
-    setting while a station is selected, a link names that station and opens its setting.
+- **Screens: where a screen opens says whose setting it edits.** The Equalizer screen edits one
+  setting, and never switches to another:
+  - Settings' row opens it at `/settings/equalizer`, on the global setting. It lists the stations
+    with a setting of their own, each with "Use global", and says when the selected station has
+    one, as changes there don't reach it. The row counts those stations.
+  - Now playing's button opens it at `/now/equalizer`, on the selected station's setting, marked
+    as Now playing's in the side bar. The presets start with Global, marked while the station has
+    no setting of its own. A preset chosen or a band moved gives the station a setting of its own,
+    even one that equals the global setting, and never changes the global setting; Global removes
+    it. A link opens the global setting's screen. The route is a page of its own,
+    `NowEqualizerPage`, holding `EqualizerPage`: the router keeps a page across a link between two
+    of its routes, so that link would still show the station's setting.
+  - A station's page shows an `Own equalizer` note with the preset and "Use global", as it does for
+    the user's name and logo, for any station, playing or not. The Equalizer button stays on the
+    selected station's page: a setting is chosen by ear, and a station that doesn't play can't be
+    heard.
+  *Alternative:* the first version, one screen that edited the global setting on a station too,
+  until "For this station" gave the station its own. A preset chosen under the station's name then
+  changed every station, and nothing outside the screen showed which stations had their own. The
+  owner turned it down in review.
   The bands are 10 vertical sliders on both layouts, in one row that scrolls sideways on the phone
   if it must. Saving a preset asks for a name in a sheet, as "Name and logo" does.
 - **Saved on the fly, without writing on every step.** Moving a slider changes the sound at each
-  step, through `Player.HearBands`, unsaved. The setting is saved when the slider is released, or on
-  each keyboard step. A failed save
+  step, through `Player.HearBands`, unsaved. On a station's screen it's heard on that station alone,
+  also before the station has a setting of its own. The setting is saved when the slider is
+  released, or on each keyboard step. A failed save
   puts back the last bands saved, and the streams take them again.
 
 ## Risks / Trade-offs
