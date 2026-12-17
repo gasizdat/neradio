@@ -102,6 +102,68 @@ public sealed class EqualizerPageTests : ScreenContext
         Assert.Equal(["-1", "+1", "+2", "+3", "+2", "0", "-1", "-1", "+1", "+1"], Gains(page));
     }
 
+    [Fact]
+    public void GlobalStaysChosenAfterADragThatEndsWhereItBegan()
+    {
+        Load();
+        Play(Known("Jazz Lounge"));
+        var page = Render<NowEqualizerPage>();
+
+        Sliders(page)[0].Input("3");
+        Sliders(page)[0].Input("0");
+
+        Assert.Equal(["Global · Flat"], Chosen(page));
+    }
+
+    // The station's own setting and the global one are both Rock's own bands.
+    [Fact]
+    public void GlobalChosenAfterADragThatEndsWhereItBegan()
+    {
+        Load();
+        var station = Known("Jazz Lounge");
+        Play(station);
+        Player.SetBands(null, Rock);
+        Player.SetBands(station, Rock);
+        var page = Render<NowEqualizerPage>();
+        Sliders(page)[0].Input("5");
+        Sliders(page)[0].Input("4");
+
+        Chip(page, "Global · Rock").Click();
+
+        Assert.Equal(["Global · Rock"], Chosen(page));
+    }
+
+    [Fact]
+    public void LeftInTheMiddleOfADrag()
+    {
+        Load();
+        Play(Known("Jazz Lounge"));
+        var page = Render<NowEqualizerPage>();
+        Sliders(page)[0].Input("6");
+
+        Renderer.DisposeComponents();
+
+        Assert.Equal(Preset.Flat.Bands, Engine.Streams.Single().Bands);
+        Assert.Null(Known("Jazz Lounge").Equalizer);
+    }
+
+    // As when a switch to the station can't connect, and the one before is selected again.
+    [Fact]
+    public void ScreenKeepsToTheStationItOpenedFor()
+    {
+        Load();
+        var station = Known("Jazz Lounge");
+        Play(station);
+        var page = Render<NowEqualizerPage>();
+
+        Play(Known("Night Owl"));
+        Chip(page, "Jazz").Click();
+
+        Assert.Equal("Jazz Lounge", page.Find(".section-head h2").TextContent);
+        Assert.Equal(Jazz, station.Equalizer);
+        Assert.Null(Known("Night Owl").Equalizer);
+    }
+
     // Swedish writes a minus that a range input can't read.
     [Fact]
     public void SlidersReadTheirNumbersInEveryCulture()

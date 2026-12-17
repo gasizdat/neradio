@@ -8,7 +8,7 @@
 @inject IJSRuntime JS
 
 @{
-    var station = Selected;
+    var station = _station;
     var moved = Moved;
     var bands = moved ?? Saved;
     var global = station is { Equalizer: null } && moved is null;
@@ -115,8 +115,12 @@
 
     // Null until the library has loaded.
     private Station[]? _stations;
+    // The station whose setting it shows, as selected when it opened, also once a cancelled switch
+    // selects another; null for the global setting.
+    private Station? _station;
     // While a slider moves: the bands heard, not saved yet, and the saved ones they started from. A
-    // drag that ends where it began sends no change, so they count only while those are still saved.
+    // drag that ends where it began sends no change, so they count only while those are still saved,
+    // and differ from them.
     private (float[] From, float[] Bands)? _moving;
     private Sheet? _sheet;
 
@@ -124,15 +128,25 @@
     [Parameter]
     public bool OnStation { get; set; }
 
-    // The station whose setting it shows; null for the global setting.
-    private Station? Selected => OnStation ? Player.Station : null;
-
     // A change replaces the saved bands, never changes them.
-    private float[] Saved => Selected?.Equalizer ?? Settings.Equalizer;
+    private float[] Saved => _station?.Equalizer ?? Settings.Equalizer;
 
-    private float[]? Moved => _moving is { } moving && moving.From == Saved ? moving.Bands : null;
+    private float[]? Moved =>
+        _moving is { } moving && moving.From == Saved && !moving.Bands.SequenceEqual(moving.From) ? moving.Bands : null;
 
-    protected override async Task OnInitializedAsync() => _stations = await Library.GetStationsAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        _station = OnStation ? Player.Station : null;
+        _stations = await Library.GetStationsAsync();
+    }
+
+    // Left in the middle of a drag, the streams take their saved bands again.
+    public override void Dispose()
+    {
+        if (Moved is not null)
+            Player.HearBands(_station, Saved);
+        base.Dispose();
+    }
 
     // The scroll area is Browse's too, and may still be scrolled down from it.
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -156,7 +170,7 @@
         var gain = float.Parse((string)e.Value!, CultureInfo.InvariantCulture);
         bands[band] = Math.Clamp(gain, -Preset.MaxGain, Preset.MaxGain);
         _moving = (saved, bands);
-        Player.HearBands(Selected, bands);
+        Player.HearBands(_station, bands);
     }
 
     // On a keyboard step too. One that can't be saved puts the saved bands back.
@@ -165,10 +179,10 @@
         Move(band, e);
         var bands = _moving!.Value.Bands;
         _moving = null;
-        Messages.Save(() => Player.SetBands(Selected, bands));
+        Messages.Save(() => Player.SetBands(_station, bands));
     }
 
-    private void Choose(Preset preset) => Messages.Save(() => Player.SetBands(Selected, preset.Bands));
+    private void Choose(Preset preset) => Messages.Save(() => Player.SetBands(_station, preset.Bands));
 
     private void UseGlobal(Station station) => Messages.Save(() => Player.UseGlobal(station));
 
