@@ -451,6 +451,7 @@ p { margin: 0; }
   gap: 12px;
   max-height: var(--room, none);
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 4px var(--gutter-r) 12px var(--gutter-l);
   border-bottom: 1px solid var(--line);
   background: var(--bg);

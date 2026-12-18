@@ -85,6 +85,7 @@
     private bool _isCompact;
     private bool _isOpen;
     private DotNetObjectReference<Browse>? _self;
+    private bool _isDisposed;
 
     private bool IsNarrowed => Filter.SearchIn != SearchIn.All || Filter.Genre is not null;
 
@@ -107,6 +108,9 @@
         {
             _isScrollRestored = true;
             await JS.InvokeVoidAsync("neradio.restoreBrowseScroll");
+            // The user may have left Browse in the meantime, and its head with it.
+            if (_isDisposed)
+                return;
             _self = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("neradio.watchBrowse", _self);
         }
@@ -142,6 +146,7 @@
         Library.ListsChanged -= ReadAgain;
         Updater.CheckingChanged -= Refresh;
         _self?.Dispose();
+        _isDisposed = true;
     }
 
     // Drawn in the head, and again in the drop-down, each group under its own label.

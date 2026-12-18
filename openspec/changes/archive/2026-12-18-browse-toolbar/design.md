@@ -35,7 +35,8 @@ with the full field, and the focus would jump between them as the head scrolls i
 ### The page knows when its head has scrolled away
 
 `neradio.js` watches the end of the head, the bottom of the genre chips, against the bottom of the
-bar, at each scroll of `.main` and as the bar or `.main` changes size. It tells Browse through a
+bar, at each scroll of `.main` and as the bar, `.main` or Browse changes size: the catalog notice
+going or the chips wrapping anew moves the end with no scroll. It tells Browse through a
 `[JSInvokable]` method only when the head goes from in view to scrolled away or back. The head counts
 as scrolled away only once its end is at or above the bar's bottom: on a short window, a phone in
 landscape say, the end can be below the bottom edge at the top of the list, and that's still the
@@ -57,7 +58,8 @@ compact state without a browser. With the method, bUnit calls it as the script w
 While it's open, the bar draws the search-in choice and the genre chips under the field, from the
 same markup as the head's, as a panel positioned over the list. The panel is at most as tall as the
 space left under the bar, and scrolls on its own beyond that, so a short window or the soft
-keyboard doesn't cut off its last genres. Both copies are bound to
+keyboard doesn't cut off its last genres; at its end, a scroll doesn't run on into the list. Both
+copies are bound to
 `BrowseFilter`, so a choice in one shows in the other, and the head's copy is out of view meanwhile.
 The list keeps its position, as nothing in it moves. The panel's groups get labels of their own, so
 a screen reader doesn't hear two "Genre" groups.
@@ -85,12 +87,15 @@ under the head anyway, but scrolled down it hides the first matches above the ba
 
 A choice in the drop-down scrolls the list to its first match, and a shorter list makes the browser
 move the scroll position to fit; both fire scroll events of their own. So the script closes the
-drop-down only on a scroll the user made: one within 300 ms of a wheel, a touch move, a press on the
-scroll bar or a scroll key in `.main`, outside the bar. Either may come first, as the listeners are
-passive and the phone's WebView scrolls before it tells them. Input that starts in the bar doesn't
-count: a sideways swipe along the panel's chips, the panel's own scrolling, Space on a chip or typed
-in the field. A time, not a mark cleared at the scroll's end, as a wheel turned at the list's end
-scrolls nothing and would leave a mark for the script's next scroll. The script watches only while the drop-down is open, read
+drop-down only on a scroll the user made: one of `.main` within 300 ms of a wheel, a touch move, a
+press on the scroll bar or a scroll key. Either may come first, as the listeners are passive and the
+phone's WebView scrolls before it tells them. Input on the bar counts too, as a wheel or a swipe over
+the field scrolls the list; a sideways swipe along the panel's chips and the panel's own scrolling
+scroll something else, which doesn't pair. Keys typed in the field and Space on a button, which
+presses it, don't count; other scroll keys on a row's button do. The first-match scroll forgets the
+input before it, so the tap that chose doesn't pair with it. A time, not a mark cleared at the
+scroll's end, as a wheel turned at the list's end scrolls nothing and would leave a mark for the
+script's next scroll. The script watches only while the drop-down is open, read
 from the button's `aria-expanded`, and tells Browse once, through a second `[JSInvokable]` method;
 flinging the closed list sends nothing across the WebView's bridge. When the list gets so short
 that the head is back in view, the head's own controls are there, and the drop-down closes with the

@@ -91,7 +91,6 @@ public sealed class BrowseToolbarTests
             await app.Page.WaitAsync($"{FirstRowUnderTheBar} === 'Station 03'", what: $"{layout}: news from its first station");
             Assert.True(await app.Page.EvaluateAsync<bool>(Open), $"{layout}: Space on a chip closed the drop-down");
 
-            // As each platform's user scrolls: the wheel on Windows, touch on the phone.
             var list = await app.Page.EvaluateAsync<double[]>("""
                 (() => {
                     const main = document.querySelector('.main').getBoundingClientRect();
@@ -99,10 +98,7 @@ public sealed class BrowseToolbarTests
                     return [main.left + main.width / 2, (panel.bottom + main.bottom) / 2];
                 })()
                 """);
-            if (platform == Platform.Windows)
-                await app.Page.SendAsync("Input.dispatchMouseEvent", new { type = "mouseWheel", x = list[0], y = list[1], deltaX = 0, deltaY = 120 });
-            else
-                await TouchScrollAsync(app, list, xDistance: 0, yDistance: -100);
+            await ScrollOverAsync(app, platform, list);
             await app.WaitGoneAsync(".filters-panel");
             Assert.True(await app.Page.EvaluateAsync<bool>(Compact));
             // A scroll within 300 ms of the user's input counts as theirs, and no one opens the drop-down
@@ -127,6 +123,58 @@ public sealed class BrowseToolbarTests
             Assert.True(await app.IsShownAsync(".catalog-notice"), $"{layout}: no notice back at the top");
             await app.ClickAsync(".browse > .chips .chip", "All");
         }
+    }
+
+    // A scroll that starts on the bar, or a key aimed at a row's button, scrolls the list too: the list
+    // never moves under the open drop-down.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task ScrollingOverTheOpenDropDown(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        foreach (var desktop in new[] { false, true })
+        {
+            var layout = desktop ? "desktop" : "phone";
+            await app.UseLayoutAsync(desktop);
+            await ScrollToAsync(app, 600);
+            await app.Page.WaitAsync(Compact, what: $"{layout}: the compact bar");
+            await OpenAsync(app);
+            var top = await app.Page.EvaluateAsync<double>(ScrollTop);
+
+            var segments = await CentreAsync(app, ".filters-panel .segmented");
+            await ScrollOverAsync(app, platform, segments);
+            await Task.Delay(500);
+            var isOpen = await app.Page.EvaluateAsync<bool>(Open);
+            var after = await app.Page.EvaluateAsync<double>(ScrollTop);
+            Assert.True(!isOpen || after == top, $"{layout}: the list moved under the drop-down");
+
+            await OpenAsync(app);
+            var field = await CentreAsync(app, ".search input");
+            await ScrollOverAsync(app, platform, field);
+            await app.WaitGoneAsync(".filters-panel");
+
+            await OpenAsync(app);
+            await app.Page.EvaluateAsync("document.querySelector('.list .star').focus({ preventScroll: true })");
+            await PressPageDownAsync(app);
+            await app.WaitGoneAsync(".filters-panel");
+        }
+    }
+
+    // The head's end moves as the catalog notice goes or the chips wrap anew, with no scroll.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task CompactFollowsTheHeadsHeight(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await ScrollToAsync(app, 600);
+        await app.Page.WaitAsync(Compact);
+        var top = await app.Page.EvaluateAsync<double>(ScrollTop);
+
+        await app.Page.EvaluateAsync("document.querySelector('.browse > .segmented').style.marginBottom = '2000px'");
+        await app.Page.WaitAsync($"!{Compact}", what: "the full head as it grows");
+        await app.Page.EvaluateAsync("document.querySelector('.browse > .segmented').style.marginBottom = ''");
+        await app.Page.WaitAsync(Compact, what: "the compact bar as the head shrinks");
+        Assert.Equal(top, await app.Page.EvaluateAsync<double>(ScrollTop));
     }
 
     // The phone's chips are one row that scrolls sideways, and a swipe along them isn't a scroll of the
@@ -165,8 +213,7 @@ public sealed class BrowseToolbarTests
 
         await ScrollToAsync(app, 600);
         await app.Page.WaitAsync(Compact);
-        await app.ClickAsync(".filters-btn");
-        await app.Page.WaitAsync(Open);
+        await OpenAsync(app);
         var panel = await app.Page.EvaluateAsync<double[]>("""
             (() => {
                 const main = document.querySelector('.main').getBoundingClientRect();
@@ -177,9 +224,15 @@ public sealed class BrowseToolbarTests
         Assert.True(panel[0] <= 1, $"the drop-down runs {panel[0]} px past the list's area");
         Assert.True(panel[1] > 0, "the drop-down doesn't need to scroll");
 
+        var top = await app.Page.EvaluateAsync<double>(ScrollTop);
         await WheelAsync(app, ".filters-panel");
         await app.Page.WaitAsync("document.querySelector('.filters-panel').scrollTop > 0", what: "the drop-down scrolled");
+        // On past its end, which the list doesn't take up.
+        foreach (var _ in Enumerable.Range(0, 3))
+            await WheelAsync(app, ".filters-panel");
+        await Task.Delay(500);
         Assert.True(await app.Page.EvaluateAsync<bool>(Open), "scrolling the drop-down closed it");
+        Assert.Equal(top, await app.Page.EvaluateAsync<double>(ScrollTop));
         await app.Page.EvaluateAsync("document.querySelector('.main').style.maxHeight = ''");
     }
 
@@ -215,6 +268,23 @@ public sealed class BrowseToolbarTests
         await app.Page.SendAsync("Input.dispatchMouseEvent", new { type = "mouseWheel", x = at[0], y = at[1], deltaX = 0, deltaY = 120 });
     }
 
+    // A scroll and a choice that come as fast as this would count the scroll as the user's.
+    private static async Task OpenAsync(AppSession app)
+    {
+        await Task.Delay(400);
+        if (!await app.Page.EvaluateAsync<bool>(Open))
+            await app.ClickAsync(".filters-btn");
+        await app.Page.WaitAsync(Open);
+    }
+
+    // As each platform's user scrolls: the wheel on Windows, touch on the phone.
+    private static Task ScrollOverAsync(AppSession app, Platform platform, double[] at) =>
+        platform switch
+        {
+            Platform.Windows => app.Page.SendAsync("Input.dispatchMouseEvent", new { type = "mouseWheel", x = at[0], y = at[1], deltaX = 0, deltaY = 120 }),
+            _ => TouchScrollAsync(app, at, xDistance: 0, yDistance: -100),
+        };
+
     private static Task TouchScrollAsync(AppSession app, double[] at, int xDistance, int yDistance) =>
         app.Page.SendAsync("Input.synthesizeScrollGesture", new { x = at[0], y = at[1], xDistance, yDistance, gestureSourceType = "touch", speed = 600 });
 
@@ -222,5 +292,11 @@ public sealed class BrowseToolbarTests
     {
         await app.Page.SendAsync("Input.dispatchKeyEvent", new { type = "keyDown", key = " ", code = "Space", windowsVirtualKeyCode = 32, text = " " });
         await app.Page.SendAsync("Input.dispatchKeyEvent", new { type = "keyUp", key = " ", code = "Space", windowsVirtualKeyCode = 32 });
+    }
+
+    private static async Task PressPageDownAsync(AppSession app)
+    {
+        await app.Page.SendAsync("Input.dispatchKeyEvent", new { type = "rawKeyDown", key = "PageDown", code = "PageDown", windowsVirtualKeyCode = 34 });
+        await app.Page.SendAsync("Input.dispatchKeyEvent", new { type = "keyUp", key = "PageDown", code = "PageDown", windowsVirtualKeyCode = 34 });
     }
 }
