@@ -2137,13 +2137,75 @@ public sealed class PlayerTests
         Plays(Primary);
 
         _player.Duck(true);
-        Assert.True(_engine.Volume < 1);
+        Assert.Equal(0.2f, _engine.Volume);
         _player.Duck(false);
 
         Assert.Equal(1, _engine.Volume);
         Assert.Single(_http.Requests);
         Assert.False(_engine.Streams[0].IsStopped);
         Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
+    [Fact]
+    public void LoweredToTheLevelChosen()
+    {
+        _settings.SetPromptVolume(0.5f);
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+
+        _player.Duck(true);
+        Assert.Equal(0.5f, _engine.Volume);
+        _player.Duck(false);
+
+        Assert.Equal(1, _engine.Volume);
+    }
+
+    [Fact]
+    public void SilentUnderPrompts()
+    {
+        _settings.SetPromptVolume(0);
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+
+        _player.Duck(true);
+        Assert.Equal(0, _engine.Volume);
+        Assert.False(_engine.Streams[0].IsStopped);
+        Assert.Equal(PlayerState.Playing, _player.State);
+        _player.Duck(false);
+
+        Assert.Equal(1, _engine.Volume);
+        Assert.Single(_http.Requests);
+    }
+
+    [Fact]
+    public void NotLowered()
+    {
+        _settings.SetPromptVolume(1);
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+
+        _player.Duck(true);
+
+        Assert.Equal(1, _engine.Volume);
+    }
+
+    [Fact]
+    public void ChoiceDuringAPromptAppliesFromTheNextOne()
+    {
+        _http.Stream(Primary);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        _player.Duck(true);
+
+        _settings.SetPromptVolume(0);
+        Assert.Equal(0.2f, _engine.Volume);
+        _player.Duck(false);
+        _player.Duck(true);
+
+        Assert.Equal(0, _engine.Volume);
     }
 
     [Fact]

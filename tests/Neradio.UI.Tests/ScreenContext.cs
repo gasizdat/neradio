@@ -40,6 +40,7 @@ public abstract class ScreenContext : BunitContext
         Services.AddNeradioUI();
         Services.AddSingleton<IPicturePicker>(Picker);
         Services.AddSingleton<IListFilePicker>(ListPicker);
+        Services.AddSingleton(new DeviceAudio(LowersForPrompts: true));
         JSInterop.SetupVoid("history.back");
         JSInterop.SetupVoid("neradio.restoreBrowseScroll");
         JSInterop.SetupVoid("neradio.scrollToTop");

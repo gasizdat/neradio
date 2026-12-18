@@ -20,7 +20,6 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     private static readonly TimeSpan LastRebuffer = TimeSpan.FromSeconds(16);
     // How often decoding is checked on, for the ICY titles waiting for their audio.
     private static readonly TimeSpan TitlePoll = TimeSpan.FromMilliseconds(250);
-    private const float DuckedVolume = 0.2f;
 
     private readonly Lock _gate = new();
     private Session? _session;
@@ -150,9 +149,10 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         _ = RunAsync(session);
     }
 
-    // While another app's short prompt plays. A stop gives the audio up, so the prompt's end may
-    // never come: playing a station restores the volume too.
-    public void Duck(bool ducked) => engine.SetVolume(ducked ? DuckedVolume : 1);
+    // While another app's short prompt plays. The level is read at a prompt's start, so a choice made
+    // during one applies from the next. A stop gives the audio up, so the prompt's end may never come:
+    // playing a station restores the volume too.
+    public void Duck(bool ducked) => engine.SetVolume(ducked ? settings.PromptVolume : 1);
 
     // The old connection would hang until it timed out, so it's dropped even while audio still
     // arrives on it. Its buffered audio plays on. So does a held station's, whose level starts over,

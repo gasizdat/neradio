@@ -320,11 +320,23 @@ On Android, when a phone call, or anything else that takes the audio for a while
 - **THEN** the station doesn't play when the call ends
 
 ### Requirement: Short prompts from other apps
-On Android, while another app plays a short prompt, such as a navigation instruction, the app SHALL lower its volume, and restore it after the prompt. On Windows nothing is required.
+On Android, while another app plays a short prompt, such as a navigation instruction, the app SHALL lower its volume to the level chosen under "Music under prompts" (settings), and restore it after the prompt. A choice made during a prompt SHALL apply from the next one. On Windows nothing is required.
 
 #### Scenario: Navigation prompt
 - **WHEN** a navigation app speaks an instruction while a station plays on Android
 - **THEN** the station's volume drops during the instruction and comes back after it
+
+#### Scenario: Lowered to the level chosen
+- **WHEN** "Music under prompts" is Half, and a navigation app speaks an instruction while a station plays on Android
+- **THEN** the station plays at half its volume during the instruction, and at its full volume after it
+
+#### Scenario: Silent under prompts
+- **WHEN** "Music under prompts" is Silent, and a navigation app speaks an instruction while a station plays on Android
+- **THEN** the station can't be heard during the instruction, keeps playing, and is heard again after it
+
+#### Scenario: Not lowered
+- **WHEN** "Music under prompts" is Not lowered, and a navigation app speaks an instruction while a station plays on Android
+- **THEN** the station's volume stays as it was
 
 ### Requirement: Another app takes over
 On Android, when another app starts playing audio for an indefinite time, such as music, the app SHALL stop and SHALL NOT start again on its own. On Windows nothing is required.

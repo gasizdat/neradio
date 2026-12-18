@@ -2,6 +2,7 @@
 @inject Settings Settings
 @inject UserLibrary Library
 @inject Messages Messages
+@inject DeviceAudio DeviceAudio
 @inject IJSRuntime JS
 
 <div class="page">
@@ -14,6 +15,21 @@
         @* Through @bind, so a change that can't be saved turns the switch back in the page too. *@
         <input type="checkbox" role="switch" @bind:get="Settings.Crossfade" @bind:set="Turn" />
     </label>
+    @if (DeviceAudio.LowersForPrompts)
+    {
+        <div class="section prompts">
+            <span class="switch-text">
+                <span class="row-title">Music under prompts</span>
+                <span class="hint">How far the station is lowered while another app speaks, such as a navigation instruction. It keeps playing, and comes back after.</span>
+            </span>
+            <div class="chips" role="group" aria-label="Music under prompts">
+                @foreach (var volume in Settings.PromptVolumes)
+                {
+                    <button class="chip" aria-pressed="@Pressed(volume == Settings.PromptVolume)" @onclick="() => Lower(volume)">@NameOf(volume)</button>
+                }
+            </div>
+        </div>
+    }
     <div class="list">
         <div class="row">
             <a class="row-main" href="settings/equalizer">
@@ -74,5 +90,17 @@
         };
     }
 
+    private static string Pressed(bool chosen) => chosen ? "true" : "false";
+
+    private static string NameOf(float volume) => volume switch
+    {
+        1 => "Not lowered",
+        0.5f => "Half",
+        0.2f => "A fifth",
+        _ => "Silent",
+    };
+
     private void Turn(bool on) => Messages.Save(() => Settings.SetCrossfade(on));
+
+    private void Lower(float volume) => Messages.Save(() => Settings.SetPromptVolume(volume));
 }
