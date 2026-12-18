@@ -7,28 +7,36 @@
 
 <div class="page browse">
     <div class="page-head"><h1>Browse</h1></div>
-    <label class="search">
-        <Icon Name="search" />
-        <span class="sr-only">Search stations</span>
-        <input type="search" placeholder="Search stations, genres, countries" autocomplete="off" @bind="Filter.Query" @bind:event="oninput" />
-    </label>
-    <div class="segmented" role="group" aria-label="Search in">
-        @foreach (var scope in Enum.GetValues<SearchIn>())
+    <div class="search-bar">
+        <label class="search">
+            <Icon Name="search" />
+            <span class="sr-only">Search stations</span>
+            <input type="search" placeholder="Search stations, genres, countries" autocomplete="off" @bind="Filter.Query" @bind:event="oninput" @bind:after="Changed" />
+        </label>
+        @if (_isCompact)
         {
-            <button class="segment" aria-pressed="@(Filter.SearchIn == scope ? "true" : "false")" @onclick="() => Filter.SearchIn = scope">@scope</button>
+            <button class="icon-btn filters-btn" aria-expanded="@(_isOpen ? "true" : "false")" aria-label="@(IsNarrowed ? "Filters, narrowed" : "Filters")" @onclick="() => _isOpen = !_isOpen">
+                <Icon Name="@(_isOpen ? "up" : "down")" />
+                @if (IsNarrowed)
+                {
+                    <span class="dot"></span>
+                }
+            </button>
+        }
+        @if (_isOpen)
+        {
+            <div class="filters-panel">
+                @Scopes("Filters: search in")
+                @Genres("Filters: genre")
+            </div>
         }
     </div>
+    @Scopes("Search in")
     @if (_stations is not null && Library.ListsStarterList)
     {
         <p class="hint catalog-notice">@(Updater.IsChecking ? "Getting the full station catalog…" : "Showing a few starter stations. neradio gets the full catalog at a later start.")</p>
     }
-    <div class="chips chips--scroll" role="group" aria-label="Genre">
-        <button class="chip" aria-pressed="@(Filter.Genre is null ? "true" : "false")" @onclick="() => Filter.Genre = null">All</button>
-        @foreach (var genre in _genres)
-        {
-            <button class="chip" aria-pressed="@(Filter.Genre == genre ? "true" : "false")" @onclick="() => Filter.Genre = genre">@genre</button>
-        }
-    </div>
+    @Genres("Genre")
     @if (_stations is not null)
     {
         var matching = Matching();
@@ -69,6 +77,17 @@
     // not at each render.
     private (string Query, SearchIn SearchIn, string? Genre)? _matchedFor;
     private Station[] _matching = [];
+    // The matching stations the list last showed, and whether the user has changed the filter since:
+    // a change that shows other stations while compact shows them from the first.
+    private Station[] _listed = [];
+    private bool _isFilterChanged;
+    // While the head has scrolled away, and while its drop-down is open.
+    private bool _isCompact;
+    private bool _isOpen;
+    private DotNetObjectReference<Browse>? _self;
+    private bool _isDisposed;
+
+    private bool IsNarrowed => Filter.SearchIn != SearchIn.All || Filter.Genre is not null;
 
     protected override void OnInitialized()
     {
@@ -80,13 +99,44 @@
 
     protected override async Task OnInitializedAsync() => await ReadAsync();
 
-    // Once the list is there to scroll, back to where the user left it.
+    // Once the list is there to scroll, back to where the user left it, and the head watched from there.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_isScrollRestored || _stations is null)
+        if (_stations is null)
             return;
-        _isScrollRestored = true;
-        await JS.InvokeVoidAsync("neradio.restoreBrowseScroll");
+        if (!_isScrollRestored)
+        {
+            _isScrollRestored = true;
+            await JS.InvokeVoidAsync("neradio.restoreBrowseScroll");
+            // The user may have left Browse in the meantime, and its head with it.
+            if (_isDisposed)
+                return;
+            _self = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("neradio.watchBrowse", _self);
+        }
+        var listed = _listed;
+        _listed = _matching;
+        var isShowingOthers = _isFilterChanged && _isCompact && !_matching.SequenceEqual(listed);
+        _isFilterChanged = false;
+        if (isShowingOthers)
+            await JS.InvokeVoidAsync("neradio.showFirstMatch");
+    }
+
+    // The script's, as the end of the head scrolls out from under the search bar, or back.
+    [JSInvokable]
+    public void HeadScrolled(bool isAway)
+    {
+        _isCompact = isAway;
+        _isOpen &= isAway;
+        StateHasChanged();
+    }
+
+    // The script's, as the user scrolls the list with the drop-down open.
+    [JSInvokable]
+    public void ListScrolled()
+    {
+        _isOpen = false;
+        StateHasChanged();
     }
 
     public override void Dispose()
@@ -95,7 +145,41 @@
         Library.Changed -= ForgetMatching;
         Library.ListsChanged -= ReadAgain;
         Updater.CheckingChanged -= Refresh;
+        _self?.Dispose();
+        _isDisposed = true;
     }
+
+    // Drawn in the head, and again in the drop-down, each group under its own label.
+    private RenderFragment Scopes(string label) =>
+        @<div class="segmented" role="group" aria-label="@label">
+            @foreach (var scope in Enum.GetValues<SearchIn>())
+            {
+                <button class="segment" aria-pressed="@(Filter.SearchIn == scope ? "true" : "false")" @onclick="() => Choose(scope)">@scope</button>
+            }
+        </div>;
+
+    private RenderFragment Genres(string label) =>
+        @<div class="chips chips--scroll" role="group" aria-label="@label">
+            <button class="chip" aria-pressed="@(Filter.Genre is null ? "true" : "false")" @onclick="() => ChooseGenre(null)">All</button>
+            @foreach (var genre in _genres)
+            {
+                <button class="chip" aria-pressed="@(Filter.Genre == genre ? "true" : "false")" @onclick="() => ChooseGenre(genre)">@genre</button>
+            }
+        </div>;
+
+    private void Choose(SearchIn scope)
+    {
+        Filter.SearchIn = scope;
+        Changed();
+    }
+
+    private void ChooseGenre(string? genre)
+    {
+        Filter.Genre = genre;
+        Changed();
+    }
+
+    private void Changed() => _isFilterChanged = true;
 
     // The shown stations in the lists' order; each row's route is still the station's index among all
     // the stations the app knows.

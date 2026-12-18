@@ -42,8 +42,11 @@ public abstract class ScreenContext : BunitContext
         Services.AddSingleton<IListFilePicker>(ListPicker);
         Services.AddSingleton(new DeviceAudio(LowersForPrompts: true));
         JSInterop.SetupVoid("history.back");
-        JSInterop.SetupVoid("neradio.restoreBrowseScroll");
+        // Answered: Browse watches its head once its scroll position is back.
+        JSInterop.SetupVoid("neradio.restoreBrowseScroll").SetVoidResult();
         JSInterop.SetupVoid("neradio.scrollToTop");
+        JSInterop.SetupVoid("neradio.watchBrowse", _ => true).SetVoidResult();
+        JSInterop.SetupVoid("neradio.showFirstMatch").SetVoidResult();
     }
 
     // The stations Browse lists, as a station list document. Set before the first render.
