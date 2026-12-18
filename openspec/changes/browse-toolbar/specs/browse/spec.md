@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Compact search bar
-At the top of the list, Browse SHALL show its head in full: the search field, the search-in choice, the catalog notice when there is one, and the genre chips. Once the search-in choice and the chips have scrolled out of view, the search field SHALL stay pinned above the list, with a drop-down button beside it, in both layouts. It SHALL be the same field, with the same text and search. While compact, a change of the search or a filter SHALL show the list from its first match, just under the bar. Scrolling back to the top SHALL bring back the full head.
+At the top of the list, Browse SHALL show its head in full: the search field, the search-in choice, the catalog notice when there is one, and the genre chips. Once the search-in choice and the chips have scrolled out of view, the search field SHALL stay pinned above the list, with a drop-down button beside it, in both layouts. It SHALL be the same field, with the same text and search. Scrolling back to the top SHALL bring back the full head.
 
 #### Scenario: Full head at the top
 - **WHEN** the user opens Browse with the list at its top
@@ -22,6 +22,17 @@ At the top of the list, Browse SHALL show its head in full: the search field, th
 #### Scenario: Desktop layout
 - **WHEN** the window is 850 px wide or wider, and the user scrolls the list down
 - **THEN** the search field stays pinned above the list, with the drop-down button beside it
+
+### Requirement: List from its first match
+While the search bar is compact, a change of the search, the scope or the genre SHALL show the list from its first match, just under the bar. At the top of the list, such a change SHALL NOT scroll it.
+
+#### Scenario: Typed while scrolled
+- **WHEN** the list is scrolled far down, and the user types `lounge` in the pinned field
+- **THEN** the first station that matches `lounge` shows just under the bar
+
+#### Scenario: Typed at the top
+- **WHEN** the list is at its top, and the user types `lounge`
+- **THEN** Browse shows its full head, with the matching stations under it
 
 ### Requirement: Filters drop-down
 Pressing the compact bar's drop-down button SHALL open the search-in choice and the genre chips under the search field, over the list, which SHALL keep its position. While it's open, the button SHALL show that it closes it. Pressing the button again, or scrolling the list, SHALL close it. Choosing a scope or a genre in it SHALL apply as in the full head and keep it open, unless the list gets too short to scroll past the head, which then shows in full.
