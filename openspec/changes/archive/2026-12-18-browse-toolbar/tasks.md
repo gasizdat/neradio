@@ -33,7 +33,7 @@
 
 ## 2. Wrap-up
 
-- [ ] 2.1 `dotnet format` check, the full suite, and archive the change into `openspec/specs/`.
+- [x] 2.1 `dotnet format` check, the full suite, and archive the change into `openspec/specs/`.
 
 ## Workflow follow-up
 
