@@ -84,6 +84,7 @@ public sealed class SettingsPageTests : ScreenContext
     [Fact]
     public void PromptVolumeFromDamagedSettings()
     {
+        Settings.SetPromptVolume(0);
         Folder.Put("settings.json", """{"promptVolume": "silent"}""");
         Services.AddSingleton(new Core.Settings(Folder));
 

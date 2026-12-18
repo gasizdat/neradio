@@ -149,9 +149,9 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         _ = RunAsync(session);
     }
 
-    // While another app's short prompt plays, so a choice made during one applies from the next. A
-    // stop gives the audio up, so the prompt's end may never come: playing a station restores the
-    // volume too.
+    // While another app's short prompt plays. The level is read at a prompt's start, so a choice made
+    // during one applies from the next. A stop gives the audio up, so the prompt's end may never come:
+    // playing a station restores the volume too.
     public void Duck(bool ducked) => engine.SetVolume(ducked ? settings.PromptVolume : 1);
 
     // The old connection would hang until it timed out, so it's dropped even while audio still
