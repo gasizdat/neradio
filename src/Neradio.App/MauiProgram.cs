@@ -24,6 +24,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<IUserDataFolder, UserDataFolder>();
         builder.Services.AddSingleton<IUiThread, UiThread>();
         builder.Services.AddNeradioUI();
+        var android = OperatingSystem.IsAndroid();
+        builder.Services.AddSingleton(new DeviceAudio(android));
 #if ANDROID || WINDOWS
         builder.Services.AddSingleton<MediaControls>();
         builder.Services.AddSingleton<IPicturePicker, PicturePicker>();

@@ -45,7 +45,7 @@ public sealed class SettingsTests
     [Fact]
     public void UnknownKeyIsIgnored()
     {
-        _folder.Put("settings.json", """{"crossfade": false, "promptVolume": 0.3}""");
+        _folder.Put("settings.json", """{"crossfade": false, "replayGain": true}""");
 
         var settings = new Settings(_folder);
 
@@ -69,6 +69,7 @@ public sealed class SettingsTests
         Assert.True(settings.Crossfade);
         Assert.Equal(Preset.Flat.Bands, settings.Equalizer);
         Assert.Empty(settings.Presets);
+        Assert.Equal(0.2f, settings.PromptVolume);
         Assert.Equal("{}", _folder.Text("library.json"));
         Assert.Equal(content, _folder.Text("settings.json"));
     }
@@ -128,6 +129,58 @@ public sealed class SettingsTests
         var restarted = new Settings(_folder);
         Assert.Equal(Rock, restarted.Equalizer);
         Assert.Equal(["Late night"], restarted.Presets.Select(kept => kept.Name));
+    }
+
+    // Music under prompts
+
+    [Fact]
+    public void PromptVolumeAFifthByDefault()
+    {
+        var settings = new Settings(_folder);
+
+        Assert.Equal(0.2f, settings.PromptVolume);
+    }
+
+    [Theory]
+    [InlineData(1f)]
+    [InlineData(0.5f)]
+    [InlineData(0.2f)]
+    [InlineData(0f)]
+    public void PromptVolumeKeptAcrossARestart(float volume)
+    {
+        new Settings(_folder).SetPromptVolume(volume);
+
+        var restarted = new Settings(_folder);
+
+        Assert.Equal(volume, restarted.PromptVolume);
+        Assert.True(restarted.Crossfade);
+    }
+
+    [Theory]
+    [InlineData("""{"promptVolume": 0.3}""")]
+    [InlineData("""{"promptVolume": -1}""")]
+    [InlineData("""{"promptVolume": 1e300}""")]
+    [InlineData("""{"promptVolume": "0.5"}""")]
+    [InlineData("""{"promptVolume": null}""")]
+    public void PromptVolumeTheFileCantHoldTakesAFifth(string content)
+    {
+        _folder.Put("settings.json", content);
+
+        var settings = new Settings(_folder);
+
+        Assert.Equal(0.2f, settings.PromptVolume);
+    }
+
+    [Fact]
+    public void PromptVolumeThatCantBeSaved()
+    {
+        var settings = new Settings(_folder);
+        _folder.FailWritesTo = "settings.json";
+
+        Assert.Throws<SaveFailedException>(() => settings.SetPromptVolume(0));
+
+        Assert.Equal(0.2f, settings.PromptVolume);
+        Assert.Equal(0.2f, new Settings(_folder).PromptVolume);
     }
 
     // Global setting

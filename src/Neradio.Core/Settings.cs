@@ -11,6 +11,9 @@ public sealed class Settings
 {
     private const string FileName = "settings.json";
 
+    // Not lowered, Half, A fifth and Silent.
+    public static readonly float[] PromptVolumes = [1, 0.5f, 0.2f, 0];
+
     private readonly IUserDataFolder _folder;
 
     // Read once, as the container builds Player at start-up, so playing never reads the disk.
@@ -25,6 +28,8 @@ public sealed class Settings
         Equalizer = Preset.ReadBands(equalizer) ?? Preset.Flat.Bands;
         var presets = Value(root, "presets");
         Presets = ReadPresets(presets);
+        var promptVolume = Value(root, "promptVolume");
+        PromptVolume = ReadPromptVolume(promptVolume);
     }
 
     // The station playing fades into the next one.
@@ -35,6 +40,9 @@ public sealed class Settings
 
     // The user's own presets, in the order they were saved.
     public Preset[] Presets { get; private set; }
+
+    // The station's volume while another app's short prompt plays: one of PromptVolumes.
+    public float PromptVolume { get; private set; }
 
     // When it can't be saved, the setting is as it was, and it throws SaveFailedException. So do the
     // other changes.
@@ -50,6 +58,13 @@ public sealed class Settings
         var old = Equalizer;
         Equalizer = bands;
         Save(() => Equalizer = old);
+    }
+
+    public void SetPromptVolume(float volume)
+    {
+        var old = PromptVolume;
+        PromptVolume = volume;
+        Save(() => PromptVolume = old);
     }
 
     // Null when the trimmed name is empty, or another preset's, built in or the user's, ignoring case.
@@ -125,6 +140,14 @@ public sealed class Settings
         return presets;
     }
 
+    // A fifth, unless it's one of PromptVolumes.
+    private static float ReadPromptVolume(JsonElement value) =>
+        value.ValueKind == JsonValueKind.Number
+        && value.TryGetSingle(out var volume)
+        && PromptVolumes.Contains(volume)
+            ? volume
+            : 0.2f;
+
     // Null when there's no file, or one that can't be opened or isn't a JSON object.
     private JsonDocument? Read()
     {
@@ -177,6 +200,7 @@ public sealed class Settings
                 writer.WriteEndObject();
             }
             writer.WriteEndArray();
+            writer.WriteNumber("promptVolume", PromptVolume);
             writer.WriteEndObject();
         }
         return buffer.ToArray();
