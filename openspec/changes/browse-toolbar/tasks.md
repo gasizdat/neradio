@@ -1,6 +1,6 @@
 ## 1. The compact bar in Browse
 
-- [ ] 1.1 `Browse.razor`: the search field and a drop-down button in one bar; a `[JSInvokable]`
+- [x] 1.1 `Browse.razor`: the search field and a drop-down button in one bar; a `[JSInvokable]`
   method for the head scrolling out of view and back, and one for the user's scroll; the drop-down
   button, its `aria-expanded`, its dot and "Filters, narrowed" drawn only while compact; the drop-down
   drawing the search-in choice and the genre chips from the head's markup, under labels of its own;
@@ -10,11 +10,11 @@
   drop-down" (the scroll asked for), "Same stations" (no scroll asked for), "Close with the button",
   "Close by scrolling", "Back to the top", "Genre chosen", "Scope chosen", "Nothing narrowed",
   "Notice with the full head only", and that a change at the top asks for no scroll.
-- [ ] 1.2 `neradio.js`: watch the end of Browse's head with an `IntersectionObserver` on `.main`
-  whose top edge sits a pixel below the bar, counting the head away only when its end is above
-  that edge; while the drop-down is open, the user's scrolling outside the bar (wheel, touch move,
-  the scroll bar, scroll keys), reported once, its mark cleared at the touch's end and the scroll's
-  end; scroll `.main` to where the head ends when Browse asks, or to its top when the list can't
+- [x] 1.2 `neradio.js`: watch the end of Browse's head against the bar's bottom at each scroll and
+  resize, counting the head away only once its end is at or above it; while the drop-down is open,
+  the user's scrolling outside the bar (wheel, touch move, the scroll bar, scroll keys, within
+  300 ms of the scroll either way), reported once; scroll `.main` to where the head ends when
+  Browse asks, or to its top when the list can't
   scroll that far; started after Browse's first render with its list, stopped as it goes.
   `neradio.css`: the sticky bar with `z-index: 1` on the page's background across the gutters, the
   drop-down panel over the list, at most the height left under the bar and scrolling on its own, the

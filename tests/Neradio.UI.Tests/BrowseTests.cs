@@ -793,6 +793,219 @@ public sealed class BrowseTests : ScreenContext
         JSInterop.VerifyInvoke("neradio.restoreBrowseScroll", calledTimes: 1);
     }
 
+    // The compact search bar: the script tells Browse as its head scrolls away and back.
+
+    [Fact]
+    public void FullHeadAtTheTop()
+    {
+        var browse = RenderBrowse();
+
+        browse.WaitForAssertion(() => JSInterop.VerifyInvoke("neradio.watchBrowse"));
+        Assert.Equal(["All", "Name", "Genre", "Country"], browse.FindAll(".segment").Select(segment => segment.TextContent));
+        Assert.Equal(["All", "jazz", "lounge", "news"], browse.FindAll(".chip").Select(chip => chip.TextContent));
+        Assert.Empty(browse.FindAll(".filters-btn"));
+    }
+
+    [Fact]
+    public void WatchedOnce()
+    {
+        var browse = RenderBrowse();
+        browse.WaitForAssertion(() => JSInterop.VerifyInvoke("neradio.watchBrowse"));
+
+        Search(browse, "lounge");
+        Compact(browse, true);
+
+        JSInterop.VerifyInvoke("neradio.watchBrowse", calledTimes: 1);
+    }
+
+    [Fact]
+    public void SearchFieldPinnedWhileScrolled()
+    {
+        var browse = RenderBrowse();
+        Search(browse, "jazz");
+
+        Compact(browse, true);
+
+        Assert.Equal("jazz", browse.Find(".search-bar input[type='search']").GetAttribute("value"));
+        var button = browse.Find(".search-bar .filters-btn");
+        Assert.Equal("false", button.GetAttribute("aria-expanded"));
+        Assert.Empty(browse.FindAll(".filters-panel"));
+    }
+
+    [Fact]
+    public void BackToTheTop()
+    {
+        var browse = RenderBrowse();
+        Compact(browse, true);
+        browse.Find(".filters-btn").Click();
+
+        Compact(browse, false);
+
+        Assert.Empty(browse.FindAll(".filters-btn"));
+        Assert.Empty(browse.FindAll(".filters-panel"));
+    }
+
+    [Fact]
+    public void OpenTheFilters()
+    {
+        var browse = RenderBrowse();
+        Compact(browse, true);
+
+        browse.Find(".filters-btn").Click();
+
+        Assert.Equal("true", browse.Find(".filters-btn").GetAttribute("aria-expanded"));
+        var panel = browse.Find(".search-bar .filters-panel");
+        Assert.Equal(["All", "Name", "Genre", "Country"], panel.QuerySelectorAll(".segment").Select(segment => segment.TextContent));
+        Assert.Equal(["All", "jazz", "lounge", "news"], panel.QuerySelectorAll(".chip").Select(chip => chip.TextContent));
+        Assert.Equal(
+            ["Filters: search in", "Filters: genre", "Search in", "Genre"],
+            browse.FindAll("[role='group']").Select(group => group.GetAttribute("aria-label")));
+        Assert.Empty(JSInterop.Invocations["neradio.showFirstMatch"]);
+    }
+
+    [Fact]
+    public void ChooseAGenreFromTheDropDown()
+    {
+        var browse = RenderBrowse();
+        Compact(browse, true);
+        browse.Find(".filters-btn").Click();
+
+        PanelChip(browse, "jazz").Click();
+
+        Assert.Equal(["Jazz Lounge"], Names(browse));
+        browse.WaitForAssertion(() => JSInterop.VerifyInvoke("neradio.showFirstMatch"));
+        Assert.Equal("true", PanelChip(browse, "jazz").GetAttribute("aria-pressed"));
+        Assert.Equal("true", ChipIn(browse, ".browse > .chips .chip", "jazz").GetAttribute("aria-pressed"));
+    }
+
+    [Fact]
+    public void TypedWhileScrolled()
+    {
+        var browse = RenderBrowse();
+        Compact(browse, true);
+
+        Search(browse, "lounge");
+
+        browse.WaitForAssertion(() => JSInterop.VerifyInvoke("neradio.showFirstMatch"));
+        Assert.Equal(["Jazz Lounge"], Names(browse));
+    }
+
+    [Fact]
+    public void TypedAtTheTop()
+    {
+        var browse = RenderBrowse();
+
+        Search(browse, "lounge");
+        Chip(browse, "jazz").Click();
+
+        Assert.Equal(["Jazz Lounge"], Names(browse));
+        Assert.Empty(JSInterop.Invocations["neradio.showFirstMatch"]);
+    }
+
+    // With the field empty, a scope narrows nothing; a trailing space neither.
+    [Fact]
+    public void SameStations()
+    {
+        var browse = RenderBrowse();
+        Compact(browse, true);
+        browse.Find(".filters-btn").Click();
+
+        browse.FindAll(".filters-panel .segment").Single(segment => segment.TextContent == "Name").Click();
+        Search(browse, " ");
+
+        Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station"], Names(browse));
+        Assert.Empty(JSInterop.Invocations["neradio.showFirstMatch"]);
+    }
+
+    // Only the user's own change of the search or a filter.
+    [Fact]
+    public void RenamedWhileCompact()
+    {
+        var browse = RenderBrowse();
+        Search(browse, "bremen");
+        Compact(browse, true);
+
+        Library.Edit(Known("Plain Station"), "Bremen Two", null, null);
+
+        browse.WaitForAssertion(() => Assert.Equal(["Radio Bremen", "Bremen Two"], Names(browse)));
+        Assert.Empty(JSInterop.Invocations["neradio.showFirstMatch"]);
+    }
+
+    [Fact]
+    public void CloseWithTheButton()
+    {
+        var browse = RenderBrowse();
+        Compact(browse, true);
+        browse.Find(".filters-btn").Click();
+
+        browse.Find(".filters-btn").Click();
+
+        Assert.Empty(browse.FindAll(".filters-panel"));
+        Assert.Equal("false", browse.Find(".filters-btn").GetAttribute("aria-expanded"));
+    }
+
+    [Fact]
+    public void CloseByScrolling()
+    {
+        var browse = RenderBrowse();
+        Compact(browse, true);
+        browse.Find(".filters-btn").Click();
+
+        browse.InvokeAsync(browse.Instance.ListScrolled);
+
+        Assert.Empty(browse.FindAll(".filters-panel"));
+        Assert.NotNull(browse.Find(".filters-btn"));
+    }
+
+    [Fact]
+    public void GenreChosen()
+    {
+        var browse = RenderBrowse();
+        Chip(browse, "news").Click();
+
+        Compact(browse, true);
+
+        Assert.NotNull(browse.Find(".filters-btn .dot"));
+        Assert.Equal("Filters, narrowed", browse.Find(".filters-btn").GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void ScopeChosen()
+    {
+        var browse = RenderBrowse();
+        Scope(browse, "Name").Click();
+
+        Compact(browse, true);
+
+        Assert.NotNull(browse.Find(".filters-btn .dot"));
+        Assert.Equal("Filters, narrowed", browse.Find(".filters-btn").GetAttribute("aria-label"));
+    }
+
+    // The search field stays in view, so its text doesn't count.
+    [Fact]
+    public void NothingNarrowed()
+    {
+        var browse = RenderBrowse();
+        Search(browse, "lounge");
+
+        Compact(browse, true);
+
+        Assert.Empty(browse.FindAll(".filters-btn .dot"));
+        Assert.Equal("Filters", browse.Find(".filters-btn").GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void NoticeWithTheFullHeadOnly()
+    {
+        var browse = RenderBrowse();
+        Compact(browse, true);
+
+        browse.Find(".filters-btn").Click();
+
+        Assert.Empty(browse.FindAll(".search-bar .catalog-notice"));
+        Assert.Single(browse.FindAll(".browse > .catalog-notice"));
+    }
+
     private ListEntry AddList(params string[] entries)
     {
         Load();
@@ -827,7 +1040,17 @@ public sealed class BrowseTests : ScreenContext
         browse.FindAll(".segment").Single(segment => segment.TextContent == name);
 
     private static AngleSharp.Dom.IElement Chip(IRenderedComponent<Browse> browse, string name) =>
-        browse.FindAll(".chip").Single(chip => chip.TextContent == name);
+        ChipIn(browse, ".chip", name);
+
+    private static AngleSharp.Dom.IElement PanelChip(IRenderedComponent<Browse> browse, string name) =>
+        ChipIn(browse, ".filters-panel .chip", name);
+
+    private static AngleSharp.Dom.IElement ChipIn(IRenderedComponent<Browse> browse, string selector, string name) =>
+        browse.FindAll(selector).Single(chip => chip.TextContent == name);
+
+    // As the script tells Browse that the end of its head has scrolled out from under the bar, or back.
+    private static void Compact(IRenderedComponent<Browse> browse, bool isAway) =>
+        browse.InvokeAsync(() => browse.Instance.HeadScrolled(isAway));
 
     private static AngleSharp.Dom.IElement PlayButton(IRenderedComponent<Browse> browse, int row) =>
         browse.FindAll(".row button.play-btn")[row];
