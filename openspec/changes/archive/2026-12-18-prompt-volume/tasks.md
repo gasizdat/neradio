@@ -23,4 +23,4 @@
   and a choice is kept across a restart; on Windows Settings doesn't show them.
 - [ ] 3.2 By hand on the A73, listed in the PR for #97's postponed hand checks: a navigation
   prompt over a station with each of the four choices.
-- [ ] 3.3 `dotnet format` check, the full suite, and archive the change into `openspec/specs/`.
+- [x] 3.3 `dotnet format` check, the full suite, and archive the change into `openspec/specs/`.
