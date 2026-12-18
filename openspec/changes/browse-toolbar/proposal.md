@@ -16,9 +16,10 @@ bar to drag, and with the catalog's thousands of stations that's a long swipe ba
 - Pressing ˅ opens the search-in choice and the genre chips under the bar, over the list, which keeps
   its position; the button turns into ˄. Pressing ˄, or scrolling the list, closes them. Choosing a
   scope or a chip keeps them open.
-- While the bar is compact, a change of the search or a filter shows the list from its first match,
-  just under the bar. When the matches are too few for that, the full head comes back and the
-  drop-down closes. #108 doesn't say this; it's proposed for the owner's review.
+- While the bar is compact, a change of the search or a filter that changes the matching stations
+  shows the list from its first match, just under the bar. When the matches don't fill the screen,
+  Browse goes back to its top with the full head, and the drop-down closes. A change that leaves the
+  same stations keeps the user's place. #108 doesn't say this; it's proposed for the owner's review.
 - While the bar is compact and a scope or a genre other than All is chosen, the drop-down button shows
   a dot, so the user knows the list is narrowed.
 - Scrolling back to the top brings back the full head, in place.
