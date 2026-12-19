@@ -5,7 +5,7 @@
 @if (Player.Station is { } station)
 {
     var state = Player.State;
-    <div class="player-inner">
+    <div class="player-inner" data-own="@(station == Page ? "" : null)">
         <a class="now-mini" href="now">
             <Logo Station="station" />
             <span class="now-mini-text">
@@ -29,6 +29,10 @@ else
 }
 
 @code {
+    // The station the screen is the page of, if it is one.
+    [Parameter]
+    public Station? Page { get; set; }
+
     protected override bool Ticks => Player.State == PlayerState.Buffering;
 
     private static string Readout(Station station)

@@ -9,7 +9,7 @@ While the sleep timer runs, the sleep timer button on Now playing and on the pla
 
 #### Scenario: Set on one screen, shown on the other
 - **WHEN** the app's window is 1000 px wide, and the user sets the sleep timer from Now playing and opens Browse
-- **THEN** the player bar's sleep timer button shows the time left
+- **THEN** the player bar's sleep timer button shows the time left at once
 
 #### Scenario: Set in the pane, shown on Now playing
 - **WHEN** the app's window is 1400 px wide, and the user sets the sleep timer from the Now playing pane (app-shell) and opens Now playing

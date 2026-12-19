@@ -521,6 +521,10 @@ p { margin: 0; }
 /* ---------- Player bar (desktop) and mini-player (phone) ---------- */
 
 .player { grid-area: player; border-top: 1px solid var(--line); }
+/* Now playing and the selected station's own page have the player's controls themselves, so a player bar or a
+   mini-player would repeat them. From 1280 px, while a station is selected, the pane shows it instead, on
+   every screen. */
+.app[data-route="now"] .player, .app[data-wide] .player:has(.now-mini), .player:has([data-own]) { display: none; }
 .player .logo { --size: 40px; }
 .player-inner {
   display: grid;
@@ -619,6 +623,15 @@ p { margin: 0; }
   box-shadow: 0 8px 24px var(--overlay);
 }
 
+/* ---------- The Now playing pane, narrower than 1716 px: the phone's one column ---------- */
+
+@media (min-width: 850px) and (max-width: 1715.98px) {
+  .pane .now { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .pane .now .logo { --size: 200px; }
+  .pane .now-art { align-items: center; }
+  .pane .now-controls { justify-content: center; }
+}
+
 /* ---------- Phone layout only ---------- */
 
 @media (max-width: 849.98px) {
@@ -634,8 +647,6 @@ p { margin: 0; }
   }
   .chips--scroll::-webkit-scrollbar { display: none; }
   .chips--scroll .chip { flex: none; }
-  /* Now playing has the player's controls itself, so a mini-player would repeat them. */
-  .app[data-route="now"] .player { display: none; }
   /* The mini-player shows the sleep timer only while it runs, and no star. */
   .player .sleep-idle, .player .star { display: none; }
   /* The top bar has the title and Back, so a page's head keeps only its buttons. */
@@ -674,6 +685,27 @@ p { margin: 0; }
   .now-controls { justify-content: flex-start; }
   .toast { bottom: 96px; }
   .sheet-layer { place-items: center; }
+  /* The Now playing pane, from 1280 px: the page grows to its 880 px cap and the pane takes the rest, so no
+     backdrop shows between them. Its right padding keeps a cutout clear, as the page's does without it. */
+  .app:has(> .pane) {
+    grid-template-columns: 236px minmax(0, 880px) minmax(340px, 1fr);
+    grid-template-areas: "side main pane" "player player player";
+  }
+  .app:has(> .pane) .page { padding-right: 32px; }
+  .pane { grid-area: pane; position: relative; z-index: 0; min-width: 0; background: var(--chrome); border-left: 1px solid var(--line); }
+  /* The blur is on a layer behind the pane, as the player's is: on the pane itself, the sheets of its star,
+     sleep timer and groups, which are fixed to the window, would be sized to the pane. */
+  .pane::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    backdrop-filter: blur(18px) saturate(1.2);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  }
+  /* The box that scrolls is inside, as a layer that's absolute in a scroll container scrolls with it. */
+  .pane-scroll { position: absolute; inset: 0; overflow-y: auto; padding: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+  .pane .now { margin-inline: auto; max-width: 880px; }
   .sheet { width: min(480px, calc(100% - 32px)); border-radius: 18px; padding: 24px; }
 }
 

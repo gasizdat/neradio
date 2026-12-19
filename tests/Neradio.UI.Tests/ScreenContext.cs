@@ -47,7 +47,13 @@ public abstract class ScreenContext : BunitContext
         JSInterop.SetupVoid("neradio.scrollToTop");
         JSInterop.SetupVoid("neradio.watchBrowse", _ => true).SetVoidResult();
         JSInterop.SetupVoid("neradio.showFirstMatch").SetVoidResult();
+        // A window narrower than 1280 px; a test of the pane sets its answer, and calls the shell as the
+        // script does when the width crosses it.
+        WatchWide = JSInterop.Setup<bool>("neradio.watchWide", _ => true);
+        WatchWide.SetResult(false);
     }
+
+    private protected JSRuntimeInvocationHandler<bool> WatchWide { get; }
 
     // The stations Browse lists, as a station list document. Set before the first render.
     protected string StationList { get; set; } = """{"version": 1, "stations": []}""";

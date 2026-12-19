@@ -1,4 +1,5 @@
 using Bunit;
+using Neradio.Core.Playback;
 
 namespace Neradio.UI.Tests;
 
@@ -35,6 +36,7 @@ public sealed class ShellTests : ScreenContext
         app.WaitForAssertion(() => Assert.Equal([null, null, null, "page"], Screens(app).Select(link => link.GetAttribute("aria-current"))));
     }
 
+    // The CSS hides the bar on Now playing, which bUnit can't see: the app tests check what is shown.
     [Fact]
     public void PlayerBarOnEveryScreen()
     {
@@ -45,6 +47,50 @@ public sealed class ShellTests : ScreenContext
 
         app.WaitForAssertion(() => Assert.Equal("Now playing", app.Find(".page-head h1").TextContent));
         Assert.Single(app.FindAll(".player .player-inner"));
+    }
+
+    // The CSS hides a bar that has the mark; the station page has the player's controls itself.
+    [Fact]
+    public void PlayerBarMarkedOnTheSelectedStationsOwnPage()
+    {
+        Play(Known("Jazz Lounge"));
+
+        var app = RenderApp(Routes.OfStation(IndexOf("Jazz Lounge")));
+
+        app.WaitForAssertion(() => Assert.Equal("Jazz Lounge", app.Find(".main .now-name").TextContent));
+        Assert.Single(app.FindAll(".player .player-inner[data-own]"));
+    }
+
+    [Fact]
+    public void PlayerBarNotMarkedOnAnotherStationsPageOrBrowse()
+    {
+        Play(Known("Jazz Lounge"));
+
+        var app = RenderApp(Routes.OfStation(IndexOf("Radio Bremen")));
+
+        app.WaitForAssertion(() => Assert.Equal("Radio Bremen", app.Find(".main .now-name").TextContent));
+        Assert.Empty(app.FindAll(".player .player-inner[data-own]"));
+        Assert.Single(app.FindAll(".player .now-mini"));
+        NavigateTo("");
+        app.WaitForAssertion(() => Assert.NotEmpty(app.FindAll(".row")));
+        Assert.Empty(app.FindAll(".player .player-inner[data-own]"));
+    }
+
+    [Fact]
+    public void PlayerBarMarkFollowsTheStationThatPlays()
+    {
+        Play(Known("Jazz Lounge"));
+        var app = RenderApp(Routes.OfStation(IndexOf("Jazz Lounge")));
+        app.WaitForAssertion(() => Assert.Single(app.FindAll(".player .player-inner[data-own]")));
+        var bremen = Known("Radio Bremen");
+
+        Serve(bremen.PrimaryStream);
+        Player.Play(bremen);
+
+        app.WaitForAssertion(() => Assert.Empty(app.FindAll(".player .player-inner[data-own]")));
+        Player.Stop(StopKind.User);
+        NavigateTo(Routes.OfStation(IndexOf("Radio Bremen")));
+        app.WaitForAssertion(() => Assert.Single(app.FindAll(".player .player-inner[data-own]")));
     }
 
     [Fact]
