@@ -24,7 +24,7 @@ Every screen SHALL show the player's current station, state, title and sleep tim
 
 #### Scenario: Stopped from the system media controls
 - **WHEN** a station plays and the user stops it from the media notification on Android, or the media key on Windows
-- **THEN** the player bar and Now playing show it as stopped
+- **THEN** the player bar, or on a wide window the Now playing pane, and Now playing show it as stopped
 
 #### Scenario: Title changes while Now playing is shown
 - **WHEN** Now playing is shown and the track title changes, and the user then opens Browse

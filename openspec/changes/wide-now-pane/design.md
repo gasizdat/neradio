@@ -53,27 +53,28 @@ tell them apart.
 
 ### A third column only while there's a pane
 
-`.app:has(> .pane)` becomes `236px | minmax(0, 944px) | minmax(340px, 1fr)`, with the areas
+`.app:has(> .pane)` becomes `236px | minmax(0, 880px) | minmax(340px, 1fr)`, with the areas
 `"side main pane" "player player player"`. Without a pane, before any station is selected or on Now
 playing and the selected station's page, the grid stays two columns and the page has its full
 width.
 
-The main column grows to 944 px, the page's 880 px cap and its 32 px padding on each side, and the
-pane takes the rest, at least 340 px. So the page ends where the pane starts, with no backdrop
-between them:
+The main column grows to 880 px, the page's cap, which holds its 32 px padding on each side as
+every box is `border-box`, and the pane takes the rest, at least 340 px. So the page ends where the
+pane starts, with no backdrop between them. Beside the pane the page's right padding is a plain
+32 px, and the pane's right padding keeps a cutout clear instead, as the page's does without one:
 
 | Window | Main column | Page inside its padding | Pane |
 |--------|-------------|-------------------------|------|
 | 1280   | 704         | 640                     | 340  |
-| 1520   | 944         | 880                     | 340  |
-| 1780   | 944         | 880                     | 600  |
-| 1920   | 944         | 880                     | 740  |
+| 1456   | 880         | 816                     | 340  |
+| 1716   | 880         | 816                     | 600  |
+| 1920   | 880         | 816                     | 804  |
 
 At 1280 px the page is wide enough for Browse's rows and search bar, and wider than the 614 px a
 page already gets at 850 px. 1280 px is a 1920 px screen at 150% scaling, so a maximized window on
 the common 1080p laptop gets the pane at 125% and 150%.
 
-The pane's `StationView` keeps the page's 880 px cap, so on a window wider than about 2100 px the
+The pane's `StationView` keeps the page's 880 px cap, so on a window wider than about 2050 px the
 pane's own right side is backdrop, as a page's is today.
 
 *Alternatives:* a fixed 340 px pane, which leaves about 460 px of backdrop between the page and the
@@ -98,11 +99,11 @@ Its equalizer tag and the screen edit the same setting, and both follow the libr
 ### The pane's form by the window's width, not container queries
 
 As the pane's width follows the window's, the window's width says which form fits. The pane is
-padded 24 px on each side. Below 1780 px, where the pane is under 600 px, `.pane .now` overrides
-the desktop two-column rules: one column, a 200 px logo centred, the controls centred, as the phone
-shows them. From 1780 px the pane holds 552 px, enough for Now playing's two-column form, the 280
-px logo beside about 240 px of details, as Now playing has at an 850 px window. There the desktop
-rules apply unchanged.
+padded 24 px on each side, or on the right as much as a cutout needs. Below 1716 px, where the
+pane is under 600 px, `.pane .now` overrides the desktop two-column rules: one column, a 200 px
+logo centred, the controls centred, as the phone shows them. From 1716 px the pane holds 552 px,
+enough for Now playing's two-column form, the 280 px logo beside about 240 px of details, as Now
+playing has at an 850 px window. There the desktop rules apply unchanged.
 
 *Alternative:* container queries, with `container-type: inline-size` on `.pane` and `.main`, so
 `StationView` lays itself out by its own width. Size containment makes the pane the containing
@@ -113,9 +114,11 @@ player's, goes on a `::before` layer behind it, not on the pane.
 
 ### The pane scrolls on its own
 
-`.pane` has `overflow-y: auto`, apart from `.main`, so Browse's scroll position, which
-`neradio.js` keeps for `.main`, isn't touched by the pane, and the station stays in view while the
-list scrolls.
+The pane scrolls apart from `.main`, so Browse's scroll position, which `neradio.js` keeps for
+`.main`, isn't touched by the pane, and the station stays in view while the list scrolls. The
+scrolling box is a child of `.pane`, not `.pane` itself: an absolute `::before` on a scroll
+container scrolls with its content, so the blur behind the translucent chrome would scroll off and
+leave the pane's lower part unblurred.
 
 ## Risks / Trade-offs
 
