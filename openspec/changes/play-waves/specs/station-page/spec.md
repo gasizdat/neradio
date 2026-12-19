@@ -1,14 +1,14 @@
 ## ADDED Requirements
 
 ### Requirement: Waves around the play button while the station plays
-While the selected station's state is Playing, its large play button, on its page, on Now playing and in the Now playing pane (app-shell), SHALL show rings that spread out from it and fade, one after another. In every other state, on another station's page and on the small play buttons of the rows and the player bar, there SHALL be none. When the system asks for reduced motion, the button SHALL show one still ring while Playing.
+While the selected station's state is Playing, its large play button, on its page and on Now playing, SHALL show rings that spread out from it and fade, one after another. In every other state, Buffering included, on another station's page and on the small play buttons of the rows and the player bar, there SHALL be none. When the system asks for reduced motion, the button SHALL show one still ring while Playing.
 
 #### Scenario: Playing
 - **WHEN** `Jazz Lounge` plays, and the user opens its page
 - **THEN** the rings spread out from its play button
 
 #### Scenario: Silent states
-- **WHEN** `Jazz Lounge` is connecting, reconnecting or interrupted, and the user opens its page
+- **WHEN** `Jazz Lounge` is connecting, reconnecting, buffering or interrupted, and the user opens its page
 - **THEN** its play button shows no rings
 
 #### Scenario: Waves start and stop with the sound

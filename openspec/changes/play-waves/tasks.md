@@ -1,7 +1,7 @@
 ## 1. The waves
 
 - [ ] 1.1 In `src/Neradio.UI/PlayButton.razor`, set `data-waves` on the button when `Big` is set, `Player.Station == Station` and `Player.State == PlayerState.Playing`. Say in the top comment that it shows for Playing only, as the other active states are silent.
-- [ ] 1.2 In `src/Neradio.UI/wwwroot/neradio.css`, draw the rings on `.play-btn--big[data-waves]` with `::before` and `::after`: a bordered circle in `--accent`, `pointer-events: none`, behind the icon, scaling from the button's size to about twice it as its opacity goes from 0.5 to 0, 2.4 s a cycle, `::after` half a cycle late. Only `transform` and `opacity` animate.
+- [ ] 1.2 In `src/Neradio.UI/wwwroot/neradio.css`, draw the rings on `.play-btn--big[data-waves]` with `::before` and `::after`: a bordered circle in `--accent`, `pointer-events: none`, behind the icon, scaling from the button's size to 1.4 times it as its opacity goes from 0.5 to 0, 2.4 s a cycle, `::after` half a cycle late. Give `.play-btn` `position: relative`, and the pseudo-elements `position: absolute; inset: 0`. Only `transform` and `opacity` animate.
 - [ ] 1.3 In the `prefers-reduced-motion` block, give `.play-btn--big[data-waves]::before` no animation at its middle size, and hide `::after`.
 
 ## 2. Tests
@@ -9,7 +9,7 @@
 - [ ] 2.1 `Neradio.UI.Tests`, next to the other `PlayButton` tests: the big button carries `data-waves` while its station plays; not while it connects, reconnects, buffers, is interrupted or is stopped; not on another station's page; the small buttons of a row and of the player bar never carry it; and the attribute goes when the station is stopped.
 - [ ] 2.2 `Neradio.App.Tests`, on Windows and the phone: play a station and open its page; the big button's `::before` has a running animation (`getAnimations()` on the pseudo-element, or its computed `animation-name` not `none`); stop it and it has none; the row's and the player bar's buttons have none while it plays.
 - [ ] 2.3 In the same test class, with reduced motion emulated through DevTools (`Emulation.setEmulatedMedia`): the playing station's big button shows its ring, with no animation.
-- [ ] 2.4 Take screenshots of the station's page and Now playing while a station plays, on Windows and the phone, and check by eye that the rings stay clear of the neighbouring buttons and fade out.
+- [ ] 2.4 Take screenshots of the station's page and Now playing while a station plays, on Windows and the phone, and check by eye that the rings stay clear of the neighbouring buttons and fade out. On the phone, check that the page doesn't scroll sideways while the rings run.
 
 ## 3. Verification
 

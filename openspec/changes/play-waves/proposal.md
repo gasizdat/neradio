@@ -13,13 +13,17 @@ in review:
 
 - **Which states animate:** only Playing. Connecting, Reconnecting, Buffering and Interrupted are
   silent, and the lamp already blinks for the first three. Waves that start with the sound and stop
-  with it say "you hear this now".
-- **Which buttons:** only the big one, on the station's page, Now playing and the pane at the right
-  of a wide window (#119). The player bar's and the rows' small buttons stay still, so a list never
-  has a row that moves and at most one animation runs at a time.
+  with it say "you hear this now". This is a deliberate exception to playback's rule that a
+  rebuffering station counts as playing for every other requirement, including the screens' play and
+  stop buttons: the button still stops it, but the waves stop while it rebuffers and start again when
+  it plays on.
+- **Which buttons:** only the big one, on the station's page and on Now playing. The pane of a wide window (#119) shows
+  the same `StationView`, so it gets the waves once it lands. The player bar's and the rows'
+  small buttons stay still, so a list never has a row that moves and at most one animation runs at
+  a time.
 - **Reduced motion:** with `prefers-reduced-motion: reduce`, a still ring shows in place of the
   moving ones, so the sign stays.
-- **Cost on Android:** the rings animate only `transform` and `opacity`, on one pseudo-element of
+- **Cost on Android:** the rings animate only `transform` and `opacity`, on the two pseudo-elements of
   one button, which the compositor draws without layout or paint. The tasks check this on the A73.
 
 ## What Changes

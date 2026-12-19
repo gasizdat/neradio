@@ -2,10 +2,11 @@
 
 ## Context
 
-`PlayButton` draws every play button: the big one on `StationView` (Now playing, the station page
-and the pane of #119), and the small ones of the rows and the player bar. It is a plain component,
-rendered again with its parent, which for the big one is `StationView`, a `PlayerView` that renders
-again on each `StateChanged`. `PlayerStatus.IsActive` says whether the button stops the station, and
+`PlayButton` draws every play button: the big one on `StationView` (Now playing and the station
+page, and the pane of #119 once it lands, which reuses `StationView`), and the small ones of the
+rows and the player bar. It is a plain component, rendered again with its parent, which for the big
+one is `StationView`, a `PlayerView` that renders again on each `StateChanged`.
+`PlayerStatus.IsActive` says whether the button stops the station, and
 includes Connecting, Reconnecting, Buffering and Interrupted.
 
 The only animation now is the lamp's blink, with its `prefers-reduced-motion` rule at the end of
@@ -25,11 +26,17 @@ visualizer, #95); a setting to turn the waves off.
 `PlayButton` sets `data-waves` on the button when it's the big one, its station is the selected
 one and the state is Playing. Not `IsActive`: the waves mean sound, and the other active states are
 silent. The CSS draws the rings from `.play-btn--big[data-waves]` with `::before` and `::after`,
-two rings half a cycle apart, each a bordered circle that scales from the button's size to about
-twice it while its opacity goes from 0.5 to 0. A pseudo-element draws no extra node, and
+two rings half a cycle apart, each a bordered circle that scales from the button's size to 1.4
+times it while its opacity goes from 0.5 to 0. `.play-btn` is an `inline-grid` with no
+`position`, so the button gets `position: relative` and the pseudo-elements `position: absolute;
+inset: 0`, or they would become grid items beside the icon. A pseudo-element draws no extra node, and
 `transform` and `opacity` are what the compositor animates, without layout or paint, which is the
 Android cost question's answer in code. The rings are `pointer-events: none` and sit behind the
 button's icon.
+
+The scale stops at 1.4 because the controls row (`.now-controls`) has a 16 px gap: a 72 px button
+at 1.4 reaches 14 px beyond itself, still inside the gap, where the ring has faded out. At twice the
+size, the ring would pass the neighbours while it was still about a third visible.
 
 ### Reduced motion
 
@@ -47,6 +54,5 @@ animation, and `::after` is hidden, next to the lamp's existing rule.
 
 - A CSS animation that runs for hours may cost battery on the A73. The tasks measure it by hand and
   by the app test's animation check, and the fallback is the still ring everywhere.
-- The ring can reach past the button's box into the next control. The controls row has gaps of
-  10 px or more, and the ring fades before it gets there; the screenshot check in the tasks looks
-  at that.
+- A transform adds to a page's scrollable overflow. At 1.4 times the ring reaches 14 px beyond the
+  button, so the tasks check that nothing scrolls sideways on the phone.
