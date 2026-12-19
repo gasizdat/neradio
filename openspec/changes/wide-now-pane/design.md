@@ -53,18 +53,32 @@ tell them apart.
 
 ### A third column only while there's a pane
 
-`.app:has(> .pane)` becomes `236px | minmax(0, 1fr) | 340px`, with the areas
+`.app:has(> .pane)` becomes `236px | minmax(0, 944px) | minmax(340px, 1fr)`, with the areas
 `"side main pane" "player player player"`. Without a pane, before any station is selected or on Now
 playing and the selected station's page, the grid stays two columns and the page has its full
 width.
 
-The pane is 340 px, so at 1280 px the main column is 704 px and the page 640 px inside its padding:
-wide enough for Browse's rows and search bar, and wider than the 614 px a page already gets at
-850 px. 1280 px is a 1920 px screen at 150% scaling, so a maximized window on the common 1080p
-laptop gets the pane at 125% and 150%.
+The main column grows to 944 px, the page's 880 px cap and its 32 px padding on each side, and the
+pane takes the rest, at least 340 px. So the page ends where the pane starts, with no backdrop
+between them:
 
-The `.page` keeps its 880 px cap: on a window wider than 1456 px, the space between the page and
-the pane stays as backdrop.
+| Window | Main column | Page inside its padding | Pane |
+|--------|-------------|-------------------------|------|
+| 1280   | 704         | 640                     | 340  |
+| 1520   | 944         | 880                     | 340  |
+| 1780   | 944         | 880                     | 600  |
+| 1920   | 944         | 880                     | 740  |
+
+At 1280 px the page is wide enough for Browse's rows and search bar, and wider than the 614 px a
+page already gets at 850 px. 1280 px is a 1920 px screen at 150% scaling, so a maximized window on
+the common 1080p laptop gets the pane at 125% and 150%.
+
+The pane's `StationView` keeps the page's 880 px cap, so on a window wider than about 2100 px the
+pane's own right side is backdrop, as a page's is today.
+
+*Alternatives:* a fixed 340 px pane, which leaves about 460 px of backdrop between the page and the
+pane on a 1920 px window, most of the space #119 is about; or a page that grows past 880 px beside
+the pane, which stretches Browse's rows with nothing more to show in them.
 
 ### The player bar hides by what it holds
 
@@ -81,15 +95,19 @@ On the Equalizer screen for the selected station, the pane shows: the screen has
 of its own, and on a wide window the bar is hidden, so the pane is where playback is controlled.
 Its equalizer tag and the screen edit the same setting, and both follow the library's changes.
 
-### The pane's one-column form by scoped rules, not container queries
+### The pane's form by the window's width, not container queries
 
-`.pane .now` overrides the desktop two-column rules: one column, a 200 px logo centred, the
-controls centred, as the phone shows them.
+As the pane's width follows the window's, the window's width says which form fits. The pane is
+padded 24 px on each side. Below 1780 px, where the pane is under 600 px, `.pane .now` overrides
+the desktop two-column rules: one column, a 200 px logo centred, the controls centred, as the phone
+shows them. From 1780 px the pane holds 552 px, enough for Now playing's two-column form, the 280
+px logo beside about 240 px of details, as Now playing has at an 850 px window. There the desktop
+rules apply unchanged.
 
 *Alternative:* container queries, with `container-type: inline-size` on `.pane` and `.main`, so
 `StationView` lays itself out by its own width. Size containment makes the pane the containing
 block of its `position: fixed` descendants, so the sheets of the pane's star, sleep timer and "Add
-to group" would open inside the 340 px pane instead of over the window. That's the trap the player
+to group" would open inside the pane instead of over the window. That's the trap the player
 bar's comment describes for `backdrop-filter`. For the same reason the pane's blur, like the
 player's, goes on a `::before` layer behind it, not on the pane.
 

@@ -16,7 +16,9 @@ layout hides its mini-player there: the screen has the player's controls itself.
 
 - From 1280 px of window width, while a station is selected, the desktop layout shows the
   selected station's page, as Now playing shows it, in a pane at the right of every screen, and
-  no player bar. The page column narrows to make room, down to about 640 px.
+  no player bar. The pane takes all the width the page leaves, so no backdrop stays between them.
+  The page narrows to make room, down to about 640 px at 1280 px. A wide enough pane shows the
+  logo beside the details, as Now playing does.
 - The pane isn't shown on Now playing, nor on the selected station's own page, which show the
   station themselves. Those show no player bar either, on a wide window.
 - Before any station is selected, a wide window has no pane, and the player bar says that nothing
