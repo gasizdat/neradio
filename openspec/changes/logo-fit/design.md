@@ -48,6 +48,8 @@ look the owner didn't ask for.
   initials tile, and Now playing shows it at 280 by 21 px.
 - [A station list's wide wordmark shows smaller than before] → It shows whole instead of cut to its
   middle letters, which was worse. Square icons, most of the lists' logos, look as before.
-- [Rounded corners] The span rounds its corners, and a picture that fills the spot's width has its
-  corners at the top and bottom of the picture, inside the bars, so they're not cut. A square picture
-  is rounded as now.
+- [Rounded corners] The span rounds its corners, at a radius of 0.22 times the spot's size. A
+  picture wider or taller than about 1.79:1 has its corners clear of that curve, so they're not cut.
+  A narrower one, such as a 4:3 or 3:2 photo, loses a small curve from each corner: at 280 px, a 3:2
+  picture loses about 2 px along its top and bottom and 15 px down its sides. A square picture is
+  rounded as now.
