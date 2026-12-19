@@ -46,6 +46,23 @@ The scale stops at 1.4 because the controls row (`.now-controls`) has a 16 px ga
 at 1.4 reaches 14 px beyond itself, still inside the gap, where the ring has faded out. At twice the
 size, the ring would pass the neighbours while it was still about a third visible.
 
+### While the app isn't in front
+
+Nothing in the app reacts to the window's focus or visibility today, so what stops the rings is the
+engine's: Chromium stops drawing a page that isn't visible, and that is the reason to expect that
+the rings cost nothing in the background. That is an expectation to check, on both platforms, in
+the cases the tasks list: focus lost to another window, the window inactive, minimized or covered,
+and on Android the app in the background, the screen off, split-screen with another app in front,
+and the notification shade pulled down. Audio plays in all of them, through the foreground service
+on Android, which may keep the WebView ticking where a page would stop.
+
+What each case should do: a window that is visible but without focus keeps its rings, as the audio
+plays on and it still says so; a window that isn't visible shows none. If the check finds a case
+where a hidden page still runs the animation, a `visibilitychange` handler sets the rings paused
+while `document.hidden`, in `neradio.js`, which `PlayButton` doesn't need to know about. The
+check's results go in the PR, and the choice for an unfocused but visible window is the owner's: it
+stays running unless review says otherwise.
+
 ### Reduced motion
 
 Under `prefers-reduced-motion: reduce` the `::before` ring is shown at its middle size with no

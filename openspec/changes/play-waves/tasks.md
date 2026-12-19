@@ -11,6 +11,8 @@
 - [ ] 2.3 In the same test class, with reduced motion emulated through DevTools (`Emulation.setEmulatedMedia`): the playing station's big button shows its ring, with no animation.
 - [ ] 2.4 Take screenshots of the station's page and Now playing while a station plays, on Windows and the phone, and check by eye that the rings stay clear of the neighbouring buttons and fade out. On the phone, at its narrowest width and with the controls row wrapped, check that the page doesn't scroll sideways while the rings run, and that the rings show behind the icon, not over it.
 
+- [ ] 2.5 Check what the rings do while the app isn't in front, on both platforms, with a station playing and its page open, reading `document.visibilityState`, `document.hasFocus()` and the rings' `getAnimations({subtree: true})` play state through DevTools, and the A73's `dumpsys gfxinfo` frame counts: on Windows, focus moved to another window while this one stays visible, the window minimized, and the window fully covered by another; on the phone, the home button, the screen locked, split-screen with another app in front, and the notification shade pulled down. Write the results in the PR. If a hidden page still runs the rings, add a `visibilitychange` handler in `neradio.js` that pauses them while `document.hidden`, and a test of it.
+
 ## 3. Verification
 
 - [ ] 3.1 Run `dotnet build Neradio.slnx`, `dotnet format whitespace --folder --include src/ tests/ --exclude **/bin/ **/obj/ --verify-no-changes`, the affected test classes, then `dotnet test --solution Neradio.Tests.slnf`, and the app tests with `NERADIO_APP_TESTS=windows,phone`. List the results in the PR.
