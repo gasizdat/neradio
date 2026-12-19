@@ -145,6 +145,37 @@ public sealed class PaneTests
         await app.ScreenshotAsync("now-playing-1000");
     }
 
+    // Now playing has the player's controls itself, so no bar repeats them: in the desktop layout from 850
+    // px, which is Windows at 1000 px and the phone in landscape, and in the phone layout.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task NoPlayerBarOnNowPlayingBelowTheWidthOfThePane(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        if (app is WindowsApp windows)
+            await windows.ResizeAsync(1000);
+        else
+            await app.UseLayoutAsync(desktop: true);
+        await app.WaitForAsync(".list .row");
+        await app.ClickInRowAsync(TestStations.First, ".play-btn");
+        await app.WaitForAsync(".now-mini .lamp[data-status=playing]");
+        Assert.True(await app.IsShownAsync(Bar), "No player bar on Browse.");
+
+        await app.GoToAsync("now");
+        await app.WaitForAsync(".main .now-name", TestStations.First);
+        Assert.False(await app.IsShownAsync(Bar), "A player bar on Now playing.");
+        await app.ClickAsync(".now-controls .play-btn");
+        await app.WaitForAsync(".now-title .lamp[data-status=stopped]");
+        await app.GoToAsync("");
+        await app.WaitForAsync(".now-mini .lamp[data-status=stopped]");
+        Assert.True(await app.IsShownAsync(Bar), "No player bar on Browse again.");
+
+        await app.UseLayoutAsync(desktop: false);
+        await app.GoToAsync("now");
+        await app.WaitForAsync(".main .now-name", TestStations.First);
+        Assert.False(await app.IsShownAsync(Bar), "A mini-player on Now playing in the phone layout.");
+    }
+
     // A phone in landscape is about 850 px wide: the desktop layout, with no pane.
     [Fact]
     public async Task NoPaneOnThePhoneInLandscape()

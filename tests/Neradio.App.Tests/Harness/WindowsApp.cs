@@ -190,8 +190,8 @@ internal sealed class WindowsApp : AppSession
         _ = Task.Run(() => Listen(process, listening));
         var page = await Cdp.ConnectAsync(DevToolsPort, TimeSpan.FromSeconds(60));
         await OpenAsync(page);
-        // The app opens as wide as the last window was, which on the test PC is 1280 px or more, where the
-        // desktop layout shows the Now playing pane in place of the player bar that most tests read.
+        // On the test PC the window opens 1424 px wide, where the desktop layout shows the Now playing pane in
+        // place of the player bar that most tests read.
         await ResizeAsync(DesktopWidth);
     }
 
