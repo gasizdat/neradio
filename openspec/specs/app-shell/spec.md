@@ -1,7 +1,7 @@
 # app-shell Specification
 
 ## Purpose
-Defines the frame around the app's screens: the phone and desktop layouts, moving between screens, the player bar that's always at hand, how a station's logo is shown, and how the screens come back after Android drops them.
+Defines the frame around the app's screens: the phone and desktop layouts, moving between screens, the player bar that's always at hand, how a station's or a group's logo is shown, and how the screens come back after Android drops them.
 
 ## Requirements
 
