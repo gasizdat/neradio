@@ -35,6 +35,7 @@ public sealed class ShellTests : ScreenContext
         app.WaitForAssertion(() => Assert.Equal([null, null, null, "page"], Screens(app).Select(link => link.GetAttribute("aria-current"))));
     }
 
+    // The CSS hides the bar on Now playing, which bUnit can't see: the app tests check what is shown.
     [Fact]
     public void PlayerBarOnEveryScreen()
     {

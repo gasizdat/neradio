@@ -1,5 +1,6 @@
 @* Both layouts in one tree: the CSS shows the side bar from 850 px, and the top bar and the tabs below
-   it. The side bar's groups and the top bar's titles of a station or a group need the library, so the
+   it. From 1280 px the Now playing pane shows beside the screen, in place of the player bar. The side
+   bar's groups, the top bar's titles of a station or a group and the pane need the library, so the
    shell waits for it to load, and follows its changes. *@
 @using System.Globalization
 @inherits LayoutComponentBase
@@ -22,7 +23,7 @@
         _ => screen,
     };
 }
-<div class="app" data-route="@screen">
+<div class="app" data-route="@screen" data-wide="@(_isWide ? "" : null)">
     <div class="backdrop" data-bg="dial"></div>
     <nav class="side" aria-label="Main">
         <div class="wordmark">neradio</div>
@@ -52,6 +53,10 @@
         <h1>@Title(screen, key)</h1>
     </header>
     <main class="main">@Body</main>
+    @if (_isWide && _stations is not null)
+    {
+        <NowPane OnNowPlaying="@(screen == "now")" Page="@(screen == "station" ? StationAt(key) : null)" />
+    }
     <section class="player" aria-label="Player"><PlayerBar /></section>
     <nav class="tabs" aria-label="Main">
         <a class="tab" href="" aria-current="@Current(section == "browse")"><Icon Name="browse" />Browse</a>
@@ -65,6 +70,8 @@
 @code {
     // Null until the library has loaded.
     private Station[]? _stations;
+    private bool _isWide;
+    private DotNetObjectReference<Shell>? _self;
 
     protected override async Task OnInitializedAsync()
     {
@@ -76,8 +83,26 @@
         _stations = await Library.GetStationsAsync();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        _self = DotNetObjectReference.Create(this);
+        _isWide = await JS.InvokeAsync<bool>("neradio.watchWide", _self);
+        if (_isWide)
+            StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void WideChanged(bool isWide)
+    {
+        _isWide = isWide;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
     public void Dispose()
     {
+        _self?.Dispose();
         Navigation.LocationChanged -= OnLocationChanged;
         Library.Changed -= Refresh;
         Library.ListsChanged -= ReadAgain;

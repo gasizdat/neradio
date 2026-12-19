@@ -99,6 +99,13 @@
             watched = { browse, main, bar, check, stop };
             check();
         },
+        // Whether the window is 1280 px wide or wider, where the shell shows the Now playing pane, and a
+        // call to the shell each time that changes. Called once, as the shell is the layout of every screen.
+        watchWide: shell => {
+            const wide = matchMedia('(min-width: 1280px)');
+            wide.addEventListener('change', () => shell.invokeMethodAsync('WideChanged', wide.matches));
+            return wide.matches;
+        },
         // The list from its first match, just under the bar; from Browse's top when the matches can't
         // scroll that far, as stopping short would leave the head half under the bar. The scroll is the
         // app's, so the tap that chose in the drop-down doesn't pair with it and close it.

@@ -1,0 +1,19 @@
+@* The selected station's page, in a pane at the right of a wide window, beside a screen that doesn't show
+   that station itself. *@
+@inherits PlayerView
+
+@if (!OnNowPlaying && Player.Station is { } station && station != Page)
+{
+    <aside class="pane" aria-label="Now playing">
+        <div class="pane-scroll"><StationView Station="station" /></div>
+    </aside>
+}
+
+@code {
+    [Parameter]
+    public bool OnNowPlaying { get; set; }
+
+    // The station the screen is the page of, if it is one.
+    [Parameter]
+    public Station? Page { get; set; }
+}
