@@ -68,6 +68,8 @@ internal sealed partial class PhoneApp : AppSession
         _webView = null;
     }
 
+    public override Task<byte[]> ScreenAsync() => Adb.RunBytesAsync(null, "exec-out", "screencap", "-p");
+
     public override async Task<MediaInfo?> MediaControlsAsync()
     {
         var session = await MediaSessionAsync();

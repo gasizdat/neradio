@@ -60,6 +60,10 @@ internal abstract class AppSession : IAsyncDisposable
     // landscape or portrait on the phone.
     public abstract Task UseLayoutAsync(bool desktop);
 
+    // The PNG of the screen as it shows, a pixel to each device pixel, across the page's width and
+    // height. The phone's own, as its WebView's DevTools capture squashes what's beside the system bars.
+    public abstract Task<byte[]> ScreenAsync();
+
     public abstract Task<MediaInfo?> MediaControlsAsync();
 
     // Whether the media controls show the app as playing, so their button and a headset's pause it.

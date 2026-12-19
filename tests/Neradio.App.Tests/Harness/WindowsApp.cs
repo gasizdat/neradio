@@ -41,6 +41,8 @@ internal sealed class WindowsApp : AppSession
 
     public override Task UseLayoutAsync(bool desktop) => ResizeAsync(desktop ? 1200 : 700);
 
+    public override Task<byte[]> ScreenAsync() => Page.CaptureAsync();
+
     // The window sized so the page is that many CSS pixels wide.
     public async Task ResizeAsync(int width)
     {
