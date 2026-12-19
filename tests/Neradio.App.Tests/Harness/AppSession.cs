@@ -61,7 +61,8 @@ internal abstract class AppSession : IAsyncDisposable
     public abstract Task UseLayoutAsync(bool desktop);
 
     // The PNG of the screen as it shows, a pixel to each device pixel, across the page's width and
-    // height. The phone's own, as its WebView's DevTools capture squashes what's beside the system bars.
+    // height. The phone's own: in landscape on the A73 its WebView's DevTools capture drew the player bar
+    // elsewhere and smaller than the screen shows it.
     public abstract Task<byte[]> ScreenAsync();
 
     public abstract Task<MediaInfo?> MediaControlsAsync();
