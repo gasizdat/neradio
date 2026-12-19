@@ -50,7 +50,7 @@ size, the ring would pass the neighbours while it was still about a third visibl
 ### While the app isn't in front
 
 The check found that Windows' WebView2 reports a minimized window as hidden and draws no frame,
-while the A73's page, sent home, reports hidden and still draws frames for as long as the page asks
+while the A73's page, sent home or with the screen off, reports hidden and still draws frames for as long as the page asks
 for them (52 in a second, to a frame counter). Audio plays on in the foreground service, which may
 be why the WebView isn't stopped. So the page pauses the rings itself: `neradio.js` sets
 `data-hidden` on the document on `visibilitychange`, and the CSS sets the rings'

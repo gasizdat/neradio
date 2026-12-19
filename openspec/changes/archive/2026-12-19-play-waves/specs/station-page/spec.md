@@ -20,7 +20,7 @@ While the selected station's state is Playing, its large play button, on its pag
 - **THEN** its play button shows no rings while it rebuffers, and shows them again once it plays
 
 #### Scenario: App not in front
-- **WHEN** `Jazz Lounge` plays and the app's window is minimized on Windows, or the app is sent to the background on Android
+- **WHEN** `Jazz Lounge` plays and the app's window is minimized on Windows, or the app is sent to the background or the screen is turned off on Android
 - **THEN** the rings are paused, and they run again when the app is back in front
 
 #### Scenario: App shown without the focus
