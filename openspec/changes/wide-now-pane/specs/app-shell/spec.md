@@ -19,6 +19,17 @@ The desktop layout SHALL have a side bar with a link to each screen, and a playe
 - **WHEN** the app uses the desktop layout, and the user opened a station's page from a group's page and follows its Back link
 - **THEN** the group's page is shown
 
+### Requirement: Screens follow the player
+Every screen SHALL show the player's current station, state, title and sleep timer, whichever way they changed: from the app, from the system media controls, from a call or a lost connection, or from the sleep timer.
+
+#### Scenario: Stopped from the system media controls
+- **WHEN** a station plays and the user stops it from the media notification on Android, or the media key on Windows
+- **THEN** the player bar and Now playing show it as stopped
+
+#### Scenario: Title changes while Now playing is shown
+- **WHEN** Now playing is shown and the track title changes, and the user then opens Browse
+- **THEN** Now playing shows the new title, and then Browse's player bar, or on a wide window the Now playing pane, shows it
+
 ## ADDED Requirements
 
 ### Requirement: Now playing pane on wide windows
@@ -31,6 +42,10 @@ From 1280 px of window width, while a station is selected, the desktop layout SH
 #### Scenario: Pane beside another station's page
 - **WHEN** the app's window is 1400 px wide, `Jazz Lounge` plays, and the user opens the page of `Night Radio`
 - **THEN** the page of `Night Radio` is shown, and beside it the pane shows `Jazz Lounge`
+
+#### Scenario: Pane beside the Equalizer
+- **WHEN** the app's window is 1400 px wide, `Jazz Lounge` plays, and the user opens "Equalizer" from Now playing
+- **THEN** the Equalizer screen for `Jazz Lounge` is shown, and beside it the pane shows `Jazz Lounge` with its play button
 
 #### Scenario: No pane on Now playing
 - **WHEN** the app's window is 1400 px wide, `Jazz Lounge` plays, and the user opens Now playing

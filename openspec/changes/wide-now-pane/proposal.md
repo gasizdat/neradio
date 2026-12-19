@@ -46,7 +46,8 @@ None.
 
 ## Impact
 
-- `src/Neradio.UI/Shell.razor`: renders the pane, a new component, beside the main area.
+- `src/Neradio.UI/Shell.razor`: renders the pane, a new component, beside the main area, while
+  `src/Neradio.UI/wwwroot/neradio.js` reports the window at least 1280 px wide.
 - A new `src/Neradio.UI/NowPane.razor`: the selected station's `StationView`, when the screen
   doesn't show that station itself.
 - `src/Neradio.UI/wwwroot/neradio.css`: a third column from 1280 px, the pane's one-column form of

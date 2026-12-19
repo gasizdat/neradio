@@ -23,11 +23,13 @@ the phone's media query.
 the pane, Now playing and the station page.
 
 **Non-Goals:** a slimmer side bar; a lower 850 px switch; a pane that shows a station other than
-the selected one, such as the row last clicked in Browse; any change to the phone layout.
+the selected one, such as the row last clicked in Browse; any change to the phone layout. Between
+850 and 1279 px, the selected station's own page keeps the player bar, as now, so its star, sleep
+timer and play button show twice there: the owner asked to hide the bar on Now playing.
 
 ## Decisions
 
-### The CSS decides the width; the shell decides whether there's a station to show
+### The pane is rendered only on a wide window
 
 A new `NowPane` component, a `PlayerView`, renders `<aside class="pane">` with the selected
 station's `StationView` while a station is selected and the screen doesn't show it: the route isn't
@@ -36,16 +38,22 @@ and the page's station, which it already parses for the top bar's title, and ren
 the library has loaded, as `StationView` needs. As a `PlayerView`, the pane appears with the first
 station played and follows a change of station without the shell listening to the player.
 
-The CSS hides `.pane` below 1280 px, as it hides the side bar below 850 px.
+The shell renders `NowPane` only while the window is at least 1280 px wide. `neradio.watchWide`, in
+`neradio.js`, returns whether `matchMedia('(min-width: 1280px)')` matches and calls the shell's
+`[JSInvokable]` method each time that changes. The shell calls it once, after its first render,
+and sets `data-wide` on `.app` while it's wide, for the player bar's rule below. 1280 is written
+only there: the CSS keys the grid and the bar on the pane and the attribute.
 
-*Alternative:* a `matchMedia` listener in `neradio.js` telling the shell when the window crosses
-1280 px, so the pane isn't rendered at all below it. It saves the hidden pane's renders (see
-Risks), but adds interop and a second way of choosing a layout, where the shell's rule is that the
-CSS chooses.
+*Alternative:* render the pane whenever a station is selected and hide it with CSS below 1280 px,
+as the side bar is hidden below 850 px, with no interop. But `StationView` ticks once a second for
+as long as it shows a buffer, which is all the time a station plays. Hidden, that would re-render a
+second `StationView` every second on every phone, in Browse and in the background, where the pane
+never shows. Two `StationView`s in the DOM would also leave tests and screen readers' queries to
+tell them apart.
 
 ### A third column only while there's a pane
 
-From 1280 px, `.app:has(> .pane)` becomes `236px | minmax(0, 1fr) | 340px`, with the areas
+`.app:has(> .pane)` becomes `236px | minmax(0, 1fr) | 340px`, with the areas
 `"side main pane" "player player player"`. Without a pane, before any station is selected or on Now
 playing and the selected station's page, the grid stays two columns and the page has its full
 width.
@@ -62,12 +70,16 @@ the pane stays as backdrop.
 
 - `.app[data-route="now"] .player { display: none; }` moves out of the phone's media query, so it
   holds in both layouts. The grid's player row is `auto`, so it closes up.
-- From 1280 px, `.player:has(.now-mini)` is hidden: the bar holds `.now-mini` only while a station
-  is selected. This covers the selected station's page too, which has no pane and its own controls.
+- `.app[data-wide] .player:has(.now-mini)` is hidden: the bar holds `.now-mini` only while a
+  station is selected. This covers the selected station's page too, which has no pane and its own controls.
   Before any station is selected, the bar holds only the "Nothing is playing" hint and stays.
 
-*Alternative:* a data attribute on `.app` set by the shell for each case. It needs the shell to
-follow the player's state, which `:has` reads from the markup that's already there.
+*Alternative:* an attribute on `.app` set by the shell for each case. It needs the shell to follow
+the player's state, which `:has` reads from the markup that's already there.
+
+On the Equalizer screen for the selected station, the pane shows: the screen has no play button
+of its own, and on a wide window the bar is hidden, so the pane is where playback is controlled.
+Its equalizer tag and the screen edit the same setting, and both follow the library's changes.
 
 ### The pane's one-column form by scoped rules, not container queries
 
@@ -89,14 +101,10 @@ list scrolls.
 
 ## Risks / Trade-offs
 
-- [The hidden pane renders below 1280 px] On the phone and narrower desktop windows, the pane's
-  `StationView` is in the tree while a station is selected, hidden, and renders once a second while
-  it shows a buffer. → The diff is one number. The player bar is already hidden and rendered on the
-  phone's Now playing. If it shows on Android's battery use, the `matchMedia` alternative replaces
-  it.
-- [Two `StationView`s in the tree] Below 1280 px, the hidden pane's elements, such as `.now-name`,
-  are in the DOM beside a station page's. → The pane comes after `.main`, so a query finds the
-  page's first. Tests that look for a station page's elements scope them to `.page`.
+- [The first frame on a wide window has no pane] The shell learns the width after its first render,
+  so a wide window that opens with a station selected shows the bar for a moment, then the pane.
+  → At startup no station is selected, and after Android ends the renderer the phone is never
+  wide. A tablet that restores its renderer with a station playing shows one frame of the bar.
 - [Two `h1`s on a wide screen] The pane's station name is `StationView`'s `h1`, beside the screen's
   own. → It's the station's heading in a labelled `aside`, which screen readers announce as its own
   region.
