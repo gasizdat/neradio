@@ -79,8 +79,12 @@ internal sealed partial class PhoneApp : AppSession
 
     public override Task UnfocusAsync() => Adb.ShellAsync("cmd statusbar expand-notifications");
 
+    // The screen off, as the power button leaves it: the audio plays on and the page is still there.
+    public Task SleepAsync() => Adb.ShellAsync("input keyevent KEYCODE_SLEEP");
+
     public override async Task ReturnAsync()
     {
+        await WakeAsync();
         await Adb.ShellAsync("cmd statusbar collapse");
         await Adb.ShellAsync($"am start -n {Activity}");
     }

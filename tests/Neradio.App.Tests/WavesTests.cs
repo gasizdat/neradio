@@ -19,13 +19,13 @@ public sealed class WavesTests
         await app.WaitForAsync(".now-title .lamp[data-status=playing]");
         var rings = await RingsAsync(app);
         Assert.Equal(BothRings, rings);
-        await app.ScreenshotAsync("waves-now-playing");
+        await SaveScreenAsync(app, "waves-now-playing");
 
         await app.GoToAsync("stations/0");
         await app.WaitForAsync(".now-name", TestStations.First);
         var pageRings = await RingsAsync(app);
         Assert.Equal(BothRings, pageRings);
-        await app.ScreenshotAsync("waves-station-page");
+        await SaveScreenAsync(app, "waves-station-page");
 
         await app.GoToAsync("");
         await app.WaitForAsync(".list .row");
@@ -140,6 +140,28 @@ public sealed class WavesTests
         Assert.Equal(BothRings, back);
     }
 
+    // People listen with the screen off for hours, which is where an animation that runs on would cost
+    // the most.
+    [Fact]
+    public async Task RingsPauseWhileThePhonesScreenIsOffAndRunAgainWhenItsOn()
+    {
+        await using var app = await AppSession.StartAsync(Platform.Phone);
+        var phone = (PhoneApp)app;
+        await PlayOnNowPlayingAsync(app);
+        var front = await RingsAsync(app);
+
+        await phone.SleepAsync();
+        await app.Page.WaitAsync("document.visibilityState === 'hidden'", TimeSpan.FromSeconds(10), "the page hidden");
+        var off = await RingsAsync(app);
+        await app.ReturnAsync();
+        await app.Page.WaitAsync("document.visibilityState === 'visible'", TimeSpan.FromSeconds(10), "the page shown again");
+        var back = await RingsAsync(app);
+
+        Assert.Equal(BothRings, front);
+        Assert.Empty(off);
+        Assert.Equal(BothRings, back);
+    }
+
     // The owner's choice: a window that is shown but has lost the focus keeps its rings, as the audio
     // plays on.
     [Theory]
@@ -154,8 +176,19 @@ public sealed class WavesTests
         var rings = await RingsAsync(app);
         await app.ReturnAsync();
 
+        Assert.False(unfocused.HasFocus, $"The page kept the focus: {unfocused}.");
         Assert.True(unfocused.Visibility == "visible" && unfocused.Frames >= 10, $"Without the focus: {unfocused}.");
         Assert.Equal(BothRings, rings);
+    }
+
+    // From the screen itself: the phone's DevTools capture drew the rings' button with a stop icon at
+    // half its size, which the screen doesn't show.
+    private static async Task SaveScreenAsync(AppSession app, string name)
+    {
+        var path = Path.Combine(AppTarget.Screenshots, app.Platform.ToString(), name + ".png");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var screen = await app.ScreenAsync();
+        await File.WriteAllBytesAsync(path, screen);
     }
 
     private static async Task PlayOnNowPlayingAsync(AppSession app)
