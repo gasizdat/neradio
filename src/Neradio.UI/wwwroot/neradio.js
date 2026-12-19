@@ -42,6 +42,12 @@
     for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown'])
         document.addEventListener(type, userInput, { capture: true, passive: true });
 
+    // The phone's page goes on drawing frames for as long as it asks for them after the app is sent home,
+    // though the document says it's hidden, so the CSS stops the play button's waves by this attribute.
+    const markHidden = () => document.documentElement.toggleAttribute('data-hidden', document.hidden);
+    document.addEventListener('visibilitychange', markHidden);
+    markHidden();
+
     // Only while the drop-down is open, and once: the attribute is Browse's to draw, and is false
     // again once it has.
     const closeOnUserScroll = () => {

@@ -117,25 +117,27 @@ public sealed class WavesTests
         await app.ScreenshotAsync("waves-reduced-motion");
     }
 
-    // The page's frames count how much the engine draws, which the animation's play state doesn't: a
-    // page that isn't shown keeps its animations "running" and draws nothing.
+    // Windows' page draws no frame once the window is minimized, but the phone's draws them for as long
+    // as the page asks, after the home button: it said hidden, and an animation frame came 52 times in a
+    // second. So the page itself pauses the rings while it's hidden.
     [Theory]
     [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
-    public async Task NoFramesWhileTheAppIsHiddenAndFramesAgainWhenItsBack(Platform platform)
+    public async Task RingsPauseWhileTheAppIsHiddenAndRunAgainWhenItsBack(Platform platform)
     {
         await using var app = await AppSession.StartAsync(platform);
         await PlayOnNowPlayingAsync(app);
-        var front = await FramesAsync(app);
+        var front = await RingsAsync(app);
 
         await app.HideAsync();
-        var hidden = await FramesAsync(app);
+        await app.Page.WaitAsync("document.visibilityState === 'hidden'", TimeSpan.FromSeconds(10), "the page hidden");
+        var hidden = await RingsAsync(app);
         await app.ReturnAsync();
         await app.Page.WaitAsync("document.visibilityState === 'visible'", TimeSpan.FromSeconds(10), "the page shown again");
-        var back = await FramesAsync(app);
+        var back = await RingsAsync(app);
 
-        Assert.True(front.Frames >= 10, $"In front: {front}.");
-        Assert.True(hidden.Visibility == "hidden" && hidden.Frames == 0, $"Hidden: {hidden}.");
-        Assert.True(back.Frames >= 10, $"Back: {back}.");
+        Assert.Equal(BothRings, front);
+        Assert.Empty(hidden);
+        Assert.Equal(BothRings, back);
     }
 
     // The owner's choice: a window that is shown but has lost the focus keeps its rings, as the audio
