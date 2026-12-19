@@ -75,6 +75,16 @@ internal sealed partial class PhoneApp : AppSession
         return await Adb.RunBytesAsync(null, "exec-out", "screencap", "-p");
     }
 
+    public override Task HideAsync() => Adb.ShellAsync("input keyevent KEYCODE_HOME");
+
+    public override Task UnfocusAsync() => Adb.ShellAsync("cmd statusbar expand-notifications");
+
+    public override async Task ReturnAsync()
+    {
+        await Adb.ShellAsync("cmd statusbar collapse");
+        await Adb.ShellAsync($"am start -n {Activity}");
+    }
+
     public override async Task<MediaInfo?> MediaControlsAsync()
     {
         var session = await MediaSessionAsync();

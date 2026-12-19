@@ -17,8 +17,15 @@ public sealed class WavesTests
 
         await app.GoToAsync("now");
         await app.WaitForAsync(".now-title .lamp[data-status=playing]");
-        Assert.Equal(BothRings, await RingsAsync(app));
+        var rings = await RingsAsync(app);
+        Assert.Equal(BothRings, rings);
         await app.ScreenshotAsync("waves-now-playing");
+
+        await app.GoToAsync("stations/0");
+        await app.WaitForAsync(".now-name", TestStations.First);
+        var pageRings = await RingsAsync(app);
+        Assert.Equal(BothRings, pageRings);
+        await app.ScreenshotAsync("waves-station-page");
 
         await app.GoToAsync("");
         await app.WaitForAsync(".list .row");
@@ -29,7 +36,34 @@ public sealed class WavesTests
         await app.GoToAsync("now");
         await app.ClickAsync(".now-controls .play-btn");
         await app.WaitForAsync(".now-title .lamp[data-status=stopped]");
-        Assert.Empty(await RingsAsync(app));
+        var stopped = await RingsAsync(app);
+        Assert.Empty(stopped);
+    }
+
+    // A ring that passes the page's edge would make Now playing scroll sideways. The narrow layout wraps
+    // the controls, which puts the big button at the edge.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task RingsDontMakeThePageScrollSideways(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await app.ClickInRowAsync(TestStations.First, ".play-btn");
+
+        foreach (var desktop in new[] { false, true })
+        {
+            await app.UseLayoutAsync(desktop);
+            await app.GoToAsync("now");
+            await app.WaitForAsync(".now-title .lamp[data-status=playing]");
+            var rings = await RingsAsync(app);
+            Assert.Equal(BothRings, rings);
+            var scrolls = await app.Page.EvaluateAsync<string>("""
+                (() => {
+                    const main = document.querySelector('.main');
+                    return main.scrollWidth > main.clientWidth ? `${main.scrollWidth} > ${main.clientWidth}` : '';
+                })()
+                """);
+            Assert.True(scrolls == "", $"Now playing scrolls sideways with the rings running: {scrolls}.");
+        }
     }
 
     [Theory]
@@ -41,14 +75,18 @@ public sealed class WavesTests
         await app.ClickInRowAsync(TestStations.Slow, ".row-link");
         await app.ClickAsync(".now-controls .play-btn");
         await app.WaitForAsync(".now-title .lamp[data-status=playing]");
-        Assert.Equal(BothRings, await RingsAsync(app));
+        var playing = await RingsAsync(app);
+        Assert.Equal(BothRings, playing);
 
         await app.Page.WaitAsync("document.querySelector('.now-title .lamp[data-status=buffering]')", TimeSpan.FromSeconds(40), "the stall");
-        Assert.Empty(await RingsAsync(app));
-        Assert.Equal("Stop " + TestStations.Slow, await app.Page.EvaluateAsync<string>("document.querySelector('.now-controls .play-btn').getAttribute('aria-label')"));
+        var buffering = await RingsAsync(app);
+        Assert.Empty(buffering);
+        var label = await app.Page.EvaluateAsync<string>("document.querySelector('.now-controls .play-btn').getAttribute('aria-label')");
+        Assert.Equal("Stop " + TestStations.Slow, label);
 
         await app.Page.WaitAsync("document.querySelector('.now-title .lamp[data-status=playing]')", TimeSpan.FromSeconds(40), "the play on");
-        Assert.Equal(BothRings, await RingsAsync(app));
+        var again = await RingsAsync(app);
+        Assert.Equal(BothRings, again);
     }
 
     [Theory]
@@ -59,12 +97,14 @@ public sealed class WavesTests
         await app.ClickInRowAsync(TestStations.First, ".play-btn");
         await app.GoToAsync("now");
         await app.WaitForAsync(".now-title .lamp[data-status=playing]");
-        Assert.Equal(BothRings, await RingsAsync(app));
+        var rings = await RingsAsync(app);
+        Assert.Equal(BothRings, rings);
 
         await app.Page.SendAsync("Emulation.setEmulatedMedia", new { features = new[] { new { name = "prefers-reduced-motion", value = "reduce" } } });
 
         await app.Page.WaitAsync("matchMedia('(prefers-reduced-motion: reduce)').matches", what: "reduced motion");
-        Assert.Empty(await RingsAsync(app));
+        var still = await RingsAsync(app);
+        Assert.Empty(still);
         var ring = await app.Page.EvaluateAsync<string>("""
             (() => {
                 const button = document.querySelector('.now-controls .play-btn--big');
@@ -75,6 +115,52 @@ public sealed class WavesTests
             """);
         Assert.Equal("0.5|\"\"|none", ring);
         await app.ScreenshotAsync("waves-reduced-motion");
+    }
+
+    // The page's frames count how much the engine draws, which the animation's play state doesn't: a
+    // page that isn't shown keeps its animations "running" and draws nothing.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task NoFramesWhileTheAppIsHiddenAndFramesAgainWhenItsBack(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await PlayOnNowPlayingAsync(app);
+        var front = await FramesAsync(app);
+
+        await app.HideAsync();
+        var hidden = await FramesAsync(app);
+        await app.ReturnAsync();
+        await app.Page.WaitAsync("document.visibilityState === 'visible'", TimeSpan.FromSeconds(10), "the page shown again");
+        var back = await FramesAsync(app);
+
+        Assert.True(front.Frames >= 10, $"In front: {front}.");
+        Assert.True(hidden.Visibility == "hidden" && hidden.Frames == 0, $"Hidden: {hidden}.");
+        Assert.True(back.Frames >= 10, $"Back: {back}.");
+    }
+
+    // The owner's choice: a window that is shown but has lost the focus keeps its rings, as the audio
+    // plays on.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task FramesGoOnWhileTheAppIsShownWithoutTheFocus(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await PlayOnNowPlayingAsync(app);
+
+        await app.UnfocusAsync();
+        var unfocused = await FramesAsync(app);
+        var rings = await RingsAsync(app);
+        await app.ReturnAsync();
+
+        Assert.True(unfocused.Visibility == "visible" && unfocused.Frames >= 10, $"Without the focus: {unfocused}.");
+        Assert.Equal(BothRings, rings);
+    }
+
+    private static async Task PlayOnNowPlayingAsync(AppSession app)
+    {
+        await app.ClickInRowAsync(TestStations.First, ".play-btn");
+        await app.GoToAsync("now");
+        await app.WaitForAsync(".now-title .lamp[data-status=playing]");
     }
 
     // The names of the rings that run on the selected station's big button.
@@ -100,4 +186,26 @@ public sealed class WavesTests
             """);
         return (counts[0], counts[1]);
     }
+
+    // The page's visibility, the focus and the animation frames it draws in a second.
+    private static async Task<Drawn> FramesAsync(AppSession app)
+    {
+        var read = await app.Page.EvaluateAsync<string>("""
+            new Promise(resolve => {
+                let frames = 0;
+                let frame = requestAnimationFrame(function count() {
+                    frames++;
+                    frame = requestAnimationFrame(count);
+                });
+                setTimeout(() => {
+                    cancelAnimationFrame(frame);
+                    resolve(`${document.visibilityState} ${document.hasFocus()} ${frames}`);
+                }, 1000);
+            })
+            """);
+        var parts = read.Split(' ');
+        return new Drawn(parts[0], parts[1] == "true", int.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    private sealed record Drawn(string Visibility, bool HasFocus, int Frames);
 }

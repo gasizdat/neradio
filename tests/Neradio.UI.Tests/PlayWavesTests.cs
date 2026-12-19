@@ -1,4 +1,6 @@
+using AngleSharp.Dom;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Neradio.Core.Playback;
 using Neradio.Core.Stations;
 using Neradio.UI.Pages;
@@ -143,10 +145,10 @@ public sealed class PlayWavesTests : ScreenContext
         return page;
     }
 
-    private static AngleSharp.Dom.IElement BigButton<T>(IRenderedComponent<T> page) where T : Microsoft.AspNetCore.Components.IComponent =>
+    private static IElement BigButton<T>(IRenderedComponent<T> page) where T : IComponent =>
         page.Find("button.play-btn--big");
 
-    private static bool HasWaves<T>(IRenderedComponent<T> page) where T : Microsoft.AspNetCore.Components.IComponent
+    private static bool HasWaves<T>(IRenderedComponent<T> page) where T : IComponent
     {
         var button = BigButton(page);
         return button.HasAttribute("data-waves");
