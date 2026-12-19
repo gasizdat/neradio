@@ -88,8 +88,15 @@ public sealed class PicturesTests
         var library = TestStations.Library(TestStreams.Shared, renamed: null, ("Evening", [0, 1, 2]));
         await using var app = await AppSession.StartAsync(platform, new Dictionary<string, byte[]> { ["library.json"] = library });
 
+        var browseRow = Logo(".row", TestStations.First);
+        var playerBar = Logo(".player");
+        var nowPlaying = Logo(".now");
+        var groupCard = Logo(".group-card", "Evening");
+        var groupPage = Logo(".group-head");
+        var sideBar = Logo(".side .nav-item", "Evening");
+
         await app.ShowRowAsync(TestStations.First);
-        var list = await ShootSpotAsync(app, Logo(".row", TestStations.First), 1);
+        var list = await ShootSpotAsync(app, browseRow, 1);
         AssertColours(list, (0.5, 0.06, Red), (0.5, 0.94, Blue), (0.06, 0.25, Red), (0.94, 0.25, Red), (0.06, 0.75, Blue), (0.94, 0.75, Blue));
 
         await PickForFirstStationAsync(app, "wide.png", TestPictures.Framed(600, 400));
@@ -110,27 +117,27 @@ public sealed class PicturesTests
 
             await app.GoToAsync("");
             await app.ShowRowAsync(TestStations.First);
-            await AssertWholeAsync(app, Logo(".row", TestStations.First), (600, 400));
-            await AssertWholeAsync(app, Logo(".player"), (600, 400));
+            await AssertWholeAsync(app, browseRow, (600, 400));
+            await AssertWholeAsync(app, playerBar, (600, 400));
             await app.ScreenshotAsync($"logo-fit-browse-{layout}");
 
             await app.GoToAsync("now");
-            await AssertWholeAsync(app, Logo(".now"), (600, 400));
+            await AssertWholeAsync(app, nowPlaying, (600, 400));
             await app.ScreenshotAsync($"logo-fit-now-playing-{layout}");
 
             await app.GoToAsync("stations/0");
-            await AssertWholeAsync(app, Logo(".now"), (600, 400));
+            await AssertWholeAsync(app, nowPlaying, (600, 400));
             await app.ScreenshotAsync($"logo-fit-station-page-{layout}");
 
             await app.GoToAsync("groups");
-            await AssertWholeAsync(app, Logo(".group-card", "Evening"), (400, 600));
+            await AssertWholeAsync(app, groupCard, (400, 600));
             await app.ScreenshotAsync($"logo-fit-groups-{layout}");
 
             await app.ClickAsync(".group-card", "3 stations");
             await app.WaitForAsync(".group-head h1", "Evening");
-            await AssertWholeAsync(app, Logo(".group-head"), (400, 600));
+            await AssertWholeAsync(app, groupPage, (400, 600));
             if (desktop)
-                await AssertWholeAsync(app, Logo(".side .nav-item", "Evening"), (400, 600));
+                await AssertWholeAsync(app, sideBar, (400, 600));
             await app.ScreenshotAsync($"logo-fit-group-page-{layout}");
         }
     }
@@ -160,17 +167,20 @@ public sealed class PicturesTests
     // spot is in it, with the colour of the spot's background.
     private static async Task<Spot> ShootSpotAsync(AppSession app, string logo, double ratio)
     {
-        await app.Page.WaitAsync($$"""
+        var isShown = $$"""
             (() => {
                 const img = ({{logo}})?.querySelector('img');
                 return !!img && img.complete && !img.hidden && Math.abs(img.naturalWidth / img.naturalHeight - {{ratio.ToString(CultureInfo.InvariantCulture)}}) < 0.01;
             })()
-            """, what: "the logo's picture");
+            """;
+        await app.Page.WaitAsync(isShown, what: "the logo's picture");
+        // The picture is checked again with each measure, as a list that draws its rows afresh gives
+        // the logo an image that hasn't loaded yet.
         var measure = $$"""
             (() => {
-                const logo = {{logo}};
-                if (!logo)
+                if (!{{isShown}})
                     return null;
+                const logo = {{logo}};
                 logo.scrollIntoView({ block: 'center' });
                 const r = logo.getBoundingClientRect();
                 return { x: r.x, y: r.y, size: r.width, width: innerWidth, height: innerHeight, background: getComputedStyle(logo.querySelector('img')).backgroundColor };
@@ -193,12 +203,14 @@ public sealed class PicturesTests
             {
                 var rgb = where.GetProperty("background").GetString()!;
                 var colour = Regex.Matches(rgb, @"\d+").Select(match => byte.Parse(match.Value)).ToArray();
+                var x = where.GetProperty("x").GetDouble();
+                var y = where.GetProperty("y").GetDouble();
                 var width = where.GetProperty("width").GetDouble();
                 var height = where.GetProperty("height").GetDouble();
                 var size = where.GetProperty("size").GetDouble();
-                return new Spot(shot, where.GetProperty("x").GetDouble() / width, where.GetProperty("y").GetDouble() / height, size / width, size / height, [colour[2], colour[1], colour[0], 255]);
+                return new Spot(shot, x / width, y / height, size / width, size / height, [colour[2], colour[1], colour[0], 255]);
             }
-            Assert.True(DateTime.UtcNow < deadline, "The logo kept moving.");
+            Assert.True(DateTime.UtcNow < deadline, "The logo didn't show its picture and hold still.");
         }
     }
 
@@ -225,7 +237,8 @@ public sealed class PicturesTests
             points.AddRange([(left / 2, 0.5, spot.Background), (1 - left / 2, 0.5, spot.Background)]);
         if (top > 0)
             points.AddRange([(0.5, top / 2, spot.Background), (0.5, 1 - top / 2, spot.Background)]);
-        AssertColours(spot, points.ToArray());
+        var expected = points.ToArray();
+        AssertColours(spot, expected);
     }
 
     // The points are shares of the spot's width and height.
@@ -236,13 +249,18 @@ public sealed class PicturesTests
         {
             var pixel = TestPictures.PixelAt(spot.Shot, spot.X + x * spot.Width, spot.Y + y * spot.Height);
             var nearest = colours.MinBy(colour => Distance(colour, pixel));
-            var shown = string.Join(", ", pixel);
-            Assert.True(nearest == expected, $"At ({x:0.00}, {y:0.00}) the spot shows BGRA {shown}, which is nearer another colour.");
+            if (nearest != expected)
+            {
+                var shown = string.Join(", ", pixel);
+                var message = FormattableString.Invariant($"At ({x:0.00}, {y:0.00}) the spot shows BGRA {shown}, which is nearer another colour.");
+                Assert.Fail(message);
+            }
         }
     }
 
     private static int Distance(byte[] one, byte[] other) =>
         Enumerable.Range(0, 3).Sum(channel => (one[channel] - other[channel]) * (one[channel] - other[channel]));
+
     private static async Task<byte[]> PickForFirstStationAsync(AppSession app, string fileName, byte[] picture)
     {
         await app.ClickInRowAsync(TestStations.First, ".row-link");
@@ -255,7 +273,7 @@ public sealed class PicturesTests
         return (await app.ReadDataAsync("logos/" + stored))!;
     }
 
-    // The share of the viewport's width and height that the spot starts at and takes, and its
-    // screenshot of the viewport.
+    // The share of the screenshot's width and height that the spot starts at and takes, which is its
+    // share of the page's viewport, as the page fills the screen.
     private sealed record Spot(byte[] Shot, double X, double Y, double Width, double Height, byte[] Background);
 }
