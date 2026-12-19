@@ -65,7 +65,8 @@ keeps the logic and the screens testable without a device, and keeps the engine 
 ## Builds
 
 Both platforms build from the first code change (Q40). CI builds Android and Windows and runs the
-tests on every PR. The commands live with the code, in the solution and its scripts, not in this
+tests on every PR that touches more than docs and specs; one that touches `openspec/` has its specs
+validated. The commands live with the code, in the solution and its scripts, not in this
 document.
 
 ## Where to go next

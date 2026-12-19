@@ -1,10 +1,20 @@
 name: CI
 
+# A change that touches only these skips the build. Safe while main's ruleset requires no status
+# check: a required one would leave such a PR waiting on a run that never starts.
 on:
   push:
     branches: [main]
+    paths-ignore: &docs
+      - 'doc/**'
+      - 'openspec/**'
+      - '.agents/**'
+      - '.claude/**'
+      - '*.md'
+      - 'LICENSE'
 
   pull_request:
+    paths-ignore: *docs
 
 jobs:
   build-and-test:
