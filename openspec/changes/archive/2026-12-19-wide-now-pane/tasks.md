@@ -22,7 +22,7 @@
 
 ## 4. Verification
 
-- [ ] 4.1 Run `dotnet build Neradio.slnx`, `dotnet format whitespace --folder --include src/ tests/ --exclude **/bin/ **/obj/ --verify-no-changes`, the affected test classes, then `dotnet test --solution Neradio.Tests.slnf`, and the app tests with `NERADIO_APP_TESTS=windows,phone`. List the results in the PR.
+- [x] 4.1 Run `dotnet build Neradio.slnx`, `dotnet format whitespace --folder --include src/ tests/ --exclude **/bin/ **/obj/ --verify-no-changes`, the affected test classes, then `dotnet test --solution Neradio.Tests.slnf`, and the app tests with `NERADIO_APP_TESTS=windows,phone`. List the results in the PR.
 - [x] 4.2 Take screenshots of Browse, a group's page and the equalizer at 1280 px and in a maximized window with a station playing, and of Now playing at 1000 px, and check them by eye.
 
 ## Workflow follow-up
