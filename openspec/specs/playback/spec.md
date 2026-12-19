@@ -479,7 +479,7 @@ When the station's connection ends while it rebuffers, because the connection is
 - **THEN** the old one falls silent and doesn't play again, and the new one plays on
 
 ### Requirement: Rebuffering counts as playing
-While the selected station rebuffers, it SHALL count as playing for every other requirement: stopping it, the sleep timer, an interruption, a network change, a switch to another station, background playback, and the screens' play and stop buttons.
+While the selected station rebuffers, it SHALL count as playing for every other requirement: stopping it, the sleep timer, an interruption, a network change, a switch to another station, background playback, and the screens' play and stop buttons. The one exception is the waves around the large play button (station-page), which show only while the station's state is Playing.
 
 #### Scenario: Stop while rebuffering
 - **WHEN** a station rebuffers and the user presses its stop button in Browse
@@ -492,6 +492,10 @@ While the selected station rebuffers, it SHALL count as playing for every other 
 #### Scenario: Screen off while rebuffering
 - **WHEN** a station rebuffers on Android with the screen off
 - **THEN** the app keeps the audio focus and its background playback, and the station plays on once it has rebuffered
+
+#### Scenario: Waves while rebuffering
+- **WHEN** a station rebuffers and the user opens its page
+- **THEN** its large play button shows no waves, and still stops the station
 
 ### Requirement: Rebuffering level
 The first stall SHALL wait for 4 seconds of audio, and each further one for twice the level of the one before, up to 16 seconds, however many times the station stalls. The level SHALL start over at 4 seconds when the user plays a station, when a station plays again after an interruption, and when the network changes, and at nothing else, a reconnect included. A new connection SHALL still start to play once 4 seconds of its audio are buffered.
