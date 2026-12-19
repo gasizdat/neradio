@@ -11,6 +11,7 @@ namespace Neradio.App.Tests.Harness;
 internal sealed class WindowsApp : AppSession
 {
     private const int DevToolsPort = 9335;
+    private const int DesktopWidth = 1200;
     private const int FileNameBox = 1148;
     private const int SaveNameBox = 1001;
     private const int OkButton = 1;
@@ -39,7 +40,7 @@ internal sealed class WindowsApp : AppSession
         return Task.FromResult(names);
     }
 
-    public override Task UseLayoutAsync(bool desktop) => ResizeAsync(desktop ? 1200 : 700);
+    public override Task UseLayoutAsync(bool desktop) => ResizeAsync(desktop ? DesktopWidth : 700);
 
     public override Task<byte[]> ScreenAsync() => Page.CaptureAsync();
 
@@ -189,6 +190,9 @@ internal sealed class WindowsApp : AppSession
         _ = Task.Run(() => Listen(process, listening));
         var page = await Cdp.ConnectAsync(DevToolsPort, TimeSpan.FromSeconds(60));
         await OpenAsync(page);
+        // The app opens as wide as the last window was, which on the test PC is 1280 px or more, where the
+        // desktop layout shows the Now playing pane in place of the player bar that most tests read.
+        await ResizeAsync(DesktopWidth);
     }
 
     protected override async Task StopAsync()
