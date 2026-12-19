@@ -57,5 +57,5 @@ While the selected station's state is Playing, its large play button, on its pag
 
 #### Scenario: Reduced motion
 - **WHEN** the system asks for reduced motion, and `Jazz Lounge` plays
-- **THEN** its page's play button and the player bar's each show one ring that doesn't move or change
+- **THEN** its page's play button shows one ring that doesn't move or change, and on Browse so does the player bar's
 

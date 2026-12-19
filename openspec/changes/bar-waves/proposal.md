@@ -19,9 +19,12 @@ the waves on the bar's button too. #70's proposal kept them off it because the b
 - The requirement names the pane of a wide window (app-shell) among the places of the big button's
   waves. The pane reuses `StationView` and shows them already, as an app test pins; the text didn't
   name it, as the pane came after it.
-- Never two animations at once on one screen: the bar isn't shown on Now playing, on the selected
-  station's own page, or on a wide window, and the buttons that are show rings only for the selected
-  station.
+- Never two animations at once on one screen: once #124 lands, the bar isn't shown on Now playing,
+  on the selected station's own page, or on a wide window while a station is selected, and the
+  buttons that are show rings only for the selected station.
+
+This change builds on #124 (the pane, and no bar on the selected station's page): its proposal can
+merge before, but it is implemented after #124 merges, from `main`.
 
 It covers the user story's Feature 6 (complete information about the playing station). It settles
 no numbered open question.
