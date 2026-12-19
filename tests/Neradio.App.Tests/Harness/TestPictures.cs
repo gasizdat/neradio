@@ -8,7 +8,8 @@ using Windows.Storage.Streams;
 namespace Neradio.App.Tests.Harness;
 
 // Pictures for the pickers and the logos, made by Windows' own codecs. As shown, each is red in its
-// top half and blue in the bottom one, so a picture stored on its side shows. The WebP is neither.
+// top half and blue in the bottom one, so a picture stored on its side shows. The WebP and the framed
+// one are neither.
 internal static class TestPictures
 {
     public static byte[] Png(int width, int height, bool transparent = false) =>
@@ -20,6 +21,26 @@ internal static class TestPictures
 
     public static byte[] Jpeg(int width, int height) =>
         Encode(BitmapEncoder.JpegEncoderId, width, height, transparent: false, orientation: 1);
+
+    // Red along the edges, as wide as a quarter of the shorter side, and blue inside, so a picture
+    // cropped on any side shows no red there.
+    public static byte[] Framed(int width, int height)
+    {
+        var band = Math.Min(width, height) / 4;
+        var pixels = new byte[width * height * 4];
+        for (var row = 0; row < height; row++)
+        {
+            for (var column = 0; column < width; column++)
+            {
+                var isBand = column < band || column >= width - band || row < band || row >= height - band;
+                var at = (row * width + column) * 4;
+                pixels[at] = isBand ? (byte)0 : (byte)255;
+                pixels[at + 2] = isBand ? (byte)255 : (byte)0;
+                pixels[at + 3] = 255;
+            }
+        }
+        return Write(BitmapEncoder.PngEncoderId, width, height, pixels, orientation: 1);
+    }
 
     // A lossless WebP, all red, written here as Windows has no WebP encoder. Each of its prefix codes
     // has a single symbol, so its pixels take no bits.
@@ -100,6 +121,11 @@ internal static class TestPictures
                 pixels[at + 3] = transparent && column < width / 4 ? (byte)0 : (byte)255;
             }
         }
+        return Write(encoderId, width, height, pixels, orientation);
+    }
+
+    private static byte[] Write(Guid encoderId, int width, int height, byte[] pixels, ushort orientation)
+    {
         var stream = new InMemoryRandomAccessStream();
         var encoder = Wait(BitmapEncoder.CreateAsync(encoderId, stream));
         encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Straight, (uint)width, (uint)height, 96, 96, pixels);

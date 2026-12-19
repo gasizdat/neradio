@@ -349,7 +349,8 @@ p { margin: 0; }
 .eq-band { display: flex; flex: 1 0 32px; flex-direction: column; align-items: center; gap: 6px; }
 .eq-band input { writing-mode: vertical-lr; direction: rtl; width: 28px; height: 180px; accent-color: var(--accent); }
 
-/* Logos: the initials tile, with the station's own image over it while that image is usable. */
+/* Logos: the initials tile, with the station's own image over it while that image is usable. The
+   picture shows whole, and the image's background fills what a picture that isn't square leaves. */
 .logo {
   position: relative;
   display: grid;
@@ -366,7 +367,7 @@ p { margin: 0; }
   font-size: calc(var(--size, 44px) * 0.36);
   letter-spacing: 0.02em;
 }
-.logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: var(--surface-2); }
+.logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; background: var(--surface-2); }
 /* Set by the image's own error and load handlers, and display: block above would override it. */
 .logo img[hidden] { display: none; }
 

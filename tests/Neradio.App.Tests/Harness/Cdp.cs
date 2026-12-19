@@ -84,11 +84,16 @@ internal sealed class Cdp : IAsyncDisposable
 
     public async Task ScreenshotAsync(string path)
     {
-        var result = await SendAsync("Page.captureScreenshot", new { format = "png" });
-        var data = result.GetProperty("data").GetString()!;
-        var bytes = Convert.FromBase64String(data);
+        var bytes = await CaptureAsync();
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await File.WriteAllBytesAsync(path, bytes);
+    }
+
+    public async Task<byte[]> CaptureAsync()
+    {
+        var result = await SendAsync("Page.captureScreenshot", new { format = "png" });
+        var data = result.GetProperty("data").GetString()!;
+        return Convert.FromBase64String(data);
     }
 
     public async ValueTask DisposeAsync()

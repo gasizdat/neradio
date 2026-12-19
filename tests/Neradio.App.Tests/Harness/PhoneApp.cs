@@ -68,6 +68,13 @@ internal sealed partial class PhoneApp : AppSession
         _webView = null;
     }
 
+    // Woken first, as a screen that timed out since the last tap captures as black.
+    public override async Task<byte[]> ScreenAsync()
+    {
+        await WakeAsync();
+        return await Adb.RunBytesAsync(null, "exec-out", "screencap", "-p");
+    }
+
     public override async Task<MediaInfo?> MediaControlsAsync()
     {
         var session = await MediaSessionAsync();
