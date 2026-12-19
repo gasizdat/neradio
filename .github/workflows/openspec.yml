@@ -1,0 +1,28 @@
+name: OpenSpec
+
+on:
+  push:
+    branches: [main]
+    paths: &specs
+      - 'openspec/**'
+      - '.github/workflows/openspec.yml'
+
+  pull_request:
+    paths: *specs
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # The CLI needs Node 22.12 or newer.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      # Not --strict: some specs' requirements still run past its 500-character limit.
+      - name: Validate
+        run: npx --yes @fission-ai/openspec@2.0.0 validate --all --no-interactive
