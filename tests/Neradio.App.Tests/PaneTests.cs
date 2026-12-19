@@ -115,6 +115,36 @@ public sealed class PaneTests
         await app.ScreenshotAsync("pane-1800");
     }
 
+    // For a person to look at; the run keeps them in TestResults/app-tests.
+    [Fact]
+    public async Task ScreenshotsOfThePaneBesideEachScreen()
+    {
+        AppTarget.SkipUnlessAsked(Platform.Windows);
+        var library = TestStations.Library(TestStreams.Shared, renamed: null, ("Evening", [0, 1, 2]));
+        await using var app = await AppSession.StartAsync(Platform.Windows, new Dictionary<string, byte[]> { ["library.json"] = library });
+        var windows = (WindowsApp)app;
+        await app.ClickInRowAsync(TestStations.First, ".play-btn");
+
+        foreach (var width in new[] { 1280, 1800 })
+        {
+            await windows.ResizeAsync(width);
+            await app.GoToAsync("");
+            await app.WaitForAsync(".pane .now-name");
+            await app.ScreenshotAsync($"pane-browse-{width}");
+            await app.GoToAsync("groups");
+            await app.ClickAsync(".group-card", "3 stations");
+            await app.WaitForAsync(".list .row");
+            await app.ScreenshotAsync($"pane-group-{width}");
+            await app.GoToAsync("now/equalizer");
+            await app.WaitForAsync(".pane .now-name");
+            await app.ScreenshotAsync($"pane-equalizer-{width}");
+        }
+        await windows.ResizeAsync(1000);
+        await app.GoToAsync("now");
+        await app.WaitForAsync(".main .now-name");
+        await app.ScreenshotAsync("now-playing-1000");
+    }
+
     // A phone in landscape is about 850 px wide: the desktop layout, with no pane.
     [Fact]
     public async Task NoPaneOnThePhoneInLandscape()
