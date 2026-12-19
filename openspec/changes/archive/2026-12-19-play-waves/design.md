@@ -33,8 +33,9 @@ inset: 0`, or they would become grid items beside the icon. A pseudo-element dra
 `transform` and `opacity` are what the compositor animates, without layout or paint, which is the
 Android cost question's answer in code. The rings are `pointer-events: none`. They must sit behind the icon yet above the page,
 so the button gets `isolation: isolate`, which makes it a stacking context without a `z-index` of
-its own, and the pseudo-elements `z-index: -1`: they paint behind the button's background and its
-icon, and in front of whatever is behind the button. A bare `z-index: -1` without the isolation
+its own, and the pseudo-elements `z-index: -1`: they paint above the button's own background and
+behind its icon, and in front of whatever is behind the button. The ring starts at the button's edge,
+so its border shows only outside the button. A bare `z-index: -1` without the isolation
 would send them behind the page's background, and without any `z-index` they would paint over the
 icon.
 
@@ -48,20 +49,17 @@ size, the ring would pass the neighbours while it was still about a third visibl
 
 ### While the app isn't in front
 
-Nothing in the app reacts to the window's focus or visibility today, so what stops the rings is the
-engine's: Chromium stops drawing a page that isn't visible, and that is the reason to expect that
-the rings cost nothing in the background. That is an expectation to check, on both platforms, in
-the cases the tasks list: focus lost to another window, the window inactive, minimized or covered,
-and on Android the app in the background, the screen off, split-screen with another app in front,
-and the notification shade pulled down. Audio plays in all of them, through the foreground service
-on Android, which may keep the WebView ticking where a page would stop.
+The check found that Windows' WebView2 reports a minimized window as hidden and draws no frame,
+while the A73's page, sent home or with the screen off, reports hidden and still draws frames for as long as the page asks
+for them (52 in a second, to a frame counter). Audio plays on in the foreground service, which may
+be why the WebView isn't stopped. So the page pauses the rings itself: `neradio.js` sets
+`data-hidden` on the document on `visibilitychange`, and the CSS sets the rings'
+`animation-play-state` to paused under it. `PlayButton` doesn't need to know. It isn't shown that
+the animation alone would keep drawing while hidden.
 
-What each case should do: a window that is visible but without focus keeps its rings, as the audio
-plays on and it still says so; a window that isn't visible shows none. If the check finds a case
-where a hidden page still runs the animation, a `visibilitychange` handler sets the rings paused
-while `document.hidden`, in `neradio.js`, which `PlayButton` doesn't need to know about. The
-check's results go in the PR, and the choice for an unfocused but visible window is the owner's: it
-stays running unless review says otherwise.
+A window that is shown but has lost the focus keeps its rings, as the audio plays on and it still
+says so: the choice of the owner, which stays unless review says otherwise. The tests pin it on
+Windows (focus taken by the desktop) and on the phone (the notification shade pulled down).
 
 ### Reduced motion
 

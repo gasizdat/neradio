@@ -20,8 +20,12 @@ While the selected station's state is Playing, its large play button, on its pag
 - **THEN** its play button shows no rings while it rebuffers, and shows them again once it plays
 
 #### Scenario: App not in front
-- **WHEN** `Jazz Lounge` plays and the app is minimized, covered by another window, in the background on Android, or the screen is off
-- **THEN** the rings are not running, and they run again when the app is back in front
+- **WHEN** `Jazz Lounge` plays and the app's window is minimized on Windows, or the app is sent to the background or the screen is turned off on Android
+- **THEN** the rings are paused, and they run again when the app is back in front
+
+#### Scenario: App shown without the focus
+- **WHEN** `Jazz Lounge` plays and the app's window is still shown but another window has the focus, or the notification shade covers the app on Android
+- **THEN** the rings go on running
 
 #### Scenario: Waves start and stop with the sound
 - **WHEN** the user presses the play button on the page of a station and, once it plays, presses it again to stop it

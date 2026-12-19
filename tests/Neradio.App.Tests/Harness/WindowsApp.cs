@@ -43,6 +43,27 @@ internal sealed class WindowsApp : AppSession
 
     public override Task<byte[]> ScreenAsync() => Page.CaptureAsync();
 
+    public override Task HideAsync()
+    {
+        Native.ShowWindow(_process!.MainWindowHandle, Native.Minimize);
+        return Task.CompletedTask;
+    }
+
+    // The desktop takes the focus, and the window stays where it is.
+    public override Task UnfocusAsync()
+    {
+        Native.SetForegroundWindow(Native.GetShellWindow());
+        return Task.CompletedTask;
+    }
+
+    public override Task ReturnAsync()
+    {
+        var window = _process!.MainWindowHandle;
+        Native.ShowWindow(window, Native.Restore);
+        Native.SetForegroundWindow(window);
+        return Task.CompletedTask;
+    }
+
     // The window sized so the page is that many CSS pixels wide.
     public async Task ResizeAsync(int width)
     {
@@ -299,6 +320,8 @@ internal sealed class WindowsApp : AppSession
     {
         public const int SetText = 0x000C;
         public const int Click = 0x00F5;
+        public const int Minimize = 6;
+        public const int Restore = 9;
 
         public delegate bool EnumWindowsProc(nint window, nint parameter);
 
@@ -313,6 +336,15 @@ internal sealed class WindowsApp : AppSession
 
         [DllImport("user32.dll")]
         public static extern bool MoveWindow(nint window, int x, int y, int width, int height, bool repaint);
+
+        [DllImport("user32.dll")]
+        public static extern bool ShowWindow(nint window, int command);
+
+        [DllImport("user32.dll")]
+        public static extern bool SetForegroundWindow(nint window);
+
+        [DllImport("user32.dll")]
+        public static extern nint GetShellWindow();
 
         [DllImport("user32.dll")]
         public static extern bool GetWindowRect(nint window, out Rect rect);

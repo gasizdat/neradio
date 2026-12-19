@@ -66,6 +66,16 @@ internal abstract class AppSession : IAsyncDisposable
     // and smaller than the screen shows it.
     public abstract Task<byte[]> ScreenAsync();
 
+    // The app out of sight, as a minimized window or the phone's home screen leaves it.
+    public abstract Task HideAsync();
+
+    // The app in sight but not in front: another window has the focus, or the phone's notification
+    // shade is pulled down over it.
+    public abstract Task UnfocusAsync();
+
+    // The app in front again, after either.
+    public abstract Task ReturnAsync();
+
     public abstract Task<MediaInfo?> MediaControlsAsync();
 
     // Whether the media controls show the app as playing, so their button and a headset's pause it.
