@@ -28,3 +28,11 @@
 ## Workflow follow-up
 
 - Archive the change in the implementation PR, so `openspec/specs/` describes what's built.
+
+## 5. No player bar on the selected station's own page
+
+Added in review: the owner wants no bar or mini-player on the selected station's page, at any width.
+
+- [x] 5.1 `PlayerBar` takes the page's station and marks `.player-inner` with `data-own` for the selected one; the shell passes it; `.player:has([data-own])` is hidden in `neradio.css`.
+- [x] 5.2 bUnit tests in `ShellTests`: the mark on the selected station's page, not on another's or on Browse, and following a change of station.
+- [ ] 5.3 App test, on Windows at 1000 px and the phone in landscape and in the phone layout: no bar on the selected station's page, playing or stopped, and the bar on another station's page.

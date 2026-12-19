@@ -25,7 +25,7 @@ The app SHALL use the phone layout when its window is less than 850 px wide, and
 - **THEN** it uses the desktop layout, with the side bar and the user's groups
 
 ### Requirement: Desktop layout
-The desktop layout SHALL have a side bar with a link to each screen, and a player bar along the bottom of the window that's shown on every screen except Now playing, which has the player's controls itself. From 1280 px of window width, the player bar SHALL show only as "Player bar on wide windows" says. The side bar SHALL link to Browse, Now playing, Groups and Settings, and under them list the user's groups, in their order, each with its logo and linking to its page. The station page and a group's page SHALL have a Back link to the screen the user came from.
+The desktop layout SHALL have a side bar with a link to each screen, and a player bar along the bottom of the window that's shown on every screen except Now playing and the selected station's own page, which have the player's controls themselves. From 1280 px of window width, the player bar SHALL show only as "Player bar on wide windows" says. The side bar SHALL link to Browse, Now playing, Groups and Settings, and under them list the user's groups, in their order, each with its logo and linking to its page. The station page and a group's page SHALL have a Back link to the screen the user came from.
 
 #### Scenario: Side bar
 - **WHEN** the app uses the desktop layout
@@ -34,6 +34,10 @@ The desktop layout SHALL have a side bar with a link to each screen, and a playe
 #### Scenario: Player bar on every screen
 - **WHEN** the app's window is 1000 px wide, a station is selected, and the user moves from Browse to Now playing and back
 - **THEN** the player bar is shown on Browse, and not on Now playing
+
+#### Scenario: No player bar on the selected station's page
+- **WHEN** the app's window is 1000 px wide and `Jazz Lounge` is selected, playing or stopped, and the user opens the page of `Jazz Lounge`, and then that of `Radio Bremen`
+- **THEN** the player bar is not shown on the page of `Jazz Lounge`, and is shown on that of `Radio Bremen`
 
 #### Scenario: Groups in the side bar
 - **WHEN** the app uses the desktop layout and the user has Favorites and `Night drive`
@@ -173,7 +177,7 @@ On Android, when the system ends the screens' renderer while the app is in the b
 - **THEN** the app shows the station as stopped
 
 ### Requirement: Phone layout with tabs
-The phone layout SHALL have a top bar with the screen's title, and a mini-player above the bottom of the screen on every screen except Now playing, which has the player's controls itself. Tabs at the bottom SHALL link to Browse, Groups and Settings. Tapping the mini-player SHALL open Now playing. Now playing, the station page and a group's page SHALL have a Back button in the top bar, to the screen the user came from.
+The phone layout SHALL have a top bar with the screen's title, and a mini-player above the bottom of the screen on every screen except Now playing and the selected station's own page, which have the player's controls themselves. Tabs at the bottom SHALL link to Browse, Groups and Settings. Tapping the mini-player SHALL open Now playing. Now playing, the station page and a group's page SHALL have a Back button in the top bar, to the screen the user came from.
 
 #### Scenario: Tab bar
 - **WHEN** the app uses the phone layout and shows Browse
@@ -182,6 +186,10 @@ The phone layout SHALL have a top bar with the screen's title, and a mini-player
 #### Scenario: Mini-player opens Now playing
 - **WHEN** a station is selected and the user taps the mini-player
 - **THEN** Now playing opens, without a mini-player, with the station's name as the top bar's title and a Back button in it
+
+#### Scenario: No mini-player on the selected station's page
+- **WHEN** the app uses the phone layout and `Jazz Lounge` is selected, playing or stopped, and the user opens the page of `Jazz Lounge`, and then that of `Radio Bremen`
+- **THEN** the mini-player is not shown on the page of `Jazz Lounge`, and is shown on that of `Radio Bremen`
 
 #### Scenario: Back from Now playing
 - **WHEN** the user opened Now playing from Browse and taps Back

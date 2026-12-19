@@ -23,9 +23,9 @@ the phone's media query.
 the pane, Now playing and the station page.
 
 **Non-Goals:** a slimmer side bar; a lower 850 px switch; a pane that shows a station other than
-the selected one, such as the row last clicked in Browse; any change to the phone layout. Between
-850 and 1279 px, the selected station's own page keeps the player bar, as now, so its star, sleep
-timer and play button show twice there: the owner asked to hide the bar on Now playing.
+the selected one, such as the row last clicked in Browse; any other change to the phone layout. The owner
+asked to hide the bar on Now playing, and in review on the selected station's own page too, in every
+layout and at every width, since it repeats the page's own star, sleep timer and play button.
 
 ## Decisions
 
@@ -91,6 +91,13 @@ the pane, which stretches Browse's rows with nothing more to show in them.
 
 *Alternative:* an attribute on `.app` set by the shell for each case. It needs the shell to follow
 the player's state, which `:has` reads from the markup that's already there.
+
+On the selected station's own page the bar is hidden at every width and in the phone layout too, which
+the owner asked for in review. `PlayerBar` takes the station the screen is the page of, as `NowPane`
+does, and marks its `.player-inner` with `data-own` when that is the selected station, so it follows
+the player when the station changes from the media controls, and a stopped station still counts.
+`.player:has([data-own])` is hidden next to the Now playing rule. The Equalizer screen keeps the bar:
+it has no play button.
 
 On the Equalizer screen for the selected station, the pane shows: the screen has no play button
 of its own, and on a wide window the bar is hidden, so the pane is where playback is controlled.

@@ -145,11 +145,12 @@ public sealed class PaneTests
         await app.ScreenshotAsync("now-playing-1000");
     }
 
-    // Now playing has the player's controls itself, so no bar repeats them: in the desktop layout from 850
-    // px, which is Windows at 1000 px and the phone in landscape, and in the phone layout.
+    // Now playing and the selected station's own page have the player's controls themselves, so no bar repeats
+    // them: in the desktop layout from 850 px, which is Windows at 1000 px and the phone in landscape, and in
+    // the phone layout. Another station's page has no controls for the selected one.
     [Theory]
     [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
-    public async Task NoPlayerBarOnNowPlayingBelowTheWidthOfThePane(Platform platform)
+    public async Task NoPlayerBarOnNowPlayingNorTheSelectedStationsPageBelowTheWidthOfThePane(Platform platform)
     {
         await using var app = await AppSession.StartAsync(platform);
         if (app is WindowsApp windows)
@@ -160,6 +161,9 @@ public sealed class PaneTests
         await app.ClickInRowAsync(TestStations.First, ".play-btn");
         await app.WaitForAsync(".now-mini .lamp[data-status=playing]");
         Assert.True(await app.IsShownAsync(Bar), "No player bar on Browse.");
+        await app.GoToAsync("stations/0");
+        await app.WaitForAsync(".main .now-name", TestStations.First);
+        Assert.False(await app.IsShownAsync(Bar), "A player bar on the selected station's own page, playing.");
 
         await app.GoToAsync("now");
         await app.WaitForAsync(".main .now-name", TestStations.First);
@@ -169,11 +173,23 @@ public sealed class PaneTests
         await app.GoToAsync("");
         await app.WaitForAsync(".now-mini .lamp[data-status=stopped]");
         Assert.True(await app.IsShownAsync(Bar), "No player bar on Browse again.");
+        await app.GoToAsync("stations/0");
+        await app.WaitForAsync(".main .now-name", TestStations.First);
+        Assert.False(await app.IsShownAsync(Bar), "A player bar on the selected station's own page, stopped.");
+        await app.GoToAsync("stations/1");
+        await app.WaitForAsync(".main .now-name", TestStations.Second);
+        Assert.True(await app.IsShownAsync(Bar), "No player bar on another station's page.");
 
         await app.UseLayoutAsync(desktop: false);
         await app.GoToAsync("now");
         await app.WaitForAsync(".main .now-name", TestStations.First);
         Assert.False(await app.IsShownAsync(Bar), "A mini-player on Now playing in the phone layout.");
+        await app.GoToAsync("stations/0");
+        await app.WaitForAsync(".main .now-name", TestStations.First);
+        Assert.False(await app.IsShownAsync(Bar), "A mini-player on the selected station's own page in the phone layout.");
+        await app.GoToAsync("stations/1");
+        await app.WaitForAsync(".main .now-name", TestStations.Second);
+        Assert.True(await app.IsShownAsync(Bar), "No mini-player on another station's page in the phone layout.");
     }
 
     // A phone in landscape is about 850 px wide: the desktop layout, with no pane.

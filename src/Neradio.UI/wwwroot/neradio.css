@@ -521,9 +521,10 @@ p { margin: 0; }
 /* ---------- Player bar (desktop) and mini-player (phone) ---------- */
 
 .player { grid-area: player; border-top: 1px solid var(--line); }
-/* Now playing has the player's controls itself, so a player bar or a mini-player would repeat them. From
-   1280 px, while a station is selected, the pane shows it instead, on every screen. */
-.app[data-route="now"] .player, .app[data-wide] .player:has(.now-mini) { display: none; }
+/* Now playing and the selected station's own page have the player's controls themselves, so a player bar or a
+   mini-player would repeat them. From 1280 px, while a station is selected, the pane shows it instead, on
+   every screen. */
+.app[data-route="now"] .player, .app[data-wide] .player:has(.now-mini), .player:has([data-own]) { display: none; }
 .player .logo { --size: 40px; }
 .player-inner {
   display: grid;
