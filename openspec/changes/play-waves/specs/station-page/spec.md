@@ -11,6 +11,14 @@ While the selected station's state is Playing, its large play button, on its pag
 - **WHEN** `Jazz Lounge` is connecting, reconnecting, buffering or interrupted, and the user opens its page
 - **THEN** its play button shows no rings
 
+#### Scenario: On Now playing
+- **WHEN** `Jazz Lounge` plays, and the user opens Now playing
+- **THEN** the rings spread out from its play button
+
+#### Scenario: Waves come back after a rebuffer
+- **WHEN** `Jazz Lounge` rebuffers with its page open, and then plays on
+- **THEN** its play button shows no rings while it rebuffers, and shows them again once it plays
+
 #### Scenario: Waves start and stop with the sound
 - **WHEN** the user presses the play button on the page of a station and, once it plays, presses it again to stop it
 - **THEN** the rings show once the state is Playing, and are gone once it's stopped

@@ -31,8 +31,16 @@ times it while its opacity goes from 0.5 to 0. `.play-btn` is an `inline-grid` w
 `position`, so the button gets `position: relative` and the pseudo-elements `position: absolute;
 inset: 0`, or they would become grid items beside the icon. A pseudo-element draws no extra node, and
 `transform` and `opacity` are what the compositor animates, without layout or paint, which is the
-Android cost question's answer in code. The rings are `pointer-events: none` and sit behind the
-button's icon.
+Android cost question's answer in code. The rings are `pointer-events: none`. They must sit behind the icon yet above the page,
+so the button gets `isolation: isolate`, which makes it a stacking context without a `z-index` of
+its own, and the pseudo-elements `z-index: -1`: they paint behind the button's background and its
+icon, and in front of whatever is behind the button. A bare `z-index: -1` without the isolation
+would send them behind the page's background, and without any `z-index` they would paint over the
+icon.
+
+The second ring starts half a cycle in with a negative `animation-delay` (-1.2 s of a 2.4 s cycle),
+so it is already mid-flight when the button starts to show, rather than waiting as a solid ring at
+rest.
 
 The scale stops at 1.4 because the controls row (`.now-controls`) has a 16 px gap: a 72 px button
 at 1.4 reaches 14 px beyond itself, still inside the gap, where the ring has faded out. At twice the
@@ -52,7 +60,11 @@ animation, and `::after` is hidden, next to the lamp's existing rule.
 
 ## Risks
 
-- A CSS animation that runs for hours may cost battery on the A73. The tasks measure it by hand and
-  by the app test's animation check, and the fallback is the still ring everywhere.
-- A transform adds to a page's scrollable overflow. At 1.4 times the ring reaches 14 px beyond the
-  button, so the tasks check that nothing scrolls sideways on the phone.
+- A CSS animation that runs for hours may cost battery on the A73. The tasks measure it by hand,
+  with the system's own figures rather than the battery percentage, and the fallback is the still
+  ring everywhere. The app test only checks that an animation runs, not what it costs.
+- A transform adds to the scrollable overflow of `.main`, which scrolls (`overflow-y: auto`, so
+  `overflow-x` computes to `auto` too). At 1.4 times the ring reaches 14.4 px beyond the 72 px
+  button, and `.page` has at least 16 px of padding on each side (`--gutter-l` and `--gutter-r`), so
+  a button at the edge of a wrapped controls row still keeps the ring inside the page. The tasks
+  check it on the phone at its narrowest width, with the controls wrapped.

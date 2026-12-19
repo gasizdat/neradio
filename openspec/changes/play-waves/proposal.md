@@ -46,6 +46,7 @@ None.
 ### Modified Capabilities
 
 - `station-page`: a new requirement, "Waves around the play button while the station plays".
+- `playback`: "Rebuffering counts as playing" names the waves as its one exception, with a scenario.
 
 ## Impact
 
@@ -55,4 +56,4 @@ None.
   form.
 - Tests: `Neradio.UI.Tests` for when the button carries the attribute, and `Neradio.App.Tests` for
   the animation running or not on Windows and on the phone, and the still ring under reduced motion.
-- No change to playback, the library or the layouts.
+- No change to how the player plays, to the library or to the layouts.
