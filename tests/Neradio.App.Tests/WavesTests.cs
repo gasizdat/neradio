@@ -332,6 +332,7 @@ public sealed class WavesTests
         Assert.Equal(0, running);
         await SaveScreenAsync(app, "waves-group");
     }
+
     // From the screen itself: the phone's DevTools capture drew the rings' button with a stop icon at
     // half its size, which the screen doesn't show.
     private static async Task SaveScreenAsync(AppSession app, string name)

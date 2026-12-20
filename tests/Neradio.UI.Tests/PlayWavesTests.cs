@@ -7,7 +7,7 @@ using Neradio.UI.Pages;
 
 namespace Neradio.UI.Tests;
 
-// The waves around the big play button and the player bar's are the CSS's: bUnit sees the attribute that turns them on.
+// The waves around the play buttons are the CSS's: bUnit sees the attribute that turns them on.
 public sealed class PlayWavesTests : ScreenContext
 {
     private static readonly Uri Jazz = new("https://a.example/live");
@@ -203,6 +203,7 @@ public sealed class PlayWavesTests : ScreenContext
         browse.WaitForAssertion(() => Assert.Equal(PlayerState.Buffering, Player.State));
         browse.WaitForAssertion(() => Assert.Empty(RowsWithWaves(browse)));
     }
+
     private IRenderedComponent<StationPage> RenderPage(string name)
     {
         var index = IndexOf(name);
