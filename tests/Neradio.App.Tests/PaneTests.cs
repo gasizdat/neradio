@@ -50,6 +50,8 @@ public sealed class PaneTests
                 .map(animation => animation.effect.pseudoElement)].sort()
             """);
         Assert.Equal(["::after", "::before"], rings);
+        var barRings = await app.Page.EvaluateAsync<int>("document.querySelector('.player .play-btn').getAnimations({ subtree: true }).length");
+        Assert.Equal(0, barRings);
 
         await app.ClickAsync(".pane [aria-label='Sleep timer']");
         await app.WaitForAsync(".sheet");

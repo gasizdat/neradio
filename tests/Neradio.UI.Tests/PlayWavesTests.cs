@@ -7,7 +7,7 @@ using Neradio.UI.Pages;
 
 namespace Neradio.UI.Tests;
 
-// The waves around the big play button are the CSS's: bUnit sees the attribute that turns them on.
+// The waves around the play buttons are the CSS's: bUnit sees the attribute that turns them on.
 public sealed class PlayWavesTests : ScreenContext
 {
     private static readonly Uri Jazz = new("https://a.example/live");
@@ -124,17 +124,84 @@ public sealed class PlayWavesTests : ScreenContext
     }
 
     [Fact]
-    public void NoWavesOnTheSmallButtons()
+    public void WavesOnThePlayerBarWhilePlayingAndNotInTheOtherStates()
+    {
+        var station = Known("Jazz Lounge");
+        Serve(Jazz);
+        var bar = Render<PlayerBar>();
+
+        Player.Play(station);
+        bar.WaitForAssertion(() => Assert.Equal(PlayerState.Connecting, Player.State));
+        Assert.False(BarHasWaves(bar));
+
+        Plays(station);
+        bar.WaitForAssertion(() => Assert.True(BarHasWaves(bar)));
+
+        Stalls();
+        bar.WaitForAssertion(() => Assert.Equal(PlayerState.Buffering, Player.State));
+        bar.WaitForAssertion(() => Assert.False(BarHasWaves(bar)));
+        Resumes();
+        bar.WaitForAssertion(() => Assert.True(BarHasWaves(bar)));
+
+        Drops(station);
+        bar.WaitForAssertion(() => Assert.Equal(PlayerState.Reconnecting, Player.State));
+        bar.WaitForAssertion(() => Assert.False(BarHasWaves(bar)));
+    }
+
+    [Fact]
+    public void NoWavesOnThePlayerBarWhileInterruptedOrStopped()
+    {
+        Play(Known("Jazz Lounge"));
+        var bar = Render<PlayerBar>();
+        Assert.True(BarHasWaves(bar));
+
+        Player.Stop(StopKind.Interruption);
+
+        bar.WaitForAssertion(() => Assert.Equal(PlayerState.Interrupted, Player.State));
+        bar.WaitForAssertion(() => Assert.False(BarHasWaves(bar)));
+        Plays(Known("Jazz Lounge"));
+        Player.Stop(StopKind.User);
+        bar.WaitForAssertion(() => Assert.Equal(PlayerState.Stopped, Player.State));
+        bar.WaitForAssertion(() => Assert.False(BarHasWaves(bar)));
+    }
+
+    [Fact]
+    public void WavesOnThePlayingStationsRowAndNotOnTheOthers()
     {
         Play(Known("Jazz Lounge"));
 
         var browse = Render<Browse>();
-        var bar = Render<PlayerBar>();
 
         browse.WaitForElement(".row");
-        var playing = browse.FindAll(".row button.play-btn").Single(button => button.GetAttribute("aria-label") == "Stop Jazz Lounge");
-        Assert.Null(playing.GetAttribute("data-waves"));
-        Assert.Null(bar.Find("button.play-btn").GetAttribute("data-waves"));
+        Assert.Equal(["Jazz Lounge"], RowsWithWaves(browse));
+    }
+
+    [Fact]
+    public void WavesOnThePlayingStationsRowInAGroupAndNotOnTheOthers()
+    {
+        Load();
+        var night = Library.CreateGroup("Night drive")!;
+        Library.Add(night, Known("Night Radio"));
+        Library.Add(night, Known("Jazz Lounge"));
+        Play(Known("Jazz Lounge"));
+
+        var page = Render<GroupPage>(parameters => parameters.Add(p => p.Key, Routes.OfGroup(night)["groups/".Length..]));
+
+        page.WaitForElement(".row");
+        Assert.Equal(["Jazz Lounge"], RowsWithWaves(page));
+    }
+
+    [Fact]
+    public void NoWavesOnTheRowsWhileTheStationRebuffers()
+    {
+        Play(Known("Jazz Lounge"));
+        var browse = Render<Browse>();
+        browse.WaitForElement(".row");
+
+        Stalls();
+
+        browse.WaitForAssertion(() => Assert.Equal(PlayerState.Buffering, Player.State));
+        browse.WaitForAssertion(() => Assert.Empty(RowsWithWaves(browse)));
     }
 
     private IRenderedComponent<StationPage> RenderPage(string name)
@@ -147,6 +214,12 @@ public sealed class PlayWavesTests : ScreenContext
 
     private static IElement BigButton<T>(IRenderedComponent<T> page) where T : IComponent =>
         page.Find("button.play-btn--big");
+
+    private static string[] RowsWithWaves<T>(IRenderedComponent<T> page) where T : IComponent =>
+        [.. page.FindAll(".row").Where(row => row.QuerySelector("button.play-btn")!.HasAttribute("data-waves")).Select(row => row.QuerySelector(".row-title > span")!.TextContent)];
+
+    private static bool BarHasWaves(IRenderedComponent<PlayerBar> bar) =>
+        bar.Find("button.play-btn").HasAttribute("data-waves");
 
     private static bool HasWaves<T>(IRenderedComponent<T> page) where T : IComponent
     {

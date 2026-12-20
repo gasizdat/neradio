@@ -1,11 +1,11 @@
-@* Plays the station, or stops it while it's the one playing, connecting, reconnecting or interrupted. The big
-   button shows waves only while the station plays: the other active states are silent. *@
+@* Plays the station, or stops it while it's the one playing, connecting, reconnecting or interrupted. The station's
+   buttons show waves only while it plays: the other active states are silent. *@
 @inject Player Player
 
 @{
     var active = PlayerStatus.IsActive(Player, Station);
     var label = (active ? "Stop " : "Play ") + Station.DisplayName;
-    var waves = Big && Player.Station == Station && Player.State == PlayerState.Playing;
+    var waves = Player.Station == Station && Player.State == PlayerState.Playing;
 }
 <button class="play-btn @(Big ? "play-btn--big" : null)" data-waves="@(waves ? "" : null)" aria-label="@label" @onclick="() => PlayerStatus.Toggle(Player, Station)">
     <Icon Name="@(active ? "stop" : "play")" />

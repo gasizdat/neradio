@@ -48,7 +48,7 @@ The desktop layout SHALL have a side bar with a link to each screen, and a playe
 - **THEN** the group's page is shown
 
 ### Requirement: Player bar
-The player bar, and the mini-player in the phone layout, SHALL show the selected station's logo and name, and one line of status, and a button that plays the station when it's stopped, also when it stopped because its format isn't supported, and stops it otherwise. Before any station is selected, it SHALL say that nothing is playing and that a station can be picked in Browse.
+The player bar, and the mini-player in the phone layout, SHALL show the selected station's logo and name, and one line of status, and a button that plays the station when it's stopped, also when it stopped because its format isn't supported, and stops it otherwise. While the station plays, that button SHALL show the waves that the requirement "Waves around the play button while the station plays" (station-page) describes. Before any station is selected, it SHALL say that nothing is playing and that a station can be picked in Browse.
 
 #### Scenario: Nothing selected
 - **WHEN** the app starts and no station has been played
@@ -61,6 +61,14 @@ The player bar, and the mini-player in the phone layout, SHALL show the selected
 #### Scenario: Play from the player bar
 - **WHEN** a station is stopped and the user presses the player bar's button
 - **THEN** the station plays
+
+#### Scenario: Waves on the player bar
+- **WHEN** a station plays, the app's window is 1000 px wide, and Browse is shown
+- **THEN** the rings spread out from the player bar's play button
+
+#### Scenario: Waves on the mini-player
+- **WHEN** a station plays, the app uses the phone layout, and Browse is shown
+- **THEN** the rings spread out from the mini-player's play button
 
 ### Requirement: Status line
 The player bar's status line SHALL show the track title while the station plays and reports one. Otherwise it SHALL say which of these applies:
