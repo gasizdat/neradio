@@ -23,6 +23,9 @@ the waves on the bar's button too. #70's proposal kept them off it because the b
 - Never two animations at once on one screen: once #124 lands, the bar isn't shown on Now playing,
   on the selected station's own page, or on a wide window while a station is selected, and the
   buttons that are show rings only for the selected station.
+- `openspec/config.yaml` gains a rule for spec writing: each rule is stated in one requirement and
+  referred to elsewhere by name, the way this change refers to the waves, so that two copies can't
+  drift apart.
 
 This change builds on #124 (the pane, and no bar on the selected station's page): its proposal can
 merge before, but it is implemented after #124 merges, from `main`.
@@ -53,4 +56,5 @@ None.
   `.play-btn--big` only.
 - Tests: `PlayWavesTests` (bar carries the attribute, rows don't) and `WavesTests` (the bar's button
   runs the rings on Windows and the phone, the rows' don't).
+- `openspec/config.yaml`: the `specs` rule above.
 - No change to how the player plays, to the library or to the layouts.
