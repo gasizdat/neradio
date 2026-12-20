@@ -14,6 +14,10 @@ rules:
     - Cite the user-story items it covers (UCn, Feature n) and the open questions (Qn) it settles.
     - Where an open question has a proposed default the owner hasn't overruled, use the default and
       say so.
+  specs:
+    - State each rule in one requirement, in the capability that owns it. Elsewhere, refer to it as
+      the requirement "Name" (capability) instead of restating it. Scenarios that show where the
+      rule appears on a screen are fine; restating its outcome is not.
 
 # Per-operation guidance (optional)
 # Add advisory guidance for how apply and archive work should be conducted.
