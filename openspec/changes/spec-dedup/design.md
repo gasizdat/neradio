@@ -31,10 +31,17 @@ requirement and an ADDED one under a new name. `openspec validate` refuses the o
   a sentence moved, not a rule changed.
 - The contents of a station's page: station-page. Now playing is that page, so it keeps only what the
   page doesn't say: the name as the heading on the desktop layout, and the empty state.
-- A change that can't be saved is undone, and the app says so: user-library's "Saved at each change".
-  Its first words, "Each change the user makes", cover the settings and a removal. Its Purpose line
-  names the library only, but the requirement is not limited by it, and the proposal changes no
-  wording of it.
+- A change that is saved at once, and one that can't be saved is undone with a message: user-library's
+  "Saved at each change". Its first words, "Each change the user makes", cover the settings and a
+  removal. Its Purpose line names the library only, but the requirement is not limited by it.
+
+**The reference is true of the code, so no behaviour changes.** "Saved at each change" says a cut-off
+save leaves the state before or after, and that no change is offered before the stored data is read.
+Settings and the list index are both written with `IUserDataFolder.WriteAtomically`, as the library
+is (a temporary file, then a move over the original). `Settings` reads its file in its constructor,
+before anything can change a setting, and the Station lists screen shows no list before
+`ListSources.LoadAsync` has filled its entries. A failed write undoes the change in both
+(`Settings.Save`, `ListSources.Remove`). So settings and removal meet every clause they now refer to.
 
 **"Turned on again" goes with "Turned off".** Both state the outcome of a crossfade, which playback
 owns, and `PlayerTests.CrossfadeTurnedOnAgain` already pins it under "Crossfade between stations".

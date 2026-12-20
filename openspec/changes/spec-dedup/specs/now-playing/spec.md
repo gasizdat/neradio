@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Now playing is the selected station's page
-Now playing SHALL be the selected station's page ("What the station page shows", station-page), with the station's name as its heading. Before any station is selected, it SHALL say that nothing is playing yet.
+Now playing SHALL be the selected station's page (station-page), with the station's name as its heading. Before any station is selected, it SHALL say that nothing is playing yet.
 
 #### Scenario: Nothing selected
 - **WHEN** Now playing opens before any station has been played

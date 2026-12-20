@@ -11,8 +11,19 @@ The crossfade switch SHALL be on until the user turns it off. It SHALL set the c
 
 ## MODIFIED Requirements
 
+### Requirement: Settings are kept
+The settings SHALL be the same after the app restarts and after it's updated to a newer version. A setting that the stored settings lack SHALL take its default.
+
+#### Scenario: Restart
+- **WHEN** the user turns the crossfade off and the app restarts
+- **THEN** the crossfade switch is off, and switching stations doesn't fade
+
+#### Scenario: Update
+- **WHEN** the app is updated to a newer build over the installed one
+- **THEN** the settings are as they were
+
 ### Requirement: A setting that can't be saved
-A change to a setting SHALL be one that "Saved at each change" (user-library) covers, one that can't be saved included.
+Each change to a setting SHALL be saved as "Saved at each change" (user-library) says, one that can't be saved included.
 
 #### Scenario: Disk full
 - **WHEN** the user turns the crossfade off while the device's storage is full
