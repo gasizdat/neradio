@@ -47,7 +47,7 @@ public sealed class CrossfadeTests
 
         await app.ClickInRowAsync(TestStations.Late, "[aria-label='Play Late Tone']");
         await app.WaitForAsync(".now-mini-name .lamp[data-status=playing]");
-        await Task.Delay(1000);
+        await Task.Delay(1000, TestContext.Current.CancellationToken);
 
         var silence = app.Ear.LongestSilence(switched, DateTime.UtcNow);
         Assert.True(silence < Unheard, $"Silent for {silence.TotalMilliseconds} ms while Late Tone connected.");
@@ -65,7 +65,7 @@ public sealed class CrossfadeTests
         await app.ClickInRowAsync(TestStations.Locked, "[aria-label='Play Locked Tone']");
         await app.WaitForAsync(".toast", $"{TestStations.Locked} couldn't be reached.");
         await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.Slow, TestStations.Slow, HasPicture: false));
-        await Task.Delay(8000);
+        await Task.Delay(8000, TestContext.Current.CancellationToken);
 
         var silence = app.Ear.LongestSilence(switched, DateTime.UtcNow);
         Assert.True(silence < Unheard, $"Silent for {silence.TotalMilliseconds} ms after the switch was cancelled.");

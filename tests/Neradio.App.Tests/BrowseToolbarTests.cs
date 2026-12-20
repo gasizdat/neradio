@@ -29,7 +29,7 @@ public sealed class BrowseToolbarTests
             var layout = desktop ? "desktop" : "phone";
             await app.UseLayoutAsync(desktop);
             await ScrollToAsync(app, 0);
-            await Task.Delay(300);
+            await Task.Delay(300, TestContext.Current.CancellationToken);
             Assert.False(await app.Page.EvaluateAsync<bool>(Compact), $"{layout}: a drop-down button at the top");
             Assert.True(await app.IsShownAsync(".catalog-notice"), $"{layout}: no notice at the top");
             await app.ScreenshotAsync($"browse-toolbar-top-{layout}");
@@ -55,7 +55,7 @@ public sealed class BrowseToolbarTests
 
             await app.TypeAsync("input[type=search]", "tone");
             await app.WaitForAsync(".row-title span", "Tone One");
-            await Task.Delay(300);
+            await Task.Delay(300, TestContext.Current.CancellationToken);
             Assert.Equal(0, await app.Page.EvaluateAsync<double>(ScrollTop));
             await app.TypeAsync("input[type=search]", "");
         }
@@ -103,7 +103,7 @@ public sealed class BrowseToolbarTests
             Assert.True(await app.Page.EvaluateAsync<bool>(Compact));
             // A scroll within 300 ms of the user's input counts as theirs, and no one opens the drop-down
             // and chooses in it as fast.
-            await Task.Delay(400);
+            await Task.Delay(400, TestContext.Current.CancellationToken);
 
             await app.ClickAsync(".filters-btn");
             await app.ClickAsync(".filters-panel .chip", "All");
@@ -143,7 +143,7 @@ public sealed class BrowseToolbarTests
 
             var segments = await CentreAsync(app, ".filters-panel .segmented");
             await ScrollOverAsync(app, platform, segments);
-            await Task.Delay(500);
+            await Task.Delay(500, TestContext.Current.CancellationToken);
             var isOpen = await app.Page.EvaluateAsync<bool>(Open);
             var after = await app.Page.EvaluateAsync<double>(ScrollTop);
             Assert.True(!isOpen || after == top, $"{layout}: the list moved under the drop-down");
@@ -208,7 +208,7 @@ public sealed class BrowseToolbarTests
         await ScrollToAsync(app, 0);
         await app.Page.EvaluateAsync("document.querySelector('.main').style.maxHeight = '140px'");
         await app.Page.WaitAsync("document.querySelector('.browse > .chips').getBoundingClientRect().top > document.querySelector('.main').getBoundingClientRect().bottom");
-        await Task.Delay(500);
+        await Task.Delay(500, TestContext.Current.CancellationToken);
         Assert.False(await app.Page.EvaluateAsync<bool>(Compact), "a drop-down button at the top of a short window");
 
         await ScrollToAsync(app, 600);
@@ -230,7 +230,7 @@ public sealed class BrowseToolbarTests
         // On past its end, which the list doesn't take up.
         foreach (var _ in Enumerable.Range(0, 3))
             await WheelAsync(app, ".filters-panel");
-        await Task.Delay(500);
+        await Task.Delay(500, TestContext.Current.CancellationToken);
         Assert.True(await app.Page.EvaluateAsync<bool>(Open), "scrolling the drop-down closed it");
         Assert.Equal(top, await app.Page.EvaluateAsync<double>(ScrollTop));
         await app.Page.EvaluateAsync("document.querySelector('.main').style.maxHeight = ''");

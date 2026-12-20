@@ -23,7 +23,7 @@ public sealed class EqualizerTests
         await app.WaitForAsync(".section-head h2", TestStations.First);
         await app.ClickAsync(".chips .chip", "Vocal");
         await app.WaitForAsync(".chip[aria-pressed=true]", "Vocal");
-        await Task.Delay(1500);
+        await Task.Delay(1500, TestContext.Current.CancellationToken);
         var vocal = Loudest(app.Ear);
         Assert.True(vocal > flat * Raised, $"Vocal played at {vocal}, Flat at {flat}.");
 
