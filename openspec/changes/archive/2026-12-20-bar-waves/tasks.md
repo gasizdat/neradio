@@ -13,7 +13,7 @@ Implement after #124 merges, on a branch from `main` then: it relies on the bar 
 - [x] 2.4 Screenshots of Browse with a station playing at 1000 px on Windows and in both layouts on the phone: check by eye that the rings stay clear of the star's and the timer's glyphs, aren't clipped at the screen's edge, the bar's top border or the list's edge, and fade out. Do it with the sleep timer showing its time left too. If not, use a smaller scale for the small buttons as the design says.
 ## 3. Verification
 
-- [ ] 3.1 Run `dotnet build Neradio.slnx`, `dotnet format whitespace --folder --include src/ tests/ --exclude **/bin/ **/obj/ --verify-no-changes`, the affected test classes, then `dotnet test --solution Neradio.Tests.slnf`, and the app tests with `NERADIO_APP_TESTS=windows,phone`. List the results in the PR.
+- [x] 3.1 Run `dotnet build Neradio.slnx`, `dotnet format whitespace --folder --include src/ tests/ --exclude **/bin/ **/obj/ --verify-no-changes`, the affected test classes, then `dotnet test --solution Neradio.Tests.slnf`, and the app tests with `NERADIO_APP_TESTS=windows,phone`. List the results in the PR.
 
 ## Workflow follow-up
 
