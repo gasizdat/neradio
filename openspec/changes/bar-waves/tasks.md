@@ -1,4 +1,4 @@
-Implement after #124 merges, on a branch from `main` then: it relies on the bar not showing on Now playing, on the selected station's own page and on a wide window, and on the pane requirement that #124 adds to app-shell.
+Implement after #124 merges, on a branch from `main` then: it relies on the bar not showing on Now playing, on the selected station's own page and on a wide window, and on the pane that #124 adds.
 
 ## 1. The waves on the bar
 

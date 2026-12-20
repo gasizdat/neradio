@@ -47,12 +47,15 @@ narrowest width, with the sleep timer showing its time left, which is the widest
 If a ring is clipped or crosses a glyph, the bar gets a smaller `scale` through a custom property
 rather than a second keyframe.
 
-### The pane in the requirement
+### One requirement for the waves
 
-The "Small buttons" scenario keeps its name, which a modified requirement can't change, and now says the rows only.
+The waves' rules, Playing only, the silent states, reduced motion and the pause while hidden, stay in
+station-page's requirement, which the bar's button follows by reference from app-shell's "Player bar",
+as playback's requirement and app-shell's pane do already. A MODIFIED block repeats the whole of its
+requirement in the delta, but after the archive there is still one. The mini-player is covered too,
+as "Player bar" names it. The "Small buttons" scenario keeps its name, which a modified requirement can't change, and now says the rows only.
 
-The pane reuses `StationView`, so its big button has the rings already; `PaneTests` asserts it. The
-requirement's text names "its page and Now playing" only, so it names the pane too, and the bar.
+The pane reuses `StationView`, so its big button has the rings already (`PaneTests` asserts it), and app-shell says the pane shows the station as Now playing does, so it needs no wording of its own.
 
 ## Risks
 

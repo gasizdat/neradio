@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Waves around the play button while the station plays
-While the selected station's state is Playing, its large play button, on its page, on Now playing and in the Now playing pane of a wide window (app-shell), and its play button in the player bar, which is the mini-player in the phone layout, SHALL show rings that spread out from it and fade, one after another. In every other state, Buffering included, on another station's page and on the play buttons of the rows, there SHALL be none. When the system asks for reduced motion, each of those buttons SHALL show one still ring while Playing.
+While the selected station's state is Playing, its large play button, on its page and on Now playing, SHALL show rings that spread out from it and fade, one after another. In every other state, Buffering included, on another station's page and on the play buttons of the rows, there SHALL be none. When the system asks for reduced motion, the button SHALL show one still ring while Playing.
 
 #### Scenario: Playing
 - **WHEN** `Jazz Lounge` plays, and the user opens its page
@@ -39,23 +39,7 @@ While the selected station's state is Playing, its large play button, on its pag
 - **WHEN** `Jazz Lounge` plays, and the user looks at its row in Browse
 - **THEN** its row's play button shows no rings
 
-#### Scenario: Player bar
-- **WHEN** `Jazz Lounge` plays, the app's window is 1000 px wide, and Browse is shown
-- **THEN** the rings spread out from the player bar's play button
-
-#### Scenario: Mini-player
-- **WHEN** `Jazz Lounge` plays, the app uses the phone layout, and Browse is shown
-- **THEN** the rings spread out from the mini-player's play button
-
-#### Scenario: Player bar follows the sound
-- **WHEN** `Jazz Lounge` plays with Browse shown, then rebuffers and plays on, and is then stopped
-- **THEN** the player bar's play button shows no rings while it rebuffers, shows them again once it plays, and shows none once it's stopped
-
-#### Scenario: Pane
-- **WHEN** `Jazz Lounge` plays, the app's window is 1400 px wide, and Browse is shown
-- **THEN** the rings spread out from the pane's play button
-
 #### Scenario: Reduced motion
 - **WHEN** the system asks for reduced motion, and `Jazz Lounge` plays
-- **THEN** its page's play button shows one ring that doesn't move or change, and on Browse so does the player bar's
+- **THEN** its page's play button shows one ring that doesn't move or change
 

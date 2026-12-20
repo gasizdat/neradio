@@ -16,6 +16,6 @@ While the selected station rebuffers, it SHALL count as playing for every other 
 - **THEN** the app keeps the audio focus and its background playback, and the station plays on once it has rebuffered
 
 #### Scenario: Waves while rebuffering
-- **WHEN** a station rebuffers and the user opens its page, and then Browse
-- **THEN** its large play button, and then the player bar's, show no waves, and still stop the station
+- **WHEN** a station rebuffers and the user opens its page
+- **THEN** its large play button shows no waves, and still stops the station
 
