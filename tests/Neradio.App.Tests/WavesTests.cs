@@ -2,8 +2,8 @@ using Neradio.App.Tests.Harness;
 
 namespace Neradio.App.Tests;
 
-// The rings around the big play button and the player bar's are two pseudo-elements with a CSS animation,
-// which the page reports through its animations. The slow station stalls about 16 s after its play.
+// The rings around a play button are two pseudo-elements with a CSS animation, which the page reports
+// through its animations. The slow station stalls about 16 s after its play.
 public sealed class WavesTests
 {
     private const string Bar = ".player .now-mini";
@@ -13,7 +13,7 @@ public sealed class WavesTests
 
     [Theory]
     [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
-    public async Task RingsRunWhileTheStationPlaysOnTheBigButtonAndThePlayerBarsButNotTheRows(Platform platform)
+    public async Task RingsRunOnEveryButtonOfThePlayingStationAndNotOnTheOtherRows(Platform platform)
     {
         await using var app = await AppSession.StartAsync(platform);
         await app.ClickInRowAsync(TestStations.First, ".play-btn");
@@ -298,6 +298,40 @@ public sealed class WavesTests
         Assert.Equal(BothRings, rings);
     }
 
+    // For a person to look at, and the rings of a group's row: the bar's rings beside the timer's time left, which
+    // only the desktop's bar has, and the playing station's row in a group.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task RingsBesideTheSleepTimersTimeLeftAndOnTheRowInAGroup(Platform platform)
+    {
+        var library = TestStations.Library(TestStreams.Shared, renamed: null, ("Evening", [0, 1, 2]));
+        await using var app = await AppSession.StartAsync(platform, new Dictionary<string, byte[]> { ["library.json"] = library });
+        if (app is WindowsApp windows)
+            await windows.ResizeAsync(1000);
+        await app.WaitForAsync(".list .row");
+        await app.ClickInRowAsync(TestStations.First, ".play-btn");
+        await app.WaitForAsync(".now-mini .lamp[data-status=playing]");
+
+        if (platform == Platform.Windows)
+        {
+            await app.ClickAsync(".player [aria-label='Sleep timer']");
+            await app.WaitForAsync(".sheet");
+            await app.ClickAsync(".sheet .chip", "30 min");
+            await app.Page.WaitAsync("/^(29|30):\\d\\d$/.test(document.querySelector('.player .timer-chip')?.textContent ?? '')", what: "the time left on the bar");
+            var barRings = await RingsAsync(app, BarButton);
+            Assert.Equal(BothRings, barRings);
+            await SaveScreenAsync(app, "waves-player-bar-timer");
+        }
+
+        await app.GoToAsync("groups");
+        await app.ClickAsync(".group-card", "3 stations");
+        await app.WaitForAsync(".list .row");
+        var (playingRow, others, running) = await RowButtonsAsync(app);
+        Assert.Equal(BothRings, playingRow);
+        Assert.True(others >= 1, "The group's other rows show no play buttons.");
+        Assert.Equal(0, running);
+        await SaveScreenAsync(app, "waves-group");
+    }
     // From the screen itself: the phone's DevTools capture drew the rings' button with a stop icon at
     // half its size, which the screen doesn't show.
     private static async Task SaveScreenAsync(AppSession app, string name)

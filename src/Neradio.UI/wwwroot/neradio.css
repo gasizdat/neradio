@@ -290,9 +290,9 @@ p { margin: 0; }
   position: relative;
   isolation: isolate;
 }
-/* Rings that spread out from the big button and the bar's and fade while its station plays. They reach 40%
-   past the button: short of the 16 px gap between the big one's controls, and over a neighbour's padding, not
-   its glyph, in the bar. Only transform and opacity animate, which the compositor draws. */
+/* Rings that spread out from a play button and fade while its station plays. They reach 40% past the
+   button: short of the 16 px gap between the big one's controls, and over a neighbour's padding, not its
+   glyph, in the bar and the rows. Only transform and opacity animate, which the compositor draws. */
 .play-btn[data-waves]::before, .play-btn[data-waves]::after {
   content: "";
   position: absolute;
