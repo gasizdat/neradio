@@ -2,15 +2,18 @@ using Neradio.App.Tests.Harness;
 
 namespace Neradio.App.Tests;
 
-// The rings around the big play button are two pseudo-elements with a CSS animation, which the page
-// reports through its animations. The slow station stalls about 16 s after its play.
+// The rings around the big play button and the player bar's are two pseudo-elements with a CSS animation,
+// which the page reports through its animations. The slow station stalls about 16 s after its play.
 public sealed class WavesTests
 {
+    private const string Bar = ".player .now-mini";
+    private const string BarButton = ".player .play-btn";
+    private const string BigButton = ".now-controls .play-btn--big";
     private static readonly string[] BothRings = ["::after", "::before"];
 
     [Theory]
     [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
-    public async Task RingsRunWhileTheStationPlaysAndOnTheBigButtonOnly(Platform platform)
+    public async Task RingsRunWhileTheStationPlaysOnTheBigButtonAndThePlayerBarsButNotTheRows(Platform platform)
     {
         await using var app = await AppSession.StartAsync(platform);
         await app.ClickInRowAsync(TestStations.First, ".play-btn");
@@ -19,25 +22,139 @@ public sealed class WavesTests
         await app.WaitForAsync(".now-title .lamp[data-status=playing]");
         var rings = await RingsAsync(app);
         Assert.Equal(BothRings, rings);
+        var hiddenBar = await RingsAsync(app, BarButton);
+        Assert.Empty(hiddenBar);
         await SaveScreenAsync(app, "waves-now-playing");
 
         await app.GoToAsync("stations/0");
         await app.WaitForAsync(".now-name", TestStations.First);
         var pageRings = await RingsAsync(app);
         Assert.Equal(BothRings, pageRings);
+        var hiddenBarOnPage = await RingsAsync(app, BarButton);
+        Assert.Empty(hiddenBarOnPage);
         await SaveScreenAsync(app, "waves-station-page");
 
         await app.GoToAsync("");
         await app.WaitForAsync(".list .row");
-        var (small, running) = await SmallButtonsAsync(app);
-        Assert.True(small >= 2, "Browse's rows and the player bar show no play buttons.");
+        await app.WaitForAsync(".now-mini .lamp[data-status=playing]");
+        Assert.True(await app.IsShownAsync(Bar), "No player bar on Browse.");
+        var barRings = await RingsAsync(app, BarButton);
+        Assert.Equal(BothRings, barRings);
+        var (playingRow, others, running) = await RowButtonsAsync(app);
+        Assert.Equal(BothRings, playingRow);
+        Assert.True(others >= 1, "Browse's other rows show no play buttons.");
         Assert.Equal(0, running);
+        await SaveScreenAsync(app, "waves-player-bar");
 
         await app.GoToAsync("now");
         await app.ClickAsync(".now-controls .play-btn");
         await app.WaitForAsync(".now-title .lamp[data-status=stopped]");
         var stopped = await RingsAsync(app);
         Assert.Empty(stopped);
+        await app.GoToAsync("");
+        await app.WaitForAsync(".now-mini .lamp[data-status=stopped]");
+        var stoppedBar = await RingsAsync(app, BarButton);
+        Assert.Empty(stoppedBar);
+    }
+
+    // The phone layout's mini-player is the same button, and a ring that passes the screen's edge would make
+    // the page scroll sideways.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task RingsRunOnTheMiniPlayerAndTheBarInBothLayoutsWithoutScrollingSideways(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await app.ClickInRowAsync(TestStations.First, ".play-btn");
+
+        foreach (var desktop in new[] { false, true })
+        {
+            await app.UseLayoutAsync(desktop);
+            await app.GoToAsync("");
+            await app.WaitForAsync(".now-mini .lamp[data-status=playing]");
+            Assert.True(await app.IsShownAsync(Bar), $"No player bar on Browse, desktop layout: {desktop}.");
+            var rings = await RingsAsync(app, BarButton);
+            Assert.Equal(BothRings, rings);
+            var scrolls = await app.Page.EvaluateAsync<string>("""
+                (() => {
+                    const main = document.querySelector('.main');
+                    const page = document.scrollingElement;
+                    if (page.scrollWidth > innerWidth) return `the page ${page.scrollWidth} > ${innerWidth}`;
+                    return main.scrollWidth > main.clientWidth ? `${main.scrollWidth} > ${main.clientWidth}` : '';
+                })()
+                """);
+            Assert.True(scrolls == "", $"Browse scrolls sideways with the bar's rings running, desktop layout {desktop}: {scrolls}.");
+            await SaveScreenAsync(app, desktop ? "waves-player-bar-desktop" : "waves-player-bar-phone");
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task BarRingsStopWhileTheStationRebuffersAndComeBackOncePlayingOn(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        TestStreams.Shared.Share = 0.5;
+        await app.ClickInRowAsync(TestStations.Slow, ".play-btn");
+        await app.WaitForAsync(".now-mini .lamp[data-status=playing]");
+        Assert.True(await app.IsShownAsync(Bar), "No player bar on Browse.");
+        var playing = await RingsAsync(app, BarButton);
+        Assert.Equal(BothRings, playing);
+
+        await app.Page.WaitAsync("document.querySelector('.now-mini .lamp[data-status=buffering]')", TimeSpan.FromSeconds(40), "the stall");
+        var buffering = await RingsAsync(app, BarButton);
+        Assert.Empty(buffering);
+        var label = await app.Page.EvaluateAsync<string>("document.querySelector('.player .play-btn').getAttribute('aria-label')");
+        Assert.Equal("Stop " + TestStations.Slow, label);
+
+        await app.Page.WaitAsync("document.querySelector('.now-mini .lamp[data-status=playing]')", TimeSpan.FromSeconds(40), "the play on");
+        var again = await RingsAsync(app, BarButton);
+        Assert.Equal(BothRings, again);
+    }
+
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task BarRingsPauseWhileTheAppIsHiddenAndRunAgainWhenItsBack(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await app.ClickInRowAsync(TestStations.First, ".play-btn");
+        await app.WaitForAsync(".now-mini .lamp[data-status=playing]");
+        var front = await RingsAsync(app, BarButton);
+
+        await app.HideAsync();
+        await app.Page.WaitAsync("document.visibilityState === 'hidden'", TimeSpan.FromSeconds(10), "the page hidden");
+        var hidden = await RingsAsync(app, BarButton);
+        await app.ReturnAsync();
+        await app.Page.WaitAsync("document.visibilityState === 'visible'", TimeSpan.FromSeconds(10), "the page shown again");
+        var back = await RingsAsync(app, BarButton);
+
+        Assert.Equal(BothRings, front);
+        Assert.Empty(hidden);
+        Assert.Equal(BothRings, back);
+    }
+
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task ReducedMotionShowsOneStillRingOnThePlayerBar(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await app.ClickInRowAsync(TestStations.First, ".play-btn");
+        await app.WaitForAsync(".now-mini .lamp[data-status=playing]");
+        var rings = await RingsAsync(app, BarButton);
+        Assert.Equal(BothRings, rings);
+
+        await app.Page.SendAsync("Emulation.setEmulatedMedia", new { features = new[] { new { name = "prefers-reduced-motion", value = "reduce" } } });
+
+        await app.Page.WaitAsync("matchMedia('(prefers-reduced-motion: reduce)').matches", what: "reduced motion");
+        var still = await RingsAsync(app, BarButton);
+        Assert.Empty(still);
+        var ring = await app.Page.EvaluateAsync<string>("""
+            (() => {
+                const button = document.querySelector('.player .play-btn');
+                const before = getComputedStyle(button, '::before');
+                const after = getComputedStyle(button, '::after');
+                return [before.opacity, before.content, after.display].join('|');
+            })()
+            """);
+        Assert.Equal("0.5|\"\"|none", ring);
     }
 
     // A ring that passes the page's edge would make Now playing scroll sideways. The narrow layout wraps
@@ -198,11 +315,12 @@ public sealed class WavesTests
         await app.WaitForAsync(".now-title .lamp[data-status=playing]");
     }
 
-    // The names of the rings that run on the selected station's big button.
-    private static Task<string[]> RingsAsync(AppSession app) =>
-        app.Page.EvaluateAsync<string[]>("""
+    // The names of the rings that run on the selected station's big button, or on the one that the selector
+    // names.
+    private static Task<string[]> RingsAsync(AppSession app, string button = BigButton) =>
+        app.Page.EvaluateAsync<string[]>($$"""
             (() => {
-                const button = document.querySelector('.now-controls .play-btn--big');
+                const button = document.querySelector('{{button}}');
                 return button.getAnimations({ subtree: true })
                     .filter(animation => animation.effect.pseudoElement && animation.playState === 'running')
                     .map(animation => animation.effect.pseudoElement)
@@ -210,16 +328,29 @@ public sealed class WavesTests
             })()
             """);
 
-    // The play buttons of the rows and the player bar, and how many of them run an animation.
-    private static async Task<(int Total, int Running)> SmallButtonsAsync(AppSession app)
+    // The rings that run on the playing station's row, and how many other rows' buttons there are and run an
+    // animation.
+    private static async Task<(string[] Playing, int Others, int Running)> RowButtonsAsync(AppSession app)
     {
-        var counts = await app.Page.EvaluateAsync<int[]>("""
+        var read = await app.Page.EvaluateAsync<string>("""
             (() => {
-                const buttons = [...document.querySelectorAll('.play-btn:not(.play-btn--big)')];
-                return [buttons.length, buttons.filter(button => button.getAnimations({ subtree: true }).length > 0).length];
+                const buttons = [...document.querySelectorAll('.list .row .play-btn')];
+                const running = button => button.getAnimations({ subtree: true })
+                    .filter(animation => animation.effect.pseudoElement && animation.playState === 'running')
+                    .map(animation => animation.effect.pseudoElement)
+                    .sort();
+                const playing = buttons.filter(button => button.getAttribute('aria-label').startsWith('Stop '));
+                const others = buttons.filter(button => !playing.includes(button));
+                return JSON.stringify({
+                    playing: playing.flatMap(running),
+                    others: others.length,
+                    running: others.filter(button => button.getAnimations({ subtree: true }).length > 0).length
+                });
             })()
             """);
-        return (counts[0], counts[1]);
+        var rows = System.Text.Json.JsonDocument.Parse(read).RootElement;
+        var rings = rows.GetProperty("playing").EnumerateArray().Select(ring => ring.GetString()!);
+        return ([.. rings], rows.GetProperty("others").GetInt32(), rows.GetProperty("running").GetInt32());
     }
 
     // The page's visibility, the focus and the animation frames it draws in a second.

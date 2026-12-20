@@ -290,9 +290,10 @@ p { margin: 0; }
   position: relative;
   isolation: isolate;
 }
-/* Rings that spread out from the big button and fade while its station plays. They stop short of the
-   16 px gap between the controls. Only transform and opacity animate, which the compositor draws. */
-.play-btn--big[data-waves]::before, .play-btn--big[data-waves]::after {
+/* Rings that spread out from the big button and the bar's and fade while its station plays. They reach 40%
+   past the button: short of the 16 px gap between the big one's controls, and over a neighbour's padding, not
+   its glyph, in the bar. Only transform and opacity animate, which the compositor draws. */
+.play-btn[data-waves]::before, .play-btn[data-waves]::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -302,8 +303,8 @@ p { margin: 0; }
   pointer-events: none;
   animation: waves 2.4s ease-out infinite;
 }
-.play-btn--big[data-waves]::after { animation-delay: -1.2s; }
-[data-hidden] .play-btn--big[data-waves]::before, [data-hidden] .play-btn--big[data-waves]::after { animation-play-state: paused; }
+.play-btn[data-waves]::after { animation-delay: -1.2s; }
+[data-hidden] .play-btn[data-waves]::before, [data-hidden] .play-btn[data-waves]::after { animation-play-state: paused; }
 @keyframes waves { from { transform: scale(1); opacity: 0.5; } to { transform: scale(1.4); opacity: 0; } }
 .play-btn .icon { width: 22px; height: 22px; }
 .play-btn--big { width: 72px; height: 72px; }
@@ -711,6 +712,6 @@ p { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .lamp { animation: none !important; }
-  .play-btn--big[data-waves]::before { animation: none; opacity: 0.5; transform: scale(1.2); }
-  .play-btn--big[data-waves]::after { display: none; }
+  .play-btn[data-waves]::before { animation: none; opacity: 0.5; transform: scale(1.2); }
+  .play-btn[data-waves]::after { display: none; }
 }
