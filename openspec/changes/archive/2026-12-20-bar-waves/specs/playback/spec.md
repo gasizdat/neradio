@@ -17,5 +17,5 @@ While the selected station rebuffers, it SHALL count as playing for every other 
 
 #### Scenario: Waves while rebuffering
 - **WHEN** a station rebuffers and the user opens its page
-- **THEN** its large play button shows no waves, and still stops the station
+- **THEN** its play button shows no waves, and still stops the station
 

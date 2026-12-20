@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Player bar
-The player bar, and the mini-player in the phone layout, SHALL show the selected station's logo and name, and one line of status, and a button that plays the station when it's stopped, also when it stopped because its format isn't supported, and stops it otherwise. While the station plays, that button SHALL show the waves that the requirement "Waves around the play button while the station plays" (station-page) describes, as the large one does. Before any station is selected, it SHALL say that nothing is playing and that a station can be picked in Browse.
+The player bar, and the mini-player in the phone layout, SHALL show the selected station's logo and name, and one line of status, and a button that plays the station when it's stopped, also when it stopped because its format isn't supported, and stops it otherwise. While the station plays, that button SHALL show the waves that the requirement "Waves around the play button while the station plays" (station-page) describes. Before any station is selected, it SHALL say that nothing is playing and that a station can be picked in Browse.
 
 #### Scenario: Nothing selected
 - **WHEN** the app starts and no station has been played

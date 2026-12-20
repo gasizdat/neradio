@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Waves around the play button while the station plays
-While the selected station's state is Playing, its large play button, on its page and on Now playing, SHALL show rings that spread out from it and fade, one after another. In every other state, Buffering included, on another station's page and on the play buttons of the rows, there SHALL be none. When the system asks for reduced motion, the button SHALL show one still ring while Playing.
+While the selected station's state is Playing, each of its play buttons, wherever one shows (on its page, on Now playing and in the pane, in its row in Browse and in a group, on the player bar and the mini-player), SHALL show rings that spread out from it and fade, one after another. In every other state, Buffering included, and on the play buttons of other stations, there SHALL be none. When the system asks for reduced motion, the button SHALL show one still ring while Playing.
 
 #### Scenario: Playing
 - **WHEN** `Jazz Lounge` plays, and the user opens its page
@@ -36,8 +36,12 @@ While the selected station's state is Playing, its large play button, on its pag
 - **THEN** the play button of `Night Radio` shows no rings
 
 #### Scenario: Small buttons
-- **WHEN** `Jazz Lounge` plays, and the user looks at its row in Browse
-- **THEN** its row's play button shows no rings
+- **WHEN** `Jazz Lounge` plays, and the user looks at Browse
+- **THEN** the rings spread out from the play button of its row, and the rows of the other stations show none
+
+#### Scenario: Rows in a group
+- **WHEN** `Jazz Lounge` plays, and the user opens a group that holds it
+- **THEN** the rings spread out from the play button of its row, and the rows of the other stations show none
 
 #### Scenario: Reduced motion
 - **WHEN** the system asks for reduced motion, and `Jazz Lounge` plays
