@@ -23,6 +23,5 @@ jobs:
         with:
           node-version: '22'
 
-      # Not --strict: some specs' requirements still run past its 500-character limit.
       - name: Validate
-        run: npx --yes @fission-ai/openspec@2.4.2 validate --all --no-interactive
+        run: npx --yes @fission-ai/openspec@2.4.2 validate --all --no-interactive --strict
