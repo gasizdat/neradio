@@ -60,7 +60,7 @@ The equalizer SHALL have a global setting, Flat until the user changes it. A sta
 - **THEN** the global setting is Bass, and every station with no setting of its own plays with it
 
 ### Requirement: A station's own setting
-On the selected station's Equalizer screen, a change SHALL go into the station's own setting, and SHALL be kept at once, with no separate save. A station with no setting of its own SHALL get one with its first change, a preset chosen or a band moved, also when it equals the global setting; a band moves from the bands the station plays with. The presets SHALL start with Global, which names the global setting's preset, or Custom. Global SHALL be the choice marked while the station has no setting of its own, and choosing it SHALL remove the station's own setting, so that the station plays with the global setting again.
+On the selected station's Equalizer screen, a change SHALL go into the station's own setting, and SHALL be kept at once, with no separate save. A station with no setting of its own SHALL get one with its first change, a preset chosen or a band moved, also when it equals the global setting; a band moves from the bands the station plays with.
 
 #### Scenario: Give a station its own setting
 - **WHEN** the global setting is Flat, and the user chooses Jazz on the Equalizer screen of a station with no setting of its own
@@ -70,10 +70,6 @@ On the selected station's Equalizer screen, a change SHALL go into the station's
 - **WHEN** the global setting is Rock, and the user moves the 31 Hz band to 0 dB on the Equalizer screen of a station with no setting of its own
 - **THEN** the station has its own setting, Rock's bands with 31 Hz at 0 dB, and the global setting is still Rock
 
-#### Scenario: Global marked
-- **WHEN** the global setting is Rock, and the user opens the Equalizer screen of a station with no setting of its own
-- **THEN** `Global · Rock` is marked, and Rock isn't
-
 #### Scenario: Preset that equals the global setting
 - **WHEN** the global setting is Rock, the user chooses Rock on the Equalizer screen of a station with no setting of its own, and then the global setting becomes Pop
 - **THEN** the station plays on with Rock
@@ -82,13 +78,20 @@ On the selected station's Equalizer screen, a change SHALL go into the station's
 - **WHEN** a station with its own setting plays, the user moves a band, and the app restarts
 - **THEN** the station plays with the band as the user moved it
 
-#### Scenario: Back to the global setting
-- **WHEN** the user chooses Global on the Equalizer screen of a station with its own setting
-- **THEN** the station plays with the global setting, and has no setting of its own
-
 #### Scenario: Other stations unchanged
 - **WHEN** a station has its own setting, and the user plays another station with none
 - **THEN** the other station plays with the global setting
+
+### Requirement: Global choice
+The presets on a station's Equalizer screen SHALL start with Global, which names the global setting's preset, or Custom. Global SHALL be the choice marked while the station has no setting of its own, and choosing it SHALL remove the station's own setting, so that the station plays with the global setting again.
+
+#### Scenario: Global marked
+- **WHEN** the global setting is Rock, and the user opens the Equalizer screen of a station with no setting of its own
+- **THEN** `Global · Rock` is marked, and Rock isn't
+
+#### Scenario: Back to the global setting
+- **WHEN** the user chooses Global on the Equalizer screen of a station with its own setting
+- **THEN** the station plays with the global setting, and has no setting of its own
 
 ### Requirement: The setting follows the station
 Each station SHALL play with its own setting, or the global one, from its first audio, also after a reconnect. In a switch between stations, each SHALL keep its setting through the crossfade: the old station fades out with its setting and the new one fades in with its own.
@@ -110,18 +113,18 @@ Each station SHALL play with its own setting, or the global one, from its first 
 - **THEN** the first station is selected again and plays on with Bass
 
 ### Requirement: Equalizer screen
-The Equalizer screen SHALL edit one setting, and SHALL NOT switch to another: opened from Settings, the global setting; opened from Now playing, the selected station's, or the global setting while no station is selected. It SHALL show the 10 bands with their gains, the presets with the chosen one marked, and saving the bands as a preset.
-- On the global setting, it SHALL list the stations with a setting of their own, each with its preset or Custom and a "Use global" button, and SHALL list none while no station has one. While the selected station has its own setting, it SHALL say so, and that changes there don't reach it.
-- On a station's setting, it SHALL name the station, say whether it plays with the global setting or its own, and link to the global setting's screen ("Edit the global setting").
-- Opened from Now playing, it SHALL be marked as Now playing's in the side bar, and mark no tab; opened from Settings, as Settings'.
+The Equalizer screen SHALL edit one setting, and SHALL NOT switch to another: opened from Settings, the global setting; opened from Now playing, the selected station's, or the global setting while no station is selected. It SHALL show the 10 bands with their gains, the presets with the chosen one marked, and saving the bands as a preset. Opened from Now playing, it SHALL be marked as Now playing's in the side bar, and mark no tab; opened from Settings, as Settings'.
 
 #### Scenario: No station selected
 - **WHEN** the Equalizer screen for the selected station opens before any station is selected
 - **THEN** it shows the global setting, with no Global choice
 
-#### Scenario: Station with its own setting
-- **WHEN** the user opens the Equalizer screen from Now playing while a station with its own setting is selected
-- **THEN** it names the station, says that it has its own setting, and shows that setting's bands
+#### Scenario: Opened from Now playing
+- **WHEN** the user opens the Equalizer screen from Now playing
+- **THEN** the side bar marks Now playing, and no tab is marked
+
+### Requirement: Equalizer screen on the global setting
+On the global setting, the Equalizer screen SHALL list the stations with a setting of their own, each with its preset or Custom and a "Use global" button, and SHALL list none while no station has one. While the selected station has its own setting, it SHALL say so, and that changes there don't reach it.
 
 #### Scenario: Global setting while a station has its own
 - **WHEN** a station with its own Jazz setting is selected, the global setting is Rock, and the user opens the Equalizer screen from Settings and chooses Pop
@@ -131,10 +134,13 @@ The Equalizer screen SHALL edit one setting, and SHALL NOT switch to another: op
 - **WHEN** `Night Owl` has its own Jazz setting, and the user opens the Equalizer screen from Settings and presses "Use global" by `Night Owl`
 - **THEN** the screen listed `Night Owl` with Jazz, and `Night Owl` now has no setting of its own, and is no longer listed
 
+### Requirement: Equalizer screen on a station's setting
+On a station's setting, the Equalizer screen SHALL name the station, say whether it plays with the global setting or its own, and link to the global setting's screen ("Edit the global setting").
+
+#### Scenario: Station with its own setting
+- **WHEN** the user opens the Equalizer screen from Now playing while a station with its own setting is selected
+- **THEN** it names the station, says that it has its own setting, and shows that setting's bands
+
 #### Scenario: Link to the global setting
 - **WHEN** the user opens the Equalizer screen from Now playing, and follows "Edit the global setting"
 - **THEN** the global setting's screen opens, with no link back to a station's setting
-
-#### Scenario: Opened from Now playing
-- **WHEN** the user opens the Equalizer screen from Now playing
-- **THEN** the side bar marks Now playing, and no tab is marked

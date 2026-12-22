@@ -234,6 +234,7 @@ public sealed class EqualizerPageTests : ScreenContext
         Assert.Empty(page.FindAll(".section-head a"));
     }
 
+    // "Equalizer screen on a station's setting" holds this rule.
     [Fact]
     public void StationWithItsOwnSetting()
     {
@@ -250,6 +251,7 @@ public sealed class EqualizerPageTests : ScreenContext
         Assert.Equal(["+3", "+2", "+1", "+2", "-1", "-1", "0", "+1", "+2", "+3"], Gains(page));
     }
 
+    // "Equalizer screen on the global setting" holds the rules of these two tests.
     [Fact]
     public void GlobalSettingWhileAStationHasItsOwn()
     {
@@ -279,6 +281,7 @@ public sealed class EqualizerPageTests : ScreenContext
         Assert.Equal(["For every station with no setting of its own."], Hints(page));
     }
 
+    // "Equalizer screen on a station's setting" holds this rule.
     // Each screen keeps to its setting: the global one doesn't switch to a station's, and the
     // station's only links to the global one.
     [Fact]
@@ -298,6 +301,7 @@ public sealed class EqualizerPageTests : ScreenContext
         Assert.DoesNotContain("Global ·", app.Markup);
     }
 
+    // "Equalizer screen on the global setting" holds the rules of these four tests.
     [Fact]
     public void StationsWithTheirOwnSettingAreListed()
     {
@@ -469,6 +473,7 @@ public sealed class EqualizerPageTests : ScreenContext
         Assert.Equal(["Custom"], Chosen(page));
     }
 
+    // "Global choice" holds this rule.
     [Fact]
     public void GlobalIsChosenWhileTheStationHasNoSettingOfItsOwn()
     {
@@ -517,6 +522,7 @@ public sealed class EqualizerPageTests : ScreenContext
         Assert.Equal(Preset.Flat.Bands, new Settings(Folder).Equalizer);
     }
 
+    // "Global choice" holds this rule.
     [Fact]
     public void BackToTheGlobalSetting()
     {

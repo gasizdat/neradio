@@ -66,11 +66,7 @@ The app SHALL play stream URLs and playlist URLs that use plain http, on Android
 - **THEN** it plays
 
 ### Requirement: Playlist URLs
-A stream URL whose path ends in `.pls`, `.m3u` or `.m3u8` SHALL be read as a playlist, unless it's an HLS playlist, or its server answers it with an audio content type other than a playlist's, which SHALL play as a stream. An audio content type is one that starts with `audio/`, or `application/ogg`; a playlist's is one whose name contains `mpegurl`, `m3u`, `scpls` or `pls`, in any case. An answer with no content type, or any other, is read as a playlist. The app SHALL download the playlist each time a round reaches it, and SHALL try the stream URLs it lists, in their order, in place of the playlist URL. A playlist that can't be downloaded within 10 seconds, or that lists no usable stream URL, SHALL count as a stream that failed to connect.
-
-#### Scenario: PLS playlist
-- **WHEN** a station's stream URL is a `.pls` file listing two stream URLs, and the first doesn't connect
-- **THEN** the second one plays
+A stream URL whose path ends in `.pls`, `.m3u` or `.m3u8` SHALL be read as a playlist, unless it's an HLS playlist, or its server answers it with an audio content type other than a playlist's, which SHALL play as a stream. An audio content type is one that starts with `audio/`, or `application/ogg`; a playlist's is one whose name contains `mpegurl`, `m3u`, `scpls` or `pls`, in any case. An answer with no content type, or any other, is read as a playlist.
 
 #### Scenario: M3U playlist
 - **WHEN** a station's stream URL is an `.m3u` file listing a stream URL
@@ -96,6 +92,13 @@ A stream URL whose path ends in `.pls`, `.m3u` or `.m3u8` SHALL be read as a pla
 - **WHEN** a station's `.m3u` URL answers with no content type, or with `text/plain`, and lists a stream URL
 - **THEN** the app reads it as a playlist and plays that stream
 
+### Requirement: Streams from a playlist
+The app SHALL download a playlist each time a round reaches it, and SHALL try the stream URLs it lists, in their order, in place of the playlist URL. A playlist that can't be downloaded within 10 seconds, or that lists no usable stream URL, SHALL count as a stream that failed to connect.
+
+#### Scenario: PLS playlist
+- **WHEN** a station's stream URL is a `.pls` file listing two stream URLs, and the first doesn't connect
+- **THEN** the second one plays
+
 #### Scenario: Playlist can't be downloaded
 - **WHEN** a station's only stream URL is a playlist, and downloading it fails
 - **THEN** the app treats it as a stream that failed to connect and keeps retrying
@@ -113,7 +116,7 @@ A stream URL whose path ends in `.pls`, `.m3u` or `.m3u8` SHALL be read as a pla
 - **THEN** the next round tries that stream first, and downloads the playlist only if that stream fails
 
 ### Requirement: Unsupported formats
-A stream whose server sends audio in a format the app can't play SHALL be skipped until playback stops. An HTTP error status, or a response that isn't audio, such as a web page, SHALL count as a failed connection instead, and SHALL NOT make the stream skipped. When every stream of the station has been skipped, playback SHALL stop, and the app SHALL tell the user that the station's format isn't supported. In a switch between stations, until the new station is ready, "The new station's first round decides a switch" applies instead.
+A stream that sends audio in a format the app can't play SHALL be skipped until playback stops. An HTTP error status, or a response that isn't audio, such as a web page, SHALL count as a failed connection instead, and SHALL NOT skip the stream. When every stream of the station has been skipped, playback SHALL stop, and the app SHALL tell the user that the station's format isn't supported. In a switch between stations, "The new station's first round decides a switch" applies instead.
 
 #### Scenario: Primary in an unsupported format
 - **WHEN** a station's primary stream is in a format the app can't play, and its alternate is MP3
@@ -286,7 +289,7 @@ A station SHALL keep playing on Android with the screen off or another app in fr
 - **THEN** the station keeps playing
 
 ### Requirement: System media controls
-The system media controls SHALL show the station's name and logo and the current track title, and SHALL let the user play and stop the station. While the station connects, reconnects, rebuffers or waits for an interruption to end, they SHALL show that in place of the title (see "Status in the system media controls"). On Android, these are the media notification, the lock screen, and Bluetooth and wired headset buttons. On Windows, these are the system media controls, which include the keyboard's media keys.
+The system media controls SHALL show the station's name, logo and current track title, and SHALL let the user play and stop the station. While the station connects, reconnects, rebuffers or waits for an interruption to end, they SHALL show that in place of the title (see "Status in the system media controls"). On Android they are the media notification, the lock screen, and the buttons of Bluetooth and wired headsets; on Windows, the system media controls, the keyboard's media keys included.
 
 #### Scenario: Title on the lock screen
 - **WHEN** the track title changes while an Android phone is locked
@@ -357,7 +360,7 @@ On Android, when wired headphones are unplugged or a Bluetooth audio device disc
 - **THEN** the station keeps playing through the new default output device
 
 ### Requirement: Crossfade between stations
-When the user plays a station while another one is audible, the old one SHALL play on, and keep downloading, until the new one has buffered enough to start. Then, with the crossfade setting (settings) on, the old one's connection SHALL close, and over 2 seconds the old one SHALL fade out and the new one fade in. With the crossfade setting off, the old one SHALL fall silent at once as the new one starts, with no fade. A change of the setting SHALL apply from the next switch between stations; a crossfade under way SHALL finish as it started.
+When the user plays a station while another is audible, the old one SHALL play on, and keep downloading, until the new one has buffered enough to start. Then, with the crossfade setting (settings) on, the old one's connection SHALL close, and over 2 seconds it SHALL fade out and the new one fade in. With the setting off, the old one SHALL fall silent at once as the new one starts. A change of the setting SHALL apply from the next switch; a crossfade under way SHALL finish as it started.
 
 #### Scenario: Switch with no pause
 - **WHEN** a station plays and the user plays another one, which connects and buffers in 3 seconds

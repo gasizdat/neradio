@@ -1568,6 +1568,7 @@ public sealed class PlayerTests
 
     // Playlist URLs
 
+    // "Streams from a playlist" holds this rule.
     [Fact]
     public void PlsPlaylist()
     {
@@ -1672,6 +1673,7 @@ public sealed class PlayerTests
         Assert.Equal([100], _engine.Streams[1].Written);
     }
 
+    // "Streams from a playlist" holds the rules of these four tests.
     [Fact]
     public void PlaylistCannotBeDownloaded()
     {
@@ -2989,6 +2991,7 @@ public sealed class PlayerTests
         Assert.Equal(Jazz, _engine.Streams[0].Bands);
     }
 
+    // "Global choice" holds this rule.
     [Fact]
     public async Task UseTheGlobalSettingGivesThePlayingStreamTheGlobalBands()
     {

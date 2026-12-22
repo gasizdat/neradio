@@ -1108,6 +1108,7 @@ public sealed class UserLibraryTests
         Assert.Equal(0, events);
     }
 
+    // "Removal message" holds this rule.
     [Fact]
     public async Task RemovalMessage()
     {
