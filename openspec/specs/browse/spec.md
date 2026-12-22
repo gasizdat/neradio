@@ -6,7 +6,7 @@ Lets the user find a station among those the app knows and play it: the Browse s
 ## Requirements
 
 ### Requirement: Station list
-Browse SHALL list every station in the app's lists, once each: the catalog's, or the starter list's, then those of the lists the user added, in the order list-sources gives. Stations that are in no list any more, and are known only from the user's data, SHALL come after the lists' stations. Each row SHALL show the station's logo, its name, and its genres and country where the station has them, the star (group-screens), and a button that plays the station, or stops it while it's the one playing, connecting, reconnecting or interrupted. Tapping the row outside its buttons SHALL open the station's page. Browse SHALL draw only the rows on screen and a few around them, so that a list of tens of thousands of stations opens and scrolls as a short one does.
+Browse SHALL list every station in the app's lists, once each: the catalog's, or the starter list's, then those of the lists the user added, in the order list-sources gives. Stations in no list any more, known only from the user's data, SHALL come last. Each row SHALL show the station's logo and name, its genres and country where it has them, the star (group-screens), and a button that plays the station, or stops it while it's playing, connecting, reconnecting or interrupted.
 
 #### Scenario: Rows show what the list says
 - **WHEN** the app knows a station named `Jazz Lounge` with the genre `jazz` and the country `US`
@@ -36,9 +36,8 @@ Browse SHALL list every station in the app's lists, once each: the catalog's, or
 - **WHEN** Browse lists a station
 - **THEN** its row has the star and a play button
 
-#### Scenario: Row opens the station page
-- **WHEN** the user taps the row of `Jazz Lounge`, away from its buttons
-- **THEN** the page of `Jazz Lounge` opens
+### Requirement: Long lists
+Browse SHALL draw only the rows on screen and a few around them, so that a list of tens of thousands of stations opens and scrolls as a short one does.
 
 #### Scenario: Long list
 - **WHEN** the app knows 20,000 stations and the user opens Browse
@@ -67,7 +66,7 @@ Browse SHALL have a search field, and a choice of what it searches: All, Name, G
 - for Country, in their country's code or its English name;
 - for All, in any of these.
 
-For a station the user renamed, both the user's name and its list's name count as its name. All SHALL be chosen when Browse first opens. When no station matches, Browse SHALL say that no station matches the text.
+All SHALL be chosen when Browse first opens.
 
 #### Scenario: Search by name
 - **WHEN** the user types `lounge` and a station is named `Jazz Lounge`
@@ -102,13 +101,16 @@ For a station the user renamed, both the user's name and its list's name count a
 - **WHEN** Name is chosen with `rock` typed, and the user chooses All
 - **THEN** Browse lists the stations whose name, genres or country contain `rock`
 
-#### Scenario: Nothing matches
-- **WHEN** the user types text that no station's name, genres or country contains
-- **THEN** Browse lists no station and says that no station matches the text
-
 #### Scenario: Search cleared
 - **WHEN** the user clears the search field
 - **THEN** Browse lists every station again, or every one of the chosen genre
+
+### Requirement: Search results
+In a search, for a station the user renamed, both the user's name and its list's name SHALL count as its name. When no station matches, Browse SHALL say that no station matches the text.
+
+#### Scenario: Nothing matches
+- **WHEN** the user types text that no station's name, genres or country contains
+- **THEN** Browse lists no station and says that no station matches the text
 
 #### Scenario: Search by the user's name
 - **WHEN** a station is renamed `Glitch` and the user types `glitch`

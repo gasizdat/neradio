@@ -113,6 +113,7 @@ public sealed class BrowseTests : ScreenContext
         browse.WaitForAssertion(() => Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station", "Kitchen One"], Names(browse)));
     }
 
+    // "Long lists" holds this rule.
     // The script reports an 800-pixel viewport, as Blazor's does: 13 rows, and 10 drawn on each side.
     [Fact]
     public void LongList()
@@ -368,6 +369,7 @@ public sealed class BrowseTests : ScreenContext
         Assert.Equal(["Radio Bremen"], Names(browse));
     }
 
+    // "Search results" holds this rule.
     [Fact]
     public void NothingMatches()
     {
@@ -390,6 +392,7 @@ public sealed class BrowseTests : ScreenContext
         Assert.Equal(["Jazz Lounge", "Radio Bremen", "Plain Station"], Names(browse));
     }
 
+    // "Search results" holds the rules of these two tests.
     [Fact]
     public void SearchByTheUsersName()
     {

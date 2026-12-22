@@ -6,7 +6,7 @@ public sealed class SettingsTests
 {
     private readonly MemoryFolder _folder = new();
 
-    // Crossfade setting
+    // Crossfade switch
 
     [Fact]
     public void OnByDefault()

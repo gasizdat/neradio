@@ -9,8 +9,9 @@ public sealed class NowPlayingTests : ScreenContext
 {
     private static readonly Uri Stream = new("https://a.example/live");
 
-    // Selected station's details
+    // Now playing is the selected station's page
 
+    // "What the station page shows" (station-page) holds the rules of these two tests.
     [Fact]
     public void StationWithEveryDetail()
     {
@@ -61,6 +62,7 @@ public sealed class NowPlayingTests : ScreenContext
         now.WaitForAssertion(() => JSInterop.VerifyInvoke("neradio.scrollToTop"));
     }
 
+    // "Groups on the station page" (station-page) holds this rule.
     [Fact]
     public void GroupsOfThePlayingStation()
     {
@@ -78,6 +80,7 @@ public sealed class NowPlayingTests : ScreenContext
         Assert.Equal("Add to group", now.Find(".chip--add").TextContent);
     }
 
+    // "The star" (group-screens) holds this rule.
     [Fact]
     public void StarOnNowPlaying()
     {
@@ -93,6 +96,7 @@ public sealed class NowPlayingTests : ScreenContext
         now.WaitForAssertion(() => Assert.Equal("Favorites", now.Find(".chip--member").FirstChild!.TextContent));
     }
 
+    // "Name and logo sheet" (station-page) holds this rule.
     [Fact]
     public void NameAndLogoOnNowPlaying()
     {

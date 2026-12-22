@@ -444,6 +444,7 @@ public sealed class GroupPageTests : ScreenContext
         Assert.False(target.IsDeleted);
     }
 
+    // "Large groups" holds this rule.
     // The script reports an 800-pixel viewport, as Blazor's does: 13 rows, and 10 drawn on each side.
     [Fact]
     public async Task LargeGroup()

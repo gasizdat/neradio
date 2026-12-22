@@ -16,23 +16,19 @@ The app SHALL have a Settings screen. It SHALL have a switch for the crossfade b
 - **WHEN** the user has added 2 lists, and presses "Station lists" in Settings
 - **THEN** the Station lists screen opens, and the row said that 2 lists are added
 
-### Requirement: Crossfade setting
-The crossfade switch SHALL be on until the user turns it off. While it's off, playing a station while another is audible SHALL keep the old one playing until the new one is ready, and then stop it at once as the new one starts, with no crossfade (playback). A change SHALL apply from the next switch between stations; a crossfade under way SHALL finish as it started.
+### Requirement: Crossfade switch
+The crossfade switch SHALL be on until the user turns it off. It SHALL set the crossfade setting of "Crossfade between stations" (playback), which says what the setting does and when a change applies.
 
 #### Scenario: On by default
 - **WHEN** the app runs for the first time
 - **THEN** the crossfade switch is on
 
 #### Scenario: Turned off
-- **WHEN** the user turns the crossfade switch off, and then plays another station while one plays
-- **THEN** the first station plays until the second one is ready, then falls silent at once as the second one starts, with no fade
-
-#### Scenario: Turned on again
-- **WHEN** the user turns the crossfade switch off and on again, and then plays another station while one plays
-- **THEN** the two crossfade
+- **WHEN** the user turns the crossfade switch off
+- **THEN** the crossfade setting is off, and the switch shows it
 
 ### Requirement: Settings are kept
-The settings SHALL be kept as soon as they're changed, and SHALL be the same after the app restarts and after it's updated to a newer version. A setting that the stored settings lack SHALL take its default.
+Each change to a setting SHALL be kept as "Saved at each change" (user-library) says. The settings SHALL be the same after the app restarts and after it's updated to a newer version. A setting that the stored settings lack SHALL take its default.
 
 #### Scenario: Restart
 - **WHEN** the user turns the crossfade off and the app restarts
@@ -50,7 +46,7 @@ When the app can't read the stored settings, it SHALL use the default of each se
 - **THEN** the crossfade switch is on, and the user's groups are as they were
 
 ### Requirement: A setting that can't be saved
-When a changed setting can't be saved, it SHALL go back to what it was, and the app SHALL say that the change couldn't be saved.
+A change to a setting that can't be saved SHALL be undone and reported, as "Saved at each change" (user-library) says.
 
 #### Scenario: Disk full
 - **WHEN** the user turns the crossfade off while the device's storage is full

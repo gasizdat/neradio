@@ -387,6 +387,7 @@ public sealed class ListsPageTests : ScreenContext
         Assert.Equal(["Jazz Lounge", "Radio Bremen", "Kitchen One"], shown.Select(station => station.Name));
     }
 
+    // "Removal message" holds this rule, with the one before it.
     [Fact]
     public void RemoveAListNoneOfWhoseStationsStay()
     {

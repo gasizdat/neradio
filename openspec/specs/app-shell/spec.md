@@ -25,7 +25,7 @@ The app SHALL use the phone layout when its window is less than 850 px wide, and
 - **THEN** it uses the desktop layout, with the side bar and the user's groups
 
 ### Requirement: Desktop layout
-The desktop layout SHALL have a side bar with a link to each screen, and a player bar along the bottom of the window that's shown on every screen except Now playing and the selected station's own page, which have the player's controls themselves. From 1280 px of window width, the player bar SHALL show only as "Player bar on wide windows" says. The side bar SHALL link to Browse, Now playing, Groups and Settings, and under them list the user's groups, in their order, each with its logo and linking to its page. The station page and a group's page SHALL have a Back link to the screen the user came from.
+The desktop layout SHALL have a side bar, and a player bar along the bottom of the window that's shown on every screen except Now playing and the selected station's own page, which have the player's controls themselves. From 1280 px of window width, the player bar SHALL show only as "Player bar on wide windows" says. The side bar SHALL link to Browse, Now playing, Groups and Settings, and under them list the user's groups, in their order, each with its logo and linking to its page.
 
 #### Scenario: Side bar
 - **WHEN** the app uses the desktop layout
@@ -43,12 +43,15 @@ The desktop layout SHALL have a side bar with a link to each screen, and a playe
 - **WHEN** the app uses the desktop layout and the user has Favorites and `Night drive`
 - **THEN** the side bar lists Favorites, then `Night drive`, and choosing `Night drive` opens its page, marked in the side bar
 
+### Requirement: Back link on the desktop
+On the desktop layout, the station page and a group's page SHALL have a Back link to the screen the user came from.
+
 #### Scenario: Back from a station page
 - **WHEN** the app uses the desktop layout, and the user opened a station's page from a group's page and follows its Back link
 - **THEN** the group's page is shown
 
 ### Requirement: Player bar
-The player bar, and the mini-player in the phone layout, SHALL show the selected station's logo and name, and one line of status, and a button that plays the station when it's stopped, also when it stopped because its format isn't supported, and stops it otherwise. While the station plays, that button SHALL show the waves that the requirement "Waves around the play button while the station plays" (station-page) describes. Before any station is selected, it SHALL say that nothing is playing and that a station can be picked in Browse.
+The player bar, and the mini-player in the phone layout, SHALL show the selected station's logo and name, one line of status, and a button that plays the station when it's stopped, also when it stopped for an unsupported format, and stops it otherwise. While the station plays, that button SHALL show the waves of "Waves around the play button while the station plays" (station-page). Before any station is selected, it SHALL say that nothing is playing and that a station can be picked in Browse.
 
 #### Scenario: Nothing selected
 - **WHEN** the app starts and no station has been played
@@ -234,7 +237,7 @@ After a change the user made that needs a word, such as one that couldn't be sav
 - **THEN** the app shows a message that the change couldn't be saved, and the message goes after a few seconds
 
 ### Requirement: Now playing pane on wide windows
-From 1280 px of window width, while a station is selected, the desktop layout SHALL show the selected station's details, as Now playing shows them (now-playing), in a pane at the right of the window, beside the screen. It SHALL show no pane on Now playing and on the selected station's own page, below 1280 px, and before any station is selected. The pane SHALL come and go as the width crosses 1280 px, without restarting playback.
+From 1280 px of window width, while a station is selected, the desktop layout SHALL show the selected station's page (station-page), as Now playing does (now-playing), in a pane at the right of the window, beside the screen. It SHALL show no pane on Now playing and on the selected station's own page, below 1280 px, and before any station is selected. The pane SHALL come and go as the width crosses 1280 px, without restarting playback.
 
 #### Scenario: Pane beside Browse
 - **WHEN** the app's window is 1400 px wide, `Jazz Lounge` plays with the title `Song A`, and Browse is shown

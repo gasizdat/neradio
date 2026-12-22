@@ -38,7 +38,7 @@ public sealed class SettingsPageTests : ScreenContext
         settings.WaitForAssertion(() => JSInterop.VerifyInvoke("neradio.scrollToTop"));
     }
 
-    // Crossfade setting
+    // Crossfade switch
 
     [Fact]
     public void TurnedOff()

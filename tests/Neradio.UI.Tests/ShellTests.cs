@@ -144,6 +144,7 @@ public sealed class ShellTests : ScreenContext
         app.WaitForAssertion(() => Assert.Equal(["Favorites", "Late drive"], YourGroups(app).Select(Name)));
     }
 
+    // "Back link on the desktop" holds this rule.
     [Fact]
     public void BackFromAStationPageOnTheDesktop()
     {
