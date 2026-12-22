@@ -42,6 +42,15 @@ public sealed class ServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void HttpClientNamesTheApp()
+    {
+        var http = _provider.GetRequiredService<HttpClient>();
+
+        var userAgent = http.DefaultRequestHeaders.UserAgent.ToString();
+        Assert.Equal("neradio (https://github.com/gasizdat/neradio)", userAgent);
+    }
+
+    [Fact]
     public void OnePlayerForTheWholeApp()
     {
         var first = _provider.GetRequiredService<Player>();

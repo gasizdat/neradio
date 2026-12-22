@@ -14,7 +14,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(_ =>
         {
             var handler = new SocketsHttpHandler();
-            return new HttpClient(handler);
+            var http = new HttpClient(handler);
+            // Zeno.fm's streams and Wikimedia's logos refuse a client with no name. Wikimedia's policy
+            // asks for a contact too.
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("neradio (https://github.com/gasizdat/neradio)");
+            return http;
         });
         services.AddSingleton<Player>();
         services.AddSingleton<Settings>();

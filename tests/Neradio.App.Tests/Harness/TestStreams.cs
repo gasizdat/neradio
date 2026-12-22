@@ -13,6 +13,7 @@ namespace Neradio.App.Tests.Harness;
 //   /huge.png              the PNG with 5 MiB after it, more than the app loads of a logo
 //   /locked.mp3            401 Unauthorized, as a stream whose listener key has expired
 //   /list.json             List, a station list a test adds by its address; not found while it's null
+// A request with no User-Agent is refused, as some stations' and logos' servers do.
 internal sealed class TestStreams : IDisposable
 {
     // 64 kbps, as make-audio.cs encodes them.
@@ -102,6 +103,9 @@ internal sealed class TestStreams : IDisposable
                 await Task.Delay(int.Parse(delay));
             switch (path)
             {
+                case var _ when string.IsNullOrEmpty(context.Request.UserAgent):
+                    response.StatusCode = 403;
+                    break;
                 case "/logo.png":
                     response.ContentType = "image/png";
                     await response.OutputStream.WriteAsync(_logo);
