@@ -85,7 +85,7 @@ public sealed class EqualizerPageTests : ScreenContext
         Assert.Equal(["Global · Rock"], Chosen(page));
         Sliders(page)[1].Change("0");
 
-        Assert.Equal([4, 0, 2, -1, -2, -1, 1, 3, 4, 4], station.Equalizer);
+        Assert.Equal([4, 0, 2, -1, -2, -1, 1, 3, 4, 4], station.Equalizer!);
         Assert.Equal(Rock, Settings.Equalizer);
     }
 
@@ -468,7 +468,7 @@ public sealed class EqualizerPageTests : ScreenContext
         Assert.Equal(["Custom"], Chosen(page));
         Sliders(page)[0].Change("0");
 
-        Assert.Equal([0, 3, 2, -1, -2, -1, 1, 3, 4, 4], station.Equalizer);
+        Assert.Equal([0, 3, 2, -1, -2, -1, 1, 3, 4, 4], station.Equalizer!);
         Assert.Equal(Rock, Settings.Equalizer);
         Assert.Equal(["Custom"], Chosen(page));
     }
@@ -505,7 +505,7 @@ public sealed class EqualizerPageTests : ScreenContext
     }
 
     [Fact]
-    public void SavedOnTheFly()
+    public async Task SavedOnTheFly()
     {
         Load();
         var station = Known("Jazz Lounge");
@@ -517,8 +517,8 @@ public sealed class EqualizerPageTests : ScreenContext
 
         var list = new StationLibrary(new ListFile(StationList), Folder);
         var restarted = new UserLibrary(list, new ListSources(new HttpClient(Http), Folder, Time), Folder, Time);
-        var stations = restarted.GetStationsAsync().GetAwaiter().GetResult();
-        Assert.Equal([-5, 2, 1, 2, -1, -1, 0, 1, 2, 3], stations[0].Equalizer);
+        var stations = await restarted.GetStationsAsync();
+        Assert.Equal([-5, 2, 1, 2, -1, -1, 0, 1, 2, 3], stations[0].Equalizer!);
         Assert.Equal(Preset.Flat.Bands, new Settings(Folder).Equalizer);
     }
 

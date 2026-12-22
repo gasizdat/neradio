@@ -823,7 +823,7 @@ public sealed class BrowseTests : ScreenContext
 
     // Left while its scroll position goes back: there's no head left to watch.
     [Fact]
-    public void NotWatchedOnceLeft()
+    public async Task NotWatchedOnceLeft()
     {
         var restored = JSInterop.SetupVoid("neradio.restoreBrowseScroll");
         var app = RenderApp();
@@ -833,7 +833,7 @@ public sealed class BrowseTests : ScreenContext
 
         restored.SetVoidResult();
         // After what the reply set going on the renderer.
-        app.InvokeAsync(() => { }).GetAwaiter().GetResult();
+        await app.InvokeAsync(() => { });
 
         JSInterop.VerifyNotInvoke("neradio.watchBrowse");
     }
