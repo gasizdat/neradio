@@ -155,6 +155,28 @@ public sealed class MediaControlsTests
         await StaysStoppedAsync(app);
     }
 
+    // Android refuses to start the playback service of an app that has been out of sight for a while.
+    // Only that stops the station here, as it would play otherwise. The play in front needs the service
+    // again, which posts the first notification.
+    [Fact]
+    public async Task PlayRefusedInTheBackgroundStopsAndTheNextOneInFrontPlays()
+    {
+        await using var app = await AppSession.StartAsync(Platform.Phone);
+        await app.HideAsync();
+        await app.Page.WaitAsync("document.visibilityState === 'hidden'", TimeSpan.FromSeconds(10), "the page hidden");
+        await Task.Delay(15000, TestContext.Current.CancellationToken);
+
+        await app.ClickInRowAsync(TestStations.First, ".play-btn");
+        await app.WaitForAsync(".now-mini-name", TestStations.First);
+        await app.WaitForAsync(".now-mini .lamp[data-status=stopped]");
+        Assert.False(await app.MediaControlsShowPlayingAsync(), "The media controls show the station as playing.");
+
+        await app.ReturnAsync();
+        await app.ClickInRowAsync(TestStations.First, ".play-btn");
+        await app.WaitForAsync(".now-mini .lamp[data-status=playing]");
+        await ((PhoneApp)app).WaitForNotificationAsync(TestStations.First, null);
+    }
+
     // With the crossfade on, Tone One plays on while Late Tone connects.
     [Theory]
     [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
