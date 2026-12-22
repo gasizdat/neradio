@@ -234,7 +234,7 @@ After a change the user made that needs a word, such as one that couldn't be sav
 - **THEN** the app shows a message that the change couldn't be saved, and the message goes after a few seconds
 
 ### Requirement: Now playing pane on wide windows
-From 1280 px of window width, while a station is selected, the desktop layout SHALL show the selected station's details, as Now playing shows them (now-playing), in a pane at the right of the window, beside the screen. It SHALL show no pane on Now playing and on the selected station's own page, below 1280 px, and before any station is selected. The pane SHALL come and go as the width crosses 1280 px, without restarting playback.
+From 1280 px of window width, while a station is selected, the desktop layout SHALL show the selected station's details, as its page shows them ("What the station page shows", station-page), in a pane at the right of the window, beside the screen. It SHALL show no pane on Now playing and on the selected station's own page, below 1280 px, and before any station is selected. The pane SHALL come and go as the width crosses 1280 px, without restarting playback.
 
 #### Scenario: Pane beside Browse
 - **WHEN** the app's window is 1400 px wide, `Jazz Lounge` plays with the title `Song A`, and Browse is shown
