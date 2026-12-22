@@ -36,13 +36,6 @@ Browse SHALL list every station in the app's lists, once each: the catalog's, or
 - **WHEN** Browse lists a station
 - **THEN** its row has the star and a play button
 
-### Requirement: Opening a station's page
-Tapping a row outside its buttons SHALL open the station's page.
-
-#### Scenario: Row opens the station page
-- **WHEN** the user taps the row of `Jazz Lounge`, away from its buttons
-- **THEN** the page of `Jazz Lounge` opens
-
 ### Requirement: Long lists
 Browse SHALL draw only the rows on screen and a few around them, so that a list of tens of thousands of stations opens and scrolls as a short one does.
 

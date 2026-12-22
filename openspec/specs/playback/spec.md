@@ -116,7 +116,7 @@ The app SHALL download a playlist each time a round reaches it, and SHALL try th
 - **THEN** the next round tries that stream first, and downloads the playlist only if that stream fails
 
 ### Requirement: Unsupported formats
-A stream that sends audio in a format the app can't play SHALL be skipped until playback stops. An HTTP error status, or a response that isn't audio, such as a web page, SHALL count as a failed connection instead, and SHALL NOT skip the stream. When every stream of the station has been skipped, playback SHALL stop, and the app SHALL tell the user that the station's format isn't supported. In a switch between stations, "The new station's first round decides a switch" applies instead.
+A stream that sends audio in a format the app can't play SHALL be skipped until playback stops. An HTTP error status, or a response that isn't audio, SHALL count as a failed connection instead, and SHALL NOT skip the stream. When every stream of the station has been skipped, playback SHALL stop, and the app SHALL tell the user that the station's format isn't supported. In a switch between stations, until the new station is ready, "The new station's first round decides a switch" applies instead.
 
 #### Scenario: Primary in an unsupported format
 - **WHEN** a station's primary stream is in a format the app can't play, and its alternate is MP3
@@ -360,7 +360,7 @@ On Android, when wired headphones are unplugged or a Bluetooth audio device disc
 - **THEN** the station keeps playing through the new default output device
 
 ### Requirement: Crossfade between stations
-When the user plays a station while another is audible, the old one SHALL play on, and keep downloading, until the new one has buffered enough to start. Then, with the crossfade setting (settings) on, the old one's connection SHALL close, and over 2 seconds it SHALL fade out and the new one fade in. With the setting off, the old one SHALL fall silent at once as the new one starts. A change of the setting SHALL apply from the next switch; a crossfade under way SHALL finish as it started.
+When the user plays a station while another is audible, the old one SHALL play on, and keep downloading, until the new one has buffered enough to start. Then, with the crossfade setting (settings) on, the old one's connection SHALL close, and over 2 seconds the old one SHALL fade out and the new one fade in. With the setting off, the old one SHALL fall silent at once as the new one starts. A change of the setting SHALL apply from the next switch; a crossfade under way SHALL finish as it started.
 
 #### Scenario: Switch with no pause
 - **WHEN** a station plays and the user plays another one, which connects and buffers in 3 seconds
