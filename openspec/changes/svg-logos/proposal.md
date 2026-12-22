@@ -13,7 +13,9 @@ show it, as the WebView draws them. In the catalog of 2026-12-22, 148 of the 18,
   notification and lock screen, also with the app out of sight or the screen off.
 - The app's own WebView draws it, so there's **no new dependency** and the app doesn't grow. #85
   expected a decoder library, about 6 MB of it compressed for each Android ABI: see design.md.
-- An SVG that can't be drawn leaves the controls with no logo, as a damaged picture does now.
+- An SVG that can't be drawn leaves the controls with no logo, as a damaged picture does now. So does
+  one larger than 4 MiB, and one that loads after Android has ended the app's page in the background,
+  before the app shows again: see design.md.
 - Nothing changes for the other formats, on the app's screens, or in how a logo that isn't square
   is shown.
 

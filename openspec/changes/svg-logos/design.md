@@ -87,6 +87,11 @@ own services on its thread, and returns false when no page runs. It returns null
 page, when the page is gone before it answers, or after 10 seconds, which .NET counts, as a page
 that's gone never answers.
 
+It also returns null, without asking the page, for more than 4 MiB, the limit `App` sets on the http
+logos it loads for the screens. `MediaControls` downloads whatever a logo's address answers with, and
+any file the platform's decoder can't read comes here: a large one would cross to the page as a Base64
+string several times its size, and could run the phone out of memory while a station plays.
+
 *Alternative:* `Shell` registers its `IJSRuntime` with the singleton. That's a second place that has
 to follow the page's life, for what MAUI already offers.
 
@@ -107,8 +112,13 @@ has since left is dropped.
 - [The measurement didn't go through .NET] It drew through DevTools, not through
   `TryDispatchAsync` and `IJSRuntime`. → Tasks 1.3 and 2.1 to 2.3 check the real path, the phone's with its
   screen off included.
+- [Servers that refuse the app's download] The measurement's files were downloaded outside the app. The
+  app's own client, which sends no User-Agent, doesn't get 9 of the 65: 7 are on
+  `upload.wikimedia.org`, which answers 403 and asks for one. → Not part of this change: the logos
+  there don't show in the controls in any format, 595 of the catalog's in all, so #137 covers them.
+  Until it's fixed, these SVG logos still don't show there.
 - [A phone that has slept for long] The screen was off for a few seconds in the measurement. While a
   station plays, the foreground service and the wake lock keep the app running. → Task 3.2 checks it
   after 10 minutes with the screen off.
 - [Large logos] The SVG crosses to the page, and the PNG back, as Base64. → The largest measured were
-  382 KB and 569 KB.
+  382 KB and 569 KB, and nothing over 4 MiB goes to the page.
