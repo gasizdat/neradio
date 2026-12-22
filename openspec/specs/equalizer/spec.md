@@ -23,7 +23,7 @@ The equalizer SHALL have 10 bands, centered at 31, 62, 125, 250, 500 Hz and 1, 2
 - **THEN** the band stays at +12 dB or −12 dB
 
 ### Requirement: Built-in presets
-The equalizer SHALL offer the built-in presets Flat, Bass, Treble, Vocal, Rock, Pop, Jazz, Classical and Electronic. Flat SHALL set every band to 0 dB. Choosing a preset SHALL set the bands to it. The screen SHALL mark one choice: the preset that the bands equal, or Custom when they equal none, or, for a station with no setting of its own, Global (A station's own setting). Built-in presets SHALL NOT be changed, renamed or deleted.
+The equalizer SHALL offer the built-in presets Flat, Bass, Treble, Vocal, Rock, Pop, Jazz, Classical and Electronic. Flat SHALL set every band to 0 dB. Choosing a preset SHALL set the bands to it. The screen SHALL mark one choice: the preset that the bands equal, or Custom when they equal none, or, for a station with no setting of its own, Global, as "Global choice" says. Built-in presets SHALL NOT be changed, renamed or deleted.
 
 #### Scenario: Choose a preset
 - **WHEN** the user chooses Bass

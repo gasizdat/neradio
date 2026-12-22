@@ -173,7 +173,7 @@ Each of the user's lists SHALL have a button that removes it. Its stations SHALL
 - **THEN** `kitchen.json` stays, with its stations in Browse, and the app says that the change couldn't be saved
 
 ### Requirement: Removal message
-The app SHALL say that the list was removed and, when any of its stations stay for the user's data, how many.
+When a list is removed, the app SHALL say that it was removed and, when any of its stations stay for the user's data, how many.
 
 #### Scenario: Removal message
 - **WHEN** the user removes a list whose station A is in Favorites, whose station C they renamed, and whose station B is in no group and unchanged
