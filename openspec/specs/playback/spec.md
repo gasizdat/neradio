@@ -357,7 +357,7 @@ On Android, when wired headphones are unplugged or a Bluetooth audio device disc
 - **THEN** the station keeps playing through the new default output device
 
 ### Requirement: Crossfade between stations
-When the user plays a station while another one is audible, the old one SHALL play on, and keep downloading, until the new one has buffered enough to start. Then, with the crossfade setting (settings) on, the old one's connection SHALL close, and over 2 seconds the old one SHALL fade out and the new one fade in. With the crossfade setting off, the old one SHALL fall silent at once as the new one starts, with no fade.
+When the user plays a station while another one is audible, the old one SHALL play on, and keep downloading, until the new one has buffered enough to start. Then, with the crossfade setting (settings) on, the old one's connection SHALL close, and over 2 seconds the old one SHALL fade out and the new one fade in. With the crossfade setting off, the old one SHALL fall silent at once as the new one starts, with no fade. A change of the setting SHALL apply from the next switch between stations; a crossfade under way SHALL finish as it started.
 
 #### Scenario: Switch with no pause
 - **WHEN** a station plays and the user plays another one, which connects and buffers in 3 seconds
