@@ -154,7 +154,17 @@ internal sealed class MediaControls
             {
                 _starting = true;
                 var intent = new Intent(_context, typeof(PlaybackService));
-                _context.StartForegroundService(intent);
+                try
+                {
+                    _context.StartForegroundService(intent);
+                }
+                // Refused from the background: Android 12's ForegroundServiceStartNotAllowedException.
+                catch (Java.Lang.IllegalStateException)
+                {
+                    _starting = false;
+                    // The stop updates the controls again.
+                    _player.Stop(StopKind.System);
+                }
                 return;
             }
             if (!active && _service is { } service)
