@@ -10,6 +10,8 @@ namespace Neradio.App.Tests.Harness;
 //   /tone.mp3, /high.mp3   a 440 Hz and a 660 Hz tone; ?delay=<ms> holds the answer back that long
 //   /slow.mp3              the 440 Hz tone with no burst, at the share of its bitrate Share says
 //   /logo.png, /logo.webp, /logo.svg  a 256 px picture
+//   /broken.svg            the SVG cut off in the middle
+//   /large.svg             the SVG with a 5 MiB comment in it, more than the app draws
 //   /huge.png              the PNG with 5 MiB after it, more than the app loads of a logo
 //   /locked.mp3            401 Unauthorized, as a stream whose listener key has expired
 //   /list.json             List, a station list a test adds by its address; not found while it's null
@@ -25,6 +27,8 @@ internal sealed class TestStreams : IDisposable
     private readonly byte[] _logo = TestPictures.Png(256, 256);
     private readonly byte[] _webpLogo = TestPictures.Webp(256, 256);
     private readonly byte[] _svgLogo = Encoding.UTF8.GetBytes("""<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="red"/></svg>""");
+    private readonly byte[] _brokenSvgLogo = Encoding.UTF8.GetBytes("""<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" """);
+    private readonly byte[] _largeSvgLogo = Encoding.UTF8.GetBytes($"""<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><!--{new string('x', 5 * 1024 * 1024)}--><rect width="256" height="256" fill="red"/></svg>""");
     // A decoder stops at the picture's end, so without a limit it would show.
     private readonly byte[] _hugeLogo = [.. TestPictures.Png(256, 256), .. new byte[5 * 1024 * 1024]];
     private CancellationTokenSource _drop = new();
@@ -117,6 +121,14 @@ internal sealed class TestStreams : IDisposable
                 case "/logo.svg":
                     response.ContentType = "image/svg+xml";
                     await response.OutputStream.WriteAsync(_svgLogo);
+                    break;
+                case "/broken.svg":
+                    response.ContentType = "image/svg+xml";
+                    await response.OutputStream.WriteAsync(_brokenSvgLogo);
+                    break;
+                case "/large.svg":
+                    response.ContentType = "image/svg+xml";
+                    await response.OutputStream.WriteAsync(_largeSvgLogo);
                     break;
                 case "/huge.png":
                     response.ContentType = "image/png";

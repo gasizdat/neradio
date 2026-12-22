@@ -23,6 +23,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IStationListFile, StationListFile>();
         builder.Services.AddSingleton<IUserDataFolder, UserDataFolder>();
         builder.Services.AddSingleton<IUiThread, UiThread>();
+        builder.Services.AddSingleton<PageDrawing>();
         builder.Services.AddNeradioUI();
         var android = OperatingSystem.IsAndroid();
         builder.Services.AddSingleton(new DeviceAudio(android));

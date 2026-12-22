@@ -16,10 +16,12 @@ public sealed class App : Application
     private int _crashRebuilds;
 #endif
     private readonly HttpClient _http;
+    private readonly PageDrawing _drawing;
 
-    public App(HttpClient http, StartupUpdates updates)
+    public App(HttpClient http, StartupUpdates updates, PageDrawing drawing)
     {
         _http = http;
+        _drawing = drawing;
         // Not awaited, so the checks never delay the start or playback; on the thread pool, as reading
         // the stored catalog parses megabytes.
         _ = Task.Run(() => updates.RunAsync(CancellationToken.None));
@@ -56,6 +58,7 @@ public sealed class App : Application
 #if ANDROID
         webView.HandlerChanged += (_, _) => KeepAppWhenRendererGoes(window, webView);
 #endif
+        _drawing.WebView = webView;
         return webView;
     }
 

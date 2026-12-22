@@ -89,6 +89,19 @@ internal sealed partial class PhoneApp : AppSession
         await Adb.ShellAsync($"am start -n {Activity}");
     }
 
+    // The page's renderer ended while the app is out of sight, as Android does to free memory, and the
+    // app in front again, which makes a new page.
+    public async Task ReplacePageAsync()
+    {
+        await Adb.ShellAsync($"am start -f 0x20000000 -n {Activity} --ei killrenderer 3");
+        await HideAsync();
+        await Task.Delay(6000);
+        await ClosePageAsync();
+        await ReturnAsync();
+        var page = await Cdp.ConnectAsync(DevToolsPort, TimeSpan.FromSeconds(60));
+        await OpenAsync(page);
+    }
+
     public override async Task<MediaInfo?> MediaControlsAsync()
     {
         var session = await MediaSessionAsync();

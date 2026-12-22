@@ -116,5 +116,22 @@
             main.scrollTop = top > main.scrollHeight - main.clientHeight ? 0 : top;
             userInputAt = -Infinity;
         },
+        // The SVG of a data: URL as a PNG in Base64, its longer side 512 px, the size of the media controls'
+        // logos, or null when it can't be drawn. toDataURL, as a hidden page may get no time for toBlob.
+        drawSvg: url => new Promise(resolve => {
+            const image = new Image();
+            image.onerror = () => resolve(null);
+            image.onload = () => {
+                const longer = Math.max(image.naturalWidth, image.naturalHeight);
+                if (longer === 0)
+                    return resolve(null);
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(image.naturalWidth * 512 / longer));
+                canvas.height = Math.max(1, Math.round(image.naturalHeight * 512 / longer));
+                canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL('image/png').split(',')[1]);
+            };
+            image.src = url;
+        }),
     };
 })();

@@ -28,6 +28,7 @@ internal sealed class MediaControls
     private readonly Player _player;
     private readonly HttpClient _http;
     private readonly UserLibrary _library;
+    private readonly PageDrawing _drawing;
     private readonly MediaSession _session;
     private readonly NotificationManager _notifications;
     private readonly PowerManager.WakeLock _wakeLock;
@@ -45,12 +46,13 @@ internal sealed class MediaControls
     // nothing, so a notification the user swiped away doesn't come back.
     private (Station Station, string Name, string? Text, bool Active, Bitmap? Logo)? _notified;
 
-    public MediaControls(Player player, HttpClient http, UserLibrary library)
+    public MediaControls(Player player, HttpClient http, UserLibrary library, PageDrawing drawing)
     {
         _context = Android.App.Application.Context;
         _player = player;
         _http = http;
         _library = library;
+        _drawing = drawing;
         _notifications = (NotificationManager)_context.GetSystemService(Context.NotificationService)!;
         var channel = new NotificationChannel(Channel, "Playback", NotificationImportance.Low);
         _notifications.CreateNotificationChannel(channel);
@@ -297,6 +299,11 @@ internal sealed class MediaControls
         {
             var bytes = await _http.GetByteArrayAsync(url).ConfigureAwait(false);
             var logo = Scaled(bytes);
+            if (logo is null)
+            {
+                var drawn = await _drawing.SvgToPngAsync(bytes).ConfigureAwait(false);
+                logo = Scaled(drawn);
+            }
             if (logo is null)
                 return;
             lock (_gate)

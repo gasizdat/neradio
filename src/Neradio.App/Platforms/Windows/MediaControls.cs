@@ -18,17 +18,19 @@ internal sealed class MediaControls
     private readonly Player _player;
     private readonly HttpClient _http;
     private readonly UserLibrary _library;
+    private readonly PageDrawing _drawing;
     // Holds the controls: they go when it's collected.
     private readonly MediaPlayer _host;
     private readonly SystemMediaTransportControls _controls;
     // The logo is loaded again when the station or the user's logo for it changes.
     private (Station Station, string? UserLogo)? _shown;
 
-    public MediaControls(Player player, HttpClient http, UserLibrary library)
+    public MediaControls(Player player, HttpClient http, UserLibrary library, PageDrawing drawing)
     {
         _player = player;
         _http = http;
         _library = library;
+        _drawing = drawing;
         _host = new MediaPlayer();
         _host.CommandManager.IsEnabled = false;
         _controls = _host.SystemMediaTransportControls;
@@ -88,7 +90,9 @@ internal sealed class MediaControls
         try
         {
             var bytes = await _http.GetByteArrayAsync(url).ConfigureAwait(false);
-            var png = await PicturePicker.ToPngAsync(bytes).ConfigureAwait(false);
+            var png = await ToPngAsync(bytes).ConfigureAwait(false);
+            if (png is null)
+                return;
             lock (_gate)
             {
                 if (key != _shown)
@@ -98,8 +102,20 @@ internal sealed class MediaControls
                 display.Update();
             }
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or COMException)
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
         {
+        }
+    }
+
+    private async Task<byte[]?> ToPngAsync(byte[] logo)
+    {
+        try
+        {
+            return await PicturePicker.ToPngAsync(logo).ConfigureAwait(false);
+        }
+        catch (COMException)
+        {
+            return await _drawing.SvgToPngAsync(logo).ConfigureAwait(false);
         }
     }
 

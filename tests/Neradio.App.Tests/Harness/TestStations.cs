@@ -6,8 +6,9 @@ namespace Neradio.App.Tests.Harness;
 // The station list each run starts the app on: two stations to switch between, and enough more to
 // scroll Browse, up to Station 30, then one on a link the test slows, two whose logos are a WebP and a
 // missing picture, one that answers 8 s late, one on a port nothing listens on, which the app
-// reconnects to for ever, one that answers 401, and two whose logos are an SVG and more than the app loads. The second holds
-// its answer back, so a switch to it waits, and the WebP comes 4 s late.
+// reconnects to for ever, one that answers 401, and four whose logos are an SVG, a damaged SVG, an SVG
+// larger than the app draws and more than the app loads. The second holds its answer back, so a switch
+// to it waits, and the WebP comes 4 s late.
 internal static class TestStations
 {
     public const string First = "Tone One";
@@ -20,6 +21,8 @@ internal static class TestStations
     public const string Refused = "Refused Tone";
     public const string Locked = "Locked Tone";
     public const string SvgLogo = "SVG Tone";
+    public const string BrokenSvgLogo = "Broken Logo Tone";
+    public const string LargeSvgLogo = "Large Logo Tone";
     public const string HugeLogo = "Huge Logo Tone";
     // Before the slow one.
     public const int Count = 30;
@@ -60,6 +63,8 @@ internal static class TestStations
             Entry(Refused, "http://localhost:1/tone.mp3", null, "news"),
             Entry(Locked, streams.Url("/locked.mp3"), null, "ambient"),
             Entry(SvgLogo, streams.Url("/tone.mp3?station=svg"), streams.Url("/logo.svg"), "ambient"),
+            Entry(BrokenSvgLogo, streams.Url("/tone.mp3?station=broken"), streams.Url("/broken.svg"), "news"),
+            Entry(LargeSvgLogo, streams.Url("/tone.mp3?station=large"), streams.Url("/large.svg"), "ambient"),
             Entry(HugeLogo, streams.Url("/tone.mp3?station=huge"), streams.Url("/huge.png"), "news"),
         ];
         var options = new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
