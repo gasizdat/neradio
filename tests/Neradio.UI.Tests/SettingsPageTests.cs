@@ -40,7 +40,6 @@ public sealed class SettingsPageTests : ScreenContext
 
     // Crossfade switch
 
-    // "Crossfade between stations" (playback) holds the rule of a crossfade turned off.
     [Fact]
     public void TurnedOff()
     {

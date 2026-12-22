@@ -1,7 +1,7 @@
 # now-playing Specification
 
 ## Purpose
-Defines the Now playing screen: everything the app can show about the selected station while it plays, and the controls for it, including the sleep timer.
+Defines the Now playing screen, which is the selected station's page (station-page): its heading and empty state, its status, the controls for playing, the sleep timer and the equalizer, and the buffered audio.
 
 ## Requirements
 

@@ -23,8 +23,12 @@ The crossfade switch SHALL be on until the user turns it off. It SHALL set the c
 - **WHEN** the app runs for the first time
 - **THEN** the crossfade switch is on
 
+#### Scenario: Turned off
+- **WHEN** the user turns the crossfade switch off
+- **THEN** the crossfade setting is off, and the switch shows it
+
 ### Requirement: Settings are kept
-The settings SHALL be the same after the app restarts and after it's updated to a newer version. A setting that the stored settings lack SHALL take its default.
+Each change to a setting SHALL be kept as "Saved at each change" (user-library) says. The settings SHALL be the same after the app restarts and after it's updated to a newer version. A setting that the stored settings lack SHALL take its default.
 
 #### Scenario: Restart
 - **WHEN** the user turns the crossfade off and the app restarts
@@ -42,7 +46,7 @@ When the app can't read the stored settings, it SHALL use the default of each se
 - **THEN** the crossfade switch is on, and the user's groups are as they were
 
 ### Requirement: A setting that can't be saved
-Each change to a setting SHALL be saved as "Saved at each change" (user-library) says, one that can't be saved included.
+A change to a setting that can't be saved SHALL be undone and reported, as "Saved at each change" (user-library) says.
 
 #### Scenario: Disk full
 - **WHEN** the user turns the crossfade off while the device's storage is full

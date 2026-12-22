@@ -11,7 +11,7 @@ public sealed class NowPlayingTests : ScreenContext
 
     // Now playing is the selected station's page
 
-    // "What the station page shows" (station-page) holds this rule.
+    // "What the station page shows" (station-page) holds the rules of these two tests.
     [Fact]
     public void StationWithEveryDetail()
     {
@@ -34,7 +34,6 @@ public sealed class NowPlayingTests : ScreenContext
         Assert.Equal(["jazz, lounge", "US", "en", "128 kbps"], values);
     }
 
-    // "What the station page shows" (station-page) holds this rule.
     [Fact]
     public void StationWithOnlyAName()
     {
