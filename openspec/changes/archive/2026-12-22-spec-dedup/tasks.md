@@ -7,6 +7,7 @@
 
 - [x] 2.1 Rename the group comments that name a requirement that goes: `NowPlayingTests` ("Selected station's details" to "Now playing is the selected station's page"), `SettingsTests` and `SettingsPageTests` ("Crossfade setting" to "Crossfade switch"). Verify that no test changes except its comment, with a diff that shows comment lines only.
 - [x] 2.2 For the tests of the dropped scenarios (`StationWithEveryDetail`, `StationWithOnlyAName`, `GroupsOfThePlayingStation`, `StarOnNowPlaying` and `NameAndLogoOnNowPlaying` in `NowPlayingTests`, and `TurnedOff` in `SettingsPageTests`), say in a comment which requirement now holds the rule, and keep them. Verify that every scenario left in the specs has a test, as before.
+  - Done, with one difference: TurnedOff has no comment. The review gave "Crossfade switch" a scenario "Turned off", which TurnedOff pins, so the settings spec holds that scenario and the delta spec does not.
 
 ## 3. Verification
 

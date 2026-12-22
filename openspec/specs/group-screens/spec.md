@@ -78,7 +78,7 @@ A group's page SHALL show the group's logo, its name, how many stations it holds
 - **THEN** it has an "Export" button
 
 ### Requirement: Large groups
-A group's page SHALL draw only the rows on screen and a few around them, as "Long lists" (browse) says, so a group made from a large list opens and scrolls as a short one does.
+A group's page SHALL draw its rows as "Long lists" (browse) says.
 
 #### Scenario: Large group
 - **WHEN** a group holds 5,000 stations and the user opens its page
