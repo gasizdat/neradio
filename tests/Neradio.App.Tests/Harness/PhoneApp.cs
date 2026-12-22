@@ -93,12 +93,13 @@ internal sealed partial class PhoneApp : AppSession
     // app in front again, which makes a new page.
     public async Task ReplacePageAsync()
     {
+        var endedUrl = Page.Url;
         await Adb.ShellAsync($"am start -f 0x20000000 -n {Activity} --ei killrenderer 3");
         await HideAsync();
         await Task.Delay(6000);
         await ClosePageAsync();
         await ReturnAsync();
-        var page = await Cdp.ConnectAsync(DevToolsPort, TimeSpan.FromSeconds(60));
+        var page = await Cdp.ConnectAsync(DevToolsPort, TimeSpan.FromSeconds(60), endedUrl);
         await OpenAsync(page);
     }
 
