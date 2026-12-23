@@ -54,3 +54,26 @@ The player bar's status line SHALL show the track title while the station plays 
 #### Scenario: Station that refuses
 - **WHEN** playback stops because the station's streams refused every connection
 - **THEN** the status line says that the station isn't available, and the button plays it
+
+### Requirement: Player bar
+The player bar, and the mini-player in the phone layout, SHALL show the selected station's logo and name, a line of status, and a button that plays it when it's stopped, also when it can't be played or isn't available, and stops it otherwise. While it plays, the button SHALL show the waves of "Waves around the play button while the station plays" (station-page). Before any station is selected, it SHALL say that nothing is playing and that a station can be picked in Browse.
+
+#### Scenario: Nothing selected
+- **WHEN** the app starts and no station has been played
+- **THEN** the player bar says that nothing is playing and that a station can be picked in Browse, and has no play button
+
+#### Scenario: Stop from the player bar
+- **WHEN** a station plays and the user presses the player bar's button
+- **THEN** playback stops, the station stays in the player bar, and the button now plays it
+
+#### Scenario: Play from the player bar
+- **WHEN** a station is stopped and the user presses the player bar's button
+- **THEN** the station plays
+
+#### Scenario: Waves on the player bar
+- **WHEN** a station plays, the app's window is 1000 px wide, and Browse is shown
+- **THEN** the rings spread out from the player bar's play button
+
+#### Scenario: Waves on the mini-player
+- **WHEN** a station plays, the app uses the phone layout, and Browse is shown
+- **THEN** the rings spread out from the mini-player's play button
