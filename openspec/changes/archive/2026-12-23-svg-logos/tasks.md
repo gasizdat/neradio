@@ -19,8 +19,8 @@ Run each on the code without task 1.3 first: 2.1, 2.2 and 2.3 must fail there.
 ## 3. Verification
 
 - [x] 3.1 Run `dotnet build Neradio.slnx`, the affected test classes, `dotnet test --solution Neradio.Tests.slnf`, the format check, and the app tests on Windows and the phone. List the results in the PR.
-- [ ] 3.2 By hand or through adb on the A73: after 10 minutes with the screen off and a station playing, switch to a station with an SVG logo, and its logo shows on the lock screen.
-- [ ] 3.3 Check by eye that BBC Radio 3's logo is sharp and in its own colors in Windows' media flyout and in the A73's notification and lock screen.
+- [x] 3.2 By hand or through adb on the A73: after 10 minutes with the screen off and a station playing, switch to a station with an SVG logo, and its logo shows on the lock screen.
+- [x] 3.3 Check by eye that BBC Radio 3's logo is sharp and in its own colors in Windows' media flyout and in the A73's notification and lock screen.
 
 ## Workflow follow-up
 
