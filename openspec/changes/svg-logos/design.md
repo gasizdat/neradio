@@ -51,9 +51,10 @@ scales without loss, so a smaller one is drawn larger, not left small.
   the canvas can be read back, and two of the measured files hold a `foreignObject`.
 - `toDataURL`, not `toBlob`: Chromium encodes a blob in the page's idle time, which a hidden page may
   not get. It's also what was measured with the screen off.
-- `image.decode()`, not the `load` event: Android's WebView freezes a page that has been hidden for some
-  minutes, and a frozen page gets no events and no timers. Task 3.2 found it: the first version waited
-  for `load`, and drew nothing after 10 minutes with the screen off. `decode()` still answers there.
+- `image.decode()`, not the `load` event: Android's WebView freezes a page that has been hidden for a
+  while, 60 s on the A73, and a frozen page gets no events and no timers. Task 3.2 found it: the first
+  version waited for `load`, and drew nothing after 10 minutes with the screen off. `decode()` still
+  answers there.
 - An SVG in an `Image` runs no scripts and loads nothing from the network, as in the app's screens
   now, so a list can't use its logo to reach the page.
 

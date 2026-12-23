@@ -14,7 +14,7 @@ Run each on the code without task 1.3 first: 2.1, 2.2 and 2.3 must fail there.
 - [ ] 2.2 On the phone: with a station playing and the screen off, play `SVG Tone` through DevTools, and the media session shows its name with a picture. On Windows, the same with the window minimized.
 - [ ] 2.3 On the phone: after the app's renderer has been ended and the app shown again, `SVG Tone`'s logo shows, so the drawing uses the new page.
 - [ ] 2.4 Add a test station whose logo is a damaged SVG, before `Huge Logo Tone`, which `LayoutTests` expects last. On both platforms: with `Tone One`'s logo shown, switch to it, and the media controls show its name and no picture, and the station plays. The same for a test station whose logo is a good SVG with a 5 MiB comment in it.
-- [ ] 2.5 On the phone: with the screen off and the page frozen through DevTools, as Android freezes it after some minutes, `SVG Tone`'s logo shows. It must fail while `drawSvg` waits for the image's `load` event.
+- [ ] 2.5 On the phone: with the screen off and the page frozen through DevTools, as Android freezes it after about a minute, `SVG Tone`'s logo shows. It must fail while `drawSvg` waits for the image's `load` event.
 
 ## 3. Verification
 
