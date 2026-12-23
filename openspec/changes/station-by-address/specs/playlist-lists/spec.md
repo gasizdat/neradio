@@ -1,0 +1,60 @@
+## Purpose
+Defines how a playlist file, `.m3u` or `.pls`, is read as a station list, and which of its entries are one station.
+
+## ADDED Requirements
+
+### Requirement: Playlist files are station lists
+Where the app reads a list the user adds, and at each later update of it, it SHALL also read an M3U or a PLS playlist, plain or gzipped. The format SHALL be told by the content, not by the file's name: a PLS file starts with `[playlist]`, and an M3U file with `#EXTM3U` or with an http or https URL. A file in none of the formats SHALL be rejected, as a file that isn't a station list is.
+
+#### Scenario: M3U file
+- **WHEN** the user picks a file with `#EXTM3U`, and then two titled http addresses
+- **THEN** the list is added with two stations
+
+#### Scenario: PLS from a web address
+- **WHEN** the user adds the web address of a `.pls` file as a list
+- **THEN** the list is added with the stations it holds, and is checked once a day as other lists from a web address are
+
+#### Scenario: Wrong ending
+- **WHEN** the user picks a PLS playlist named `radio.txt`
+- **THEN** the list is added
+
+#### Scenario: Web page
+- **WHEN** the user adds the web address of an HTML page
+- **THEN** no list is added, and the app says that it isn't a station list
+
+### Requirement: HLS playlists aren't lists
+An HLS playlist SHALL be rejected, as a file that isn't a station list is: it's one station's stream, which "Add a station" (own-stations) takes.
+
+#### Scenario: HLS address added as a list
+- **WHEN** the user adds an HLS playlist's web address as a list
+- **THEN** no list is added, and the app says that it isn't a station list
+
+### Requirement: Stations of a playlist file
+Each entry whose address is an absolute http or https URL SHALL give a station with that stream, in the file's order, named by the entry's title. Any other entry, such as a music file's path, SHALL be skipped. An entry without a title SHALL be named by its address without the scheme. A text that isn't valid UTF-8 SHALL be read as Windows-1252.
+
+#### Scenario: Titles
+- **WHEN** an M3U file has `#EXTINF:-1,Jazz Lounge` before `https://a.example/live`
+- **THEN** it gives the station `Jazz Lounge` with that stream
+
+#### Scenario: Entry without a title
+- **WHEN** an M3U file has `https://a.example/live` with no title before it
+- **THEN** it gives a station named `a.example/live`
+
+#### Scenario: Music files
+- **WHEN** a playlist file holds only paths such as `D:\Music\song.mp3`, after `#EXTM3U`
+- **THEN** no list is added, and the app says that the list holds no stations
+
+#### Scenario: Older encoding
+- **WHEN** an M3U file in Windows-1252 has the title `Radio München`
+- **THEN** the station is named `Radio München`
+
+### Requirement: Entries that are one station
+Entries of a playlist file with the same title SHALL be one station: the first one's address is its primary stream, and the others' are its alternates, in the file's order. Titles SHALL be compared without regard to letter case and to a server's number in parentheses, such as `(#2)` or `(#2 - 41/500)`, which SHALL NOT be part of the station's name. Entries without a title SHALL each be a station.
+
+#### Scenario: One station on four servers
+- **WHEN** a PLS file has four entries, titled `Groove Salad (#1): chilled beats` to `Groove Salad (#4): chilled beats`
+- **THEN** it gives one station, `Groove Salad: chilled beats`, with the first address as its primary stream and three alternates
+
+#### Scenario: Two stations
+- **WHEN** an M3U file has the titles `Jazz Lounge`, `Radio Bremen` and `Jazz Lounge` again
+- **THEN** it gives `Jazz Lounge` with two streams, then `Radio Bremen` with one
