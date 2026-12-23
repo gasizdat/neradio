@@ -52,7 +52,8 @@ as after a list's removal, is marked as added, under its own name with the typed
 `UserLibrary.DeleteStation` takes the station out of the added ones and out of every group, clears its
 name, logo and equalizer, and saves once, undoing all of it when the write fails. The station stays in
 `KnownStations` until the app exits, as a removed list's do, so indexes keep their meaning: its page
-then says that it was deleted.
+then says that it was deleted. Once the last stations (#144) and the track history (#12) are built, a deleted
+station leaves both.
 
 The player gives up a deleted station by a new `Player.Deselect(station)`, which stops it and sets
 `Station` to null if it's the selected one. Both platforms' `MediaControls` return early without a
@@ -65,8 +66,8 @@ the mini-player would then offer a station that's in the app nowhere else.
 
 `PlaylistFileReader.TryRead(bytes, out stations)` sits beside `StationListReader` and yields the same
 `Station[]`. `ListContent.ReadAsync` tries the JSON reader when the text starts with `{`, and this one
-otherwise. It strips a byte order mark, and decodes as strict UTF-8 first and Windows-1252 when that
-fails.
+otherwise. It strips a byte order mark, and decodes as strict UTF-8 first. When that fails, it takes the code
+page of the device's culture, `TextInfo.ANSICodePage`: 1251 for Russian. Where a culture has none, it's 1252.
 
 Stations with the same title are gathered by title before `KnownStations` sees them. The number of a
 server is cut from a title by one pattern, `\s*\(#\d+[^)]*\)`: SomaFM writes `Groove Salad (#1): A
@@ -83,7 +84,8 @@ relative addresses, goes by the URL's ending, and a title means nothing to it.
   the second only when it fails. Rare, and a wrong guess loses nothing that can't be added by address.
 - [A plain text file that starts with an address is taken for a list] → It gives stations named by their
   addresses, and the list can be removed.
-- [Windows-1252 needs `CodePagesEncodingProvider` registered] → It's part of .NET, so no dependency.
+- [The code pages need `CodePagesEncodingProvider` registered] → It's part of .NET, so no dependency. That
+  Android gives the same code page for a culture as Windows is still to be checked (task 1.1).
 
 ## Migration Plan
 

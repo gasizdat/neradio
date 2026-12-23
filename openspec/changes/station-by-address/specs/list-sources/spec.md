@@ -57,3 +57,26 @@ Once a list is added, the app SHALL offer to make a group of its stations, named
 #### Scenario: List removed, group kept
 - **WHEN** the user made a group `kitchen` from `kitchen.json`, and removes the list
 - **THEN** `kitchen` still holds its stations, and they stay in Browse
+
+### Requirement: Removing a list
+Each of the user's lists SHALL have a button that removes it. Its stations SHALL leave Browse at once, except those another list has, those in a group or with the user's name or logo (user-library), and those the user added by their address (own-stations). Those SHALL stay, and still play. The catalog SHALL NOT be removable. A removal SHALL be a change that "Saved at each change" (user-library) covers, one that can't be saved included.
+
+#### Scenario: Remove a list
+- **WHEN** the user removes `kitchen.json`, whose station A is in Favorites and whose station B is in no group
+- **THEN** B leaves Browse, and A stays in Favorites, still plays, and stays in Browse after the lists' stations
+
+#### Scenario: Station another list has
+- **WHEN** the user removes a list, and one of its stations is also in the catalog
+- **THEN** that station stays in Browse, in the catalog's place
+
+#### Scenario: Removed for good
+- **WHEN** the user removed a list from a web address, and the app restarts
+- **THEN** the app doesn't download it again
+
+#### Scenario: Removal that can't be saved
+- **WHEN** the user removes `kitchen.json` while the app's data can't be written
+- **THEN** `kitchen.json` stays, with its stations in Browse, and the app says that the change couldn't be saved
+
+#### Scenario: Station the user also added by its address
+- **WHEN** a list has a station that the user had added by its address, and the user removes the list
+- **THEN** Browse still lists the station

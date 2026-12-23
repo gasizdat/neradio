@@ -3,7 +3,8 @@
 ## 1. Playlist files as lists
 
 - [ ] 1.1 `PlaylistFileReader`: PLS and M3U told by their content, titles, the same title as one station,
-  servers' numbers cut, other entries skipped, HLS and anything else rejected, UTF-8 and Windows-1252.
+  servers' numbers cut, other entries skipped, HLS and anything else rejected, UTF-8 and the culture's code page, which
+  is checked on the phone too for Russian.
   Verify with Core tests: each scenario of playlist-lists, with the four-server shape of SomaFM's `.pls`
   and `.m3u`.
 - [ ] 1.2 `ListContent.ReadAsync` hands it what isn't JSON, and `ListEntry.GroupName` drops the new endings.

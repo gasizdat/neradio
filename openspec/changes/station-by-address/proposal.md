@@ -40,9 +40,11 @@ These choices are proposed here for the owner's review:
 
 ### Modified Capabilities
 
-- `list-sources`: "Adding a list from a file" reads the new formats too, and the group made from a list
-  is named without their endings.
-- `browse`: "Search results" offers to add a station when nothing matches.
+- `list-sources`: "Adding a list from a file" reads the new formats too, the group made from a list is
+  named without their endings, and removing a list keeps a station that the user added by its address.
+- `browse`: "Search results" offers to add a station when nothing matches, and the user's own stations
+  come last in Browse.
+- `station-page`: the user's own stations don't get the "No longer in a list note".
 
 ## Impact
 

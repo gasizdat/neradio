@@ -63,7 +63,7 @@ The stations the user added SHALL be the same after the app restarts and after i
 - **THEN** no station is added, the app says that the change couldn't be saved, and the sheet stays open with what the user typed
 
 ### Requirement: Deleting an own station
-The page of a station the user added SHALL have "Delete station" while no list has the station. It SHALL remove the station from the app, from its groups too, stop it if it's the selected one, go back to the screen the user came from, and say that the station was deleted. The page of a deleted station, reached through Back, SHALL say that it was deleted.
+The page of a station the user added SHALL have "Delete station" while no list has the station. It SHALL remove the station from the app, from its groups too, go back to the screen the user came from, and say that the station was deleted. When it's the selected station, playback SHALL stop, and the app SHALL be as it is before any station is selected. The page of a deleted station, reached through Back, SHALL say that it was deleted.
 
 #### Scenario: Delete
 - **WHEN** `Kitchen Radio` is in Favorites, and the user presses "Delete station" on its page
@@ -71,7 +71,7 @@ The page of a station the user added SHALL have "Delete station" while no list h
 
 #### Scenario: Delete while it plays
 - **WHEN** `Kitchen Radio` plays, and the user deletes it
-- **THEN** playback stops, and no station is selected
+- **THEN** playback stops, the player bar says that nothing is playing, and the system media controls no longer show the station
 
 #### Scenario: Catalog's station
 - **WHEN** the user opens the page of a station that a list has

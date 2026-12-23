@@ -30,11 +30,15 @@ An HLS playlist SHALL be rejected, as a file that isn't a station list is: it's 
 - **THEN** no list is added, and the app says that it isn't a station list
 
 ### Requirement: Stations of a playlist file
-Each entry whose address is an absolute http or https URL SHALL give a station with that stream, in the file's order, named by the entry's title. Any other entry, such as a music file's path, SHALL be skipped. An entry without a title SHALL be named by its address without the scheme. A text that isn't valid UTF-8 SHALL be read as Windows-1252.
+Each entry whose address is an absolute http or https URL SHALL give a station with that stream, in the file's order, named by the entry's title: in an M3U file, what follows the first comma outside quotes in the `#EXTINF` line before it. Any other entry, such as a music file's path, SHALL be skipped. An entry without a title SHALL be named by its address without the scheme. A text that isn't valid UTF-8 SHALL be read in the Windows code page of the device's language.
 
 #### Scenario: Titles
 - **WHEN** an M3U file has `#EXTINF:-1,Jazz Lounge` before `https://a.example/live`
 - **THEN** it gives the station `Jazz Lounge` with that stream
+
+#### Scenario: Commas in the line
+- **WHEN** an M3U file has `#EXTINF:-1 group-title="Jazz, Blues",Jazz Lounge, Berlin` before an address
+- **THEN** the station is named `Jazz Lounge, Berlin`
 
 #### Scenario: Entry without a title
 - **WHEN** an M3U file has `https://a.example/live` with no title before it
@@ -45,8 +49,12 @@ Each entry whose address is an absolute http or https URL SHALL give a station w
 - **THEN** no list is added, and the app says that the list holds no stations
 
 #### Scenario: Older encoding
-- **WHEN** an M3U file in Windows-1252 has the title `Radio München`
+- **WHEN** the device's language is German, and an M3U file in Windows-1252 has the title `Radio München`
 - **THEN** the station is named `Radio München`
+
+#### Scenario: Older encoding in Russian
+- **WHEN** the device's language is Russian, and an M3U file in Windows-1251 has the title `Радио Джаз`
+- **THEN** the station is named `Радио Джаз`
 
 ### Requirement: Entries that are one station
 Entries of a playlist file with the same title SHALL be one station: the first one's address is its primary stream, and the others' are its alternates, in the file's order. Titles SHALL be compared without regard to letter case and to a server's number in parentheses, such as `(#2)` or `(#2 - 41/500)`, which SHALL NOT be part of the station's name. Entries without a title SHALL each be a station.
