@@ -1,0 +1,75 @@
+## Purpose
+Keeps the track titles each station reported while the user listened, and lists them on the station's page.
+
+## ADDED Requirements
+
+### Requirement: Titles heard are noted
+Each title change (playback) SHALL add the title to the history of the station that reported it, with the time it was shown. A title that's the newest in that station's history already SHALL NOT be added again. A title that was never shown SHALL NOT be added.
+
+#### Scenario: Two songs
+- **WHEN** a station plays, and reports `Artist A - Song 1`, then `Artist B - Song 2`
+- **THEN** its history holds both, each with the time it was shown
+
+#### Scenario: Stopped and played within a song
+- **WHEN** the user stops a station during `Artist A - Song 1`, and plays it again while the song is still on
+- **THEN** its history holds the song once, with the time it was first shown
+
+#### Scenario: Station that sends no titles
+- **WHEN** a station plays and reports no title, or only empty ones
+- **THEN** its history stays empty
+
+#### Scenario: Cancelled switch
+- **WHEN** the user plays another station, which can't be reached, and the first one plays on
+- **THEN** the other station's history is as it was
+
+### Requirement: How much is kept
+The app SHALL keep the newest 100 titles of a station, and the histories of the 50 stations that reported a title last. They SHALL be the same after the app restarts and after it's updated to a newer version. They SHALL stay on the device.
+
+#### Scenario: Restart
+- **WHEN** a station's history holds `Artist A - Song 1`, and the app restarts
+- **THEN** its page still lists the title, with its time
+
+#### Scenario: The 101st title
+- **WHEN** a station whose history holds 100 titles reports another one
+- **THEN** its history holds the new title, and no longer the oldest
+
+#### Scenario: The 51st station
+- **WHEN** 50 stations have a history, and another one reports a title
+- **THEN** the history of the station that reported a title longest ago is gone
+
+### Requirement: History that can't be saved or read
+When the history can't be saved, the app SHALL go on noting titles, and SHALL say nothing, as the user changed nothing. When the saved history can't be read, the app SHALL start with an empty one.
+
+#### Scenario: Storage is full
+- **WHEN** a station reports a title while the device's storage is full
+- **THEN** its page lists the title, and the app shows no message
+
+#### Scenario: Damaged file
+- **WHEN** the app starts, and its saved history is damaged
+- **THEN** the app starts as usual, with no history
+
+### Requirement: Heard on this station
+A station's page, and Now playing for the selected station, SHALL list the station's history under "Heard on this station", newest first, each title with its time, and with its date when that isn't today. It SHALL show the newest 10, and a button that shows them all when there are more. Without a history, the section SHALL NOT be shown. A new title SHALL show at once.
+
+#### Scenario: Heard today and yesterday
+- **WHEN** a station's history holds one title from today and one from yesterday, and the user opens its page
+- **THEN** the page lists today's title with its time, then yesterday's with its date and time
+
+#### Scenario: Title changes while the page is shown
+- **WHEN** Now playing is shown, and the station reports a new title
+- **THEN** the title is at the top of the list
+
+#### Scenario: More than ten
+- **WHEN** a station's history holds 30 titles, and the user presses the button that shows them all
+- **THEN** the page lists all 30
+
+#### Scenario: Station never heard
+- **WHEN** the user opens the page of a station that has no history
+- **THEN** the page has no "Heard on this station"
+
+### Requirement: Clearing a station's history
+"Clear" by "Heard on this station" SHALL delete that station's history, and no other station's. The title that's on SHALL NOT come back until the station reports another one, or the user plays the station again.
+
+#### Scenario: Clear
+- **WHEN** the user presses "Clear" on the page of a station
+- **THEN** the section goes, and other stations keep their histories

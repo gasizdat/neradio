@@ -39,7 +39,7 @@ A statement marked *(open: Qn)* depends on a question in [Open and unclear quest
 
    The original brief switched "after a pause in the broadcast". Stations compress and crossfade their audio, so a gap that the app can detect is rare, and the title change replaces it.
 
-6. The user must be able to view the radio station's track list *(open: Q22, Q23)*.
+6. The user must be able to view the radio station's track list *(Q22, Q23)*.
    - The app builds this history itself from the track titles that the stream reports while the user listens.
    - Where a station publishes its own history (Shoutcast v2, AzuraCast, a station's own feed), the app shows that as well. A stream itself reports only the current title, and there is no standard for history.
 
@@ -178,8 +178,8 @@ Where a question has a proposed default, it's given after it. An answered questi
 ## Track lists and recording
 
 - **Q21. Deferred:** whether to keep or drop UC7 (playing earlier tracks) is decided later.
-- **Q22.** Which station history sources does the first version support: Shoutcast v2, AzuraCast, station feeds, or only the app's own history? *Default: only the app's own history.*
-- **Q23.** How much of its own history does the app keep per station, and does it survive a restart?
+- **Q22. Resolved (#12):** only the app's own history, the default. The histories that stations publish are left for later.
+- **Q23. Resolved (#12):** the last 100 titles of each of the 50 stations heard last, and they survive a restart.
 - **Q24. Resolved:** "download" in UC8 means recording the live stream.
 - **Q25.** Can the app record a station other than the one playing, or record on a schedule? *Default: only the station playing.*
 - **Q26.** A title change doesn't fall exactly on the track boundary, so a recorded track can start or end a few seconds off. Is that acceptable, or does the user need to trim tracks?
