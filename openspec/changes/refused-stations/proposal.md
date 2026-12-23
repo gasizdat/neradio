@@ -34,8 +34,9 @@ None.
 
 ### Modified Capabilities
 
-- `playback`: a new requirement for stations that refuse every connection, which "Unsupported formats" and
-  "The new station's first round decides a switch" now leave room for.
+- `playback`: a new requirement for stations that refuse every connection, which "Unsupported formats",
+  "The new station's first round decides a switch", "One station at a time" and "Streams from a playlist" now
+  leave room for.
 - `app-shell`: "Status line" says that a station isn't available, and "Player bar" plays it again.
 - `now-playing`: "Play and stop on Now playing" plays it again.
 

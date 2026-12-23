@@ -78,3 +78,41 @@ In a switch between stations, the new station's first round SHALL decide: the on
 #### Scenario: Plain Play of a station that can't be reached
 - **WHEN** nothing plays, and the user plays a station whose streams all fail to connect, and not all by refusing (401 or 403)
 - **THEN** the app keeps reconnecting to it, as it does today
+
+### Requirement: One station at a time
+One station SHALL be selected at a time, and apart from a switch between stations only the selected station SHALL be heard. Playing a station SHALL make it the selected station at once. The station that was selected SHALL stop at once when its connection has ended and nothing of it is heard, and otherwise SHALL play on as in "Crossfade between stations": until the new one is ready, or until the switch is cancelled.
+
+#### Scenario: Playing another station
+- **WHEN** a station is playing and the user plays another one
+- **THEN** the second one becomes the selected station at once, the first one plays until the second is ready and stops once the crossfade ends, and the second one plays
+
+#### Scenario: Playing another station with the crossfade off
+- **WHEN** the crossfade setting is off, a station is playing, and the user plays another one
+- **THEN** the second one becomes the selected station at once, the first one plays until the second one is ready and then falls silent at once, and the second one plays
+
+#### Scenario: Playing a station while nothing is heard
+- **WHEN** a station's connection is lost and its buffer runs out, and while it reconnects the user plays another one
+- **THEN** the first one stops at once, and the second one starts as a plain Play does: if it can't be reached, it keeps reconnecting, unless it refuses every connection, and the first one doesn't come back
+
+### Requirement: Streams from a playlist
+The app SHALL download a playlist each time a round reaches it, and SHALL try the stream URLs it lists, in their order, in place of the playlist URL. A playlist that can't be downloaded within 10 seconds, or that lists no usable stream URL, SHALL count as a stream that failed to connect.
+
+#### Scenario: PLS playlist
+- **WHEN** a station's stream URL is a `.pls` file listing two stream URLs, and the first doesn't connect
+- **THEN** the second one plays
+
+#### Scenario: Playlist can't be downloaded
+- **WHEN** a station's only stream URL is a playlist, and downloading it fails, other than with a 401 or 403
+- **THEN** the app treats it as a stream that failed to connect and keeps retrying
+
+#### Scenario: Playlist server doesn't answer
+- **WHEN** a station's primary stream URL is a playlist whose server accepts the connection but sends nothing, and its alternate is an MP3 stream
+- **THEN** the app gives up on the playlist after 10 seconds, and the alternate plays
+
+#### Scenario: Playlist without usable streams
+- **WHEN** a station's only stream URL is a playlist that lists no usable stream URL
+- **THEN** the app treats it as a stream that failed to connect and keeps retrying
+
+#### Scenario: Lost connection on a stream from a playlist
+- **WHEN** a station plays the second stream its `.pls` playlist lists, and that connection is lost
+- **THEN** the next round tries that stream first, and downloads the playlist only if that stream fails
