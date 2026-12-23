@@ -476,8 +476,9 @@ p { margin: 0; }
   background: var(--bg);
 }
 .filters-panel .segmented { margin-top: 0; }
-/* The search bar's height, so a row focused with Tab isn't under it. */
-.main:has(> .browse) { scroll-padding-top: 62px; }
+/* The search bar's height, so a row focused with Tab isn't under it. Not while the bar has the focus: it's
+   inside the padding itself, so the browser would scroll the list to it at each letter typed. */
+.main:has(> .browse):not(:has(.search-bar:focus-within)) { scroll-padding-top: 62px; }
 /* What the search looks in: a control of its own, apart from the genre chips. */
 .segmented {
   display: inline-flex;
