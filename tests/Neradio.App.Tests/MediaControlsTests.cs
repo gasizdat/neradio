@@ -58,6 +58,113 @@ public sealed class MediaControlsTests
         await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.WebpLogo, TestStations.WebpLogo, HasPicture: true));
     }
 
+    // Neither platform's own decoder reads SVG.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task SvgLogoShows(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await app.ClickInRowAsync(TestStations.SvgLogo, ".play-btn");
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.SvgLogo, TestStations.SvgLogo, HasPicture: true));
+    }
+
+    // With the window minimized, or the phone's screen off. The row is drawn before, as a hidden page may
+    // draw no new ones.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task SvgLogoShowsWhileTheAppIsOutOfSight(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await app.ClickInRowAsync(TestStations.First, ".play-btn");
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.First, TestStations.First, HasPicture: true));
+        await app.ShowRowAsync(TestStations.SvgLogo);
+
+        var hide = app is PhoneApp phone ? phone.SleepAsync() : app.HideAsync();
+        await hide;
+        await app.Page.WaitAsync("document.visibilityState === 'hidden'", TimeSpan.FromSeconds(10), "the page hidden");
+        await app.ClickInRowAsync(TestStations.SvgLogo, ".play-btn");
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.SvgLogo, TestStations.SvgLogo, HasPicture: true));
+        await app.ReturnAsync();
+    }
+
+    // Android's WebView freezes a page that has been hidden for about a minute: its timers stop, and an
+    // image gets no load event.
+    [Fact]
+    public async Task SvgLogoShowsWhileThePageIsFrozen()
+    {
+        await using var app = await AppSession.StartAsync(Platform.Phone);
+        await app.ClickInRowAsync(TestStations.First, ".play-btn");
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.First, TestStations.First, HasPicture: true));
+        await app.ShowRowAsync(TestStations.SvgLogo);
+
+        await ((PhoneApp)app).SleepAsync();
+        await app.Page.WaitAsync("document.visibilityState === 'hidden'", TimeSpan.FromSeconds(10), "the page hidden");
+        await app.Page.SendAsync("Page.setWebLifecycleState", new { state = "frozen" });
+        await app.ClickInRowAsync(TestStations.SvgLogo, ".play-btn");
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.SvgLogo, TestStations.SvgLogo, HasPicture: true));
+        await app.ReturnAsync();
+    }
+
+    [Fact]
+    public async Task SvgLogoShowsOnceAndroidHasEndedThePage()
+    {
+        await using var app = await AppSession.StartAsync(Platform.Phone);
+        await ((PhoneApp)app).ReplacePageAsync();
+
+        await app.ClickInRowAsync(TestStations.SvgLogo, ".play-btn");
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.SvgLogo, TestStations.SvgLogo, HasPicture: true));
+    }
+
+    // Drawn at the media controls' size, not at its own and then enlarged, which would blur the edge between
+    // its black and its white over several pixels.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task SmallSvgIsDrawnSharp(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        var drawn = await app.Page.EvaluateAsync<int[]>("""
+            (async () => {
+                const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="68" height="34"><rect width="68" height="34" fill="white"/><rect width="30.3" height="34"/></svg>';
+                const image = new Image();
+                image.src = 'data:image/png;base64,' + await neradio.drawSvg('data:image/svg+xml;base64,' + btoa(svg));
+                await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; });
+                const canvas = document.createElement('canvas');
+                canvas.width = image.naturalWidth;
+                canvas.height = image.naturalHeight;
+                const context = canvas.getContext('2d');
+                context.drawImage(image, 0, 0);
+                const row = context.getImageData(0, canvas.height / 2, canvas.width, 1).data;
+                const gray = row.filter((value, at) => at % 4 === 0 && value > 5 && value < 250);
+                return [canvas.width, canvas.height, row[0], row[row.length - 4], gray.length];
+            })()
+            """);
+
+        Assert.Equal([512, 256, 0, 255], drawn[..4]);
+        Assert.InRange(drawn[4], 0, 2);
+    }
+
+    // A damaged SVG, and one larger than the app draws. Neither the last station's logo nor its own shows,
+    // also once there was time to draw it.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task SvgThatIsNotDrawnShowsNoLogoAndTheStationPlays(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        foreach (var station in new[] { TestStations.BrokenSvgLogo, TestStations.LargeSvgLogo })
+        {
+            await app.ClickInRowAsync(TestStations.First, ".play-btn");
+            await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.First, TestStations.First, HasPicture: true));
+
+            await app.ClickInRowAsync(station, ".play-btn");
+            var shown = new MediaInfo(station, station, HasPicture: false);
+            await app.WaitForMediaControlsAsync(shown);
+            await Task.Delay(5000, TestContext.Current.CancellationToken);
+            Assert.Equal(shown, await app.MediaControlsAsync());
+            await app.WaitForAsync(".now-mini-name", station);
+            await app.WaitForAsync(".now-mini .lamp[data-status=playing]");
+        }
+    }
+
     // Neither the last station's logo, nor one that comes after the switch away from its station.
     [Theory]
     [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]

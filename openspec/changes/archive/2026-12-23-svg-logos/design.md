@@ -51,6 +51,10 @@ scales without loss, so a smaller one is drawn larger, not left small.
   the canvas can be read back, and two of the measured files hold a `foreignObject`.
 - `toDataURL`, not `toBlob`: Chromium encodes a blob in the page's idle time, which a hidden page may
   not get. It's also what was measured with the screen off.
+- `image.decode()`, not the `load` event: Android's WebView freezes a page that has been hidden for a
+  while, 60 s on the A73, and a frozen page gets no events and no timers. Task 3.2 found it: the first
+  version waited for `load`, and drew nothing after 10 minutes with the screen off. `decode()` still
+  answers there.
 - An SVG in an `Image` runs no scripts and loads nothing from the network, as in the app's screens
   now, so a list can't use its logo to reach the page.
 
@@ -113,12 +117,12 @@ has since left is dropped.
   `TryDispatchAsync` and `IJSRuntime`. → Tasks 1.3 and 2.1 to 2.3 check the real path, the phone's with its
   screen off included.
 - [Servers that refuse the app's download] The measurement's files were downloaded outside the app. The
-  app's own client, which sends no User-Agent, doesn't get 9 of the 65: 7 are on
-  `upload.wikimedia.org`, which answers 403 and asks for one. → Not part of this change: the logos
-  there don't show in the controls in any format, 595 of the catalog's in all, so #137 covers them.
-  Until it's fixed, these SVG logos still don't show there.
+  app's own client sent no User-Agent then, and didn't get 9 of the 65: 7 are on
+  `upload.wikimedia.org`, which answers 403 and asks for one. → Fixed by #137 before this change was
+  built: the client names the app now. A server that still refuses it leaves the controls with no logo.
 - [A phone that has slept for long] The screen was off for a few seconds in the measurement. While a
-  station plays, the foreground service and the wake lock keep the app running. → Task 3.2 checks it
-  after 10 minutes with the screen off.
+  station plays, the foreground service and the wake lock keep the app running, but not its page, which
+  is frozen by then. → The drawing needs no event of the page's. Task 2.5 pins it on a page frozen
+  through DevTools, and task 3.2 checks it after 10 minutes with the screen off.
 - [Large logos] The SVG crosses to the page, and the PNG back, as Base64. → The largest measured were
   382 KB and 569 KB, and nothing over 4 MiB goes to the page.

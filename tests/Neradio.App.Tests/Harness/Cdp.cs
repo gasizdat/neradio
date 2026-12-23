@@ -17,21 +17,21 @@ internal sealed class Cdp : IAsyncDisposable
     private Task _receiving = Task.CompletedTask;
     private int _lastId;
 
-    private Cdp()
-    {
-    }
+    private Cdp(string url) => Url = url;
 
-    // The app's page, once the WebView has opened it.
-    public static async Task<Cdp> ConnectAsync(int port, TimeSpan timeout)
+    public string Url { get; }
+
+    // The app's page, once the WebView has opened it, and not the one at the given URL, which has ended.
+    public static async Task<Cdp> ConnectAsync(int port, TimeSpan timeout, string? endedUrl = null)
     {
         using var http = new HttpClient();
         var deadline = DateTime.UtcNow + timeout;
         while (true)
         {
-            var debuggerUrl = await PageUrlAsync(http, port);
+            var debuggerUrl = await PageUrlAsync(http, port, endedUrl);
             if (debuggerUrl is not null)
             {
-                var cdp = new Cdp();
+                var cdp = new Cdp(debuggerUrl);
                 await cdp._socket.ConnectAsync(new Uri(debuggerUrl), CancellationToken.None);
                 cdp._receiving = cdp.ReceiveAsync();
                 return cdp;
@@ -111,13 +111,13 @@ internal sealed class Cdp : IAsyncDisposable
         _closing.Dispose();
     }
 
-    private static async Task<string?> PageUrlAsync(HttpClient http, int port)
+    private static async Task<string?> PageUrlAsync(HttpClient http, int port, string? endedUrl)
     {
         try
         {
             var json = await http.GetStringAsync($"http://localhost:{port}/json");
             var targets = JsonNode.Parse(json)!.AsArray();
-            var page = targets.FirstOrDefault(target => (string?)target!["type"] == "page" && ((string?)target["url"])?.StartsWith("https://0.0.0.1/") == true);
+            var page = targets.FirstOrDefault(target => (string?)target!["type"] == "page" && ((string?)target["url"])?.StartsWith("https://0.0.0.1/") == true && (string?)target["webSocketDebuggerUrl"] != endedUrl);
             return (string?)page?["webSocketDebuggerUrl"];
         }
         catch (HttpRequestException)
