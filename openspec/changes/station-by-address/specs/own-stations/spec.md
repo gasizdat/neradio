@@ -101,7 +101,7 @@ The page of a station the user added SHALL have "Delete station" while no list h
 - **THEN** the pane shows `Kitchen Radio` without "Delete station"
 
 ### Requirement: Deleting a station that's selected or heard
-When the deleted station is the selected one, playback SHALL stop, and the app SHALL be as it is before any station is selected. When it's still heard while another station connects or fades in, it SHALL fall silent at once and SHALL NOT come back, and the other station SHALL go on as if it had been played from a stop.
+When the deleted station is the selected one, playback SHALL stop, and the app SHALL be as it is before any station is selected. When it's still heard while another station connects or fades in, it SHALL fall silent at once, and the switch SHALL end there: the deleted station SHALL NOT come back, and the other one SHALL go on as if it had been played from a stop.
 
 #### Scenario: Delete while it plays
 - **WHEN** `Kitchen Radio` plays, and the user deletes it

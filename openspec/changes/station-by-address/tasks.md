@@ -44,7 +44,7 @@
 - [ ] 4.1 App tests (`NERADIO_APP_TESTS=windows,phone`): add a station by a test stream's address, play it,
   restart, find it by search, delete it while it plays, and see the media controls let go of it, on the phone
   with no foreground service, notification or lock left; delete one right after Play, before the service has
-  started, and the app still runs; add a
+  started, and the app still runs, with no notification left; add a
   `.pls` and an `.m3u` file through each platform's picker.
 - [ ] 4.2 `dotnet build Neradio.slnx`, the `dotnet format` check and the full suite.
 

@@ -53,7 +53,8 @@ as added too.
 One that's known but not in Browse, as after a delete or a list's removal, would bring back its old name and
 address. So the new station takes its place: `KnownStations` gets `Forget(station)`, which takes a station out
 of the lookups by ID and by address, and keeps its index. An equalizer setting of the old one's moves to the
-new one, and the file is written without forgotten stations.
+new one, as do its place among the recently played stations (#144) and its track history (#12) once those are
+built. The file is written without forgotten stations.
 
 Adding and deleting write the file first. Only once that has succeeded do they change `KnownStations`, as
 `AddList` does, and raise `ListsChanged` and then `Changed`: the shell and Browse read their stations again
@@ -81,7 +82,8 @@ The player gives up a deleted station by a new `Player.Deselect(station)`:
 `Player.Station` has never gone back to null, and both platforms' `MediaControls` rely on that. On Windows,
 `Update` disables the controls and clears what they show. On Android it returns before the code that lets go
 of things, so without a station it has to give up the audio focus and both locks, end the foreground service,
-and take down the notification and the session's metadata.
+and take down the notification and the session's metadata. `Leave` keeps the notification, for a stopped
+station, so without one the service leaves with `StopForegroundFlags.Remove` instead, from `Started` too.
 
 The state changes on any thread, so `Update` reads the station once and hands it to `Notice` and `Metadata`,
 which read it again today. `Started` can find none, when the station was deleted as the service started. It
