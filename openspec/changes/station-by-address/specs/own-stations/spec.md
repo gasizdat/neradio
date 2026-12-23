@@ -30,18 +30,33 @@ An address that isn't an absolute http or https URL SHALL add nothing, and the a
 - **THEN** no station is added, and the app asks for a name
 
 ### Requirement: Address of a known station
-When the address is a stream of a station the app already knows and lists, by the station-lists matching rules, Add SHALL add nothing. It SHALL open that station's page and say that the station is already there.
+When the address is a stream of a station that Browse lists, by the station-lists matching rules, Add SHALL add no station. It SHALL open that station's page and say that the station is already there. If only the user's data keeps that station in Browse, it SHALL count as added by the user from then on.
 
 #### Scenario: Station in the catalog
 - **WHEN** the catalog has `Jazz Lounge` with the stream `https://a.example/live`, and the user adds `http://a.example/live` under the name `Mine`
 - **THEN** the page of `Jazz Lounge` opens, still under that name, and the app says that the station is already there
 
+#### Scenario: Station of a removed list, in Favorites
+- **WHEN** the user removed a list whose station A is in Favorites, adds A's address, and then takes A out of Favorites
+- **THEN** Browse still lists A
+
+### Requirement: Address of a station that's gone
+The address of a station that Browse no longer lists, as after "Delete station" or the removal of its list, SHALL add a new station, with the address and the name that the user typed.
+
+#### Scenario: Added again after a delete
+- **WHEN** the user deletes `Kichen`, which they had added as `http://a.example/live`, and adds `https://a.example/live` as `Kitchen`
+- **THEN** the page of `Kitchen` opens, without a `Renamed` tag, and its play button plays `https://a.example/live`
+
 ### Requirement: Where the user's own stations are
-Browse SHALL list the stations the user added after the lists' stations, in the order they were added, together with those shown only for the user's data. They SHALL be found by search, starred, grouped, renamed and exported as any other station. Their page SHALL NOT say that they're in no list.
+Browse SHALL list the stations the user added after the lists' stations, in the order they were added, and before those shown only for the user's data. They SHALL be found by search, starred, grouped, renamed and exported as any other station. Their page SHALL NOT say that they're in no list.
 
 #### Scenario: Found by search
 - **WHEN** the user added `Kitchen Radio` and types `kitchen` in Browse
 - **THEN** Browse lists `Kitchen Radio`
+
+#### Scenario: Order after a restart
+- **WHEN** the user adds A, then B, puts B in Favorites, and the app restarts
+- **THEN** Browse lists A, then B
 
 #### Scenario: Page of an own station
 - **WHEN** the user opens the page of a station they added, which is in no group
@@ -50,6 +65,10 @@ Browse SHALL list the stations the user added after the lists' stations, in the 
 #### Scenario: Later in the catalog too
 - **WHEN** a later catalog has a station with the address of one the user added
 - **THEN** Browse lists it once, in the catalog's place, with the catalog's name, and it's still in the user's groups
+
+#### Scenario: Moved within the catalog
+- **WHEN** the app has started with a catalog that has a station the user added, the user changes nothing, and a later catalog has that station at another address
+- **THEN** Browse lists it once, and it's still in the user's groups
 
 ### Requirement: Own stations are kept
 The stations the user added SHALL be the same after the app restarts and after it's updated to a newer version. Adding and deleting one SHALL be changes that "Saved at each change" (user-library) covers, one that can't be saved included.
@@ -63,16 +82,42 @@ The stations the user added SHALL be the same after the app restarts and after i
 - **THEN** no station is added, the app says that the change couldn't be saved, and the sheet stays open with what the user typed
 
 ### Requirement: Deleting an own station
-The page of a station the user added SHALL have "Delete station" while no list has the station. It SHALL remove the station from the app, from its groups too, go back to the screen the user came from, and say that the station was deleted. When it's the selected station, playback SHALL stop, and the app SHALL be as it is before any station is selected. The page of a deleted station, reached through Back, SHALL say that it was deleted.
+The page of a station the user added SHALL have "Delete station" while no list has the station. Now playing, and the pane beside other screens, SHALL NOT have it. It SHALL remove the station from the app, from its groups too, go back to the screen the user came from, and say that the station was deleted.
 
 #### Scenario: Delete
 - **WHEN** `Kitchen Radio` is in Favorites, and the user presses "Delete station" on its page
 - **THEN** neither Browse nor Favorites lists it, and the app says that it was deleted
 
-#### Scenario: Delete while it plays
-- **WHEN** `Kitchen Radio` plays, and the user deletes it
-- **THEN** playback stops, the player bar says that nothing is playing, and the system media controls no longer show the station
+#### Scenario: Delete that can't be saved
+- **WHEN** the user presses "Delete station" while the device's storage is full
+- **THEN** the station stays, in its groups too, with its page open, and the app says that the change couldn't be saved
 
 #### Scenario: Catalog's station
 - **WHEN** the user opens the page of a station that a list has
 - **THEN** it has no "Delete station"
+
+#### Scenario: Pane of a wide window
+- **WHEN** the window is 1400 px wide, `Kitchen Radio` plays, and a group's page is open
+- **THEN** the pane shows `Kitchen Radio` without "Delete station"
+
+### Requirement: Deleting a station that's selected or heard
+When the deleted station is the selected one, playback SHALL stop, and the app SHALL be as it is before any station is selected. When it's still heard while another station connects or fades in, it SHALL fall silent at once and SHALL NOT come back, and the other station SHALL go on as if it had been played from a stop.
+
+#### Scenario: Delete while it plays
+- **WHEN** `Kitchen Radio` plays, and the user deletes it
+- **THEN** playback stops, the player bar says that nothing is playing, and the system media controls no longer show the station
+
+#### Scenario: Delete as another station connects
+- **WHEN** `Kitchen Radio` plays, the user plays `Jazz Lounge`, deletes `Kitchen Radio` while `Jazz Lounge` still connects, and `Jazz Lounge` can't be reached
+- **THEN** `Kitchen Radio` is silent from the delete on, and the app goes on reconnecting to `Jazz Lounge`
+
+#### Scenario: Phone may sleep again
+- **WHEN** `Kitchen Radio` plays on Android, and the user deletes it
+- **THEN** the app leaves the foreground, its notification goes, and it keeps neither the phone nor its Wi-Fi awake
+
+### Requirement: Page of a deleted station
+The page of a deleted station, reached through Back, SHALL say that the station was deleted, in place of everything else a station's page shows.
+
+#### Scenario: Back to a deleted station's page
+- **WHEN** the user deletes `Kitchen Radio`, and goes back to a page of it that they opened earlier
+- **THEN** the page says that the station was deleted, and has no star and no play button

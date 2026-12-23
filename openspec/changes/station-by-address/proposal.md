@@ -16,8 +16,8 @@ only the way in is missing.
 - An address that the app already knows adds nothing: that station's page opens instead.
 - **"Add a list" also takes `.m3u` and `.pls`**, from a file or a web address, with the daily update that
   lists from a web address have.
-- In such a file, entries with the same title are one station with several streams, as SomaFM's and
-  other stations' playlists list their servers. A server's number in the title, such as `(#2)`, doesn't
+- In such a file, entries in a row with the same title are one station with several streams, as SomaFM's
+  and other stations' playlists list their servers. A server's number in the title, such as `(#2)`, doesn't
   count.
 
 It extends UC1 (loading station lists) and changes Q9's "Add a list" only by the formats it reads. It
@@ -30,6 +30,8 @@ These choices are proposed here for the owner's review:
 - **Only the title and the address are read** from a playlist file. The logos and genres that some
   `.m3u` files carry (`tvg-logo`, `group-title`) are left out.
 - **The address can't be edited.** The station is deleted and added again.
+- **An update that holds no stations is ignored**, for JSON lists too, as adding such a list is refused.
+- **"Delete station" is only on the station's own page**, not on Now playing or in the wide window's pane.
 
 ## Capabilities
 
@@ -41,7 +43,8 @@ These choices are proposed here for the owner's review:
 ### Modified Capabilities
 
 - `list-sources`: "Adding a list from a file" reads the new formats too, the group made from a list is
-  named without their endings, and removing a list keeps a station that the user added by its address.
+  named without their endings, removing a list keeps a station that the user added by its address, an update
+  without stations is ignored, and the Station lists screen has "Add a station".
 - `browse`: "Search results" offers to add a station when nothing matches, and the user's own stations
   come last in Browse.
 - `station-lists`: "Station list document" leaves room for playlist files.
@@ -50,9 +53,9 @@ These choices are proposed here for the owner's review:
 ## Impact
 
 - `Neradio.Core`: a playlist reader beside `StationListReader`, used by `ListContent`; `UserLibrary` and
-  `library.json` gain the user's own stations.
+  `library.json` gain the user's own stations, and `lists.json` a code page; `Player` can give up a station.
 - `Neradio.UI`: the "Add a station" sheet, its two buttons, the station page's "Delete station", and
   the "Add a list" sheet's hint.
-- `Neradio.App`: no change. Both pickers already offer every file.
+- `Neradio.App`: both `MediaControls` learn to do without a station. Both pickers already offer every file.
 - Tests: Core, UI, and app tests on Windows and the phone.
 - No new dependency.

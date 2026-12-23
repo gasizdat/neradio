@@ -80,3 +80,29 @@ Each of the user's lists SHALL have a button that removes it. Its stations SHALL
 #### Scenario: Station the user also added by its address
 - **WHEN** a list has a station that the user had added by its address, and the user removes the list
 - **THEN** Browse still lists the station
+
+### Requirement: Updates to a list from a web address
+The app SHALL check each list from a web address at startup, at most once a day, and download it only when it has changed, as it does the catalog (station-catalog). A list the reader accepts SHALL replace the copy, and take effect at the next start. A check that fails, a list the reader rejects, or one that holds no stations SHALL keep the copy the app has.
+
+#### Scenario: List changed
+- **WHEN** a list from a web address has a new station since the last check, and the app checks it
+- **THEN** Browse doesn't change until the next start, which lists the new station
+
+#### Scenario: Check fails
+- **WHEN** the list's web address answers with an error
+- **THEN** the app keeps the copy it has, and lists its stations
+
+#### Scenario: Update without stations
+- **WHEN** the user added a `.pls` file's web address, and a later check gets a playlist with no entries
+- **THEN** the app keeps the copy it has, and lists its stations at the next start too
+
+### Requirement: Station lists screen
+The Station lists screen SHALL list the catalog first, marked as built in, with how many stations it has. Then it SHALL list the user's lists in the order they were added, each with its name, where it comes from, how many stations it has, and its remove button. A list's name SHALL be its file's name, or the last part of its web address's path, or its host when the path has none. The screen SHALL have the buttons "Add a list" and "Add a station" (own-stations).
+
+#### Scenario: Catalog and one list
+- **WHEN** the user added `https://example.org/lists/club.json` with 12 stations, and opens Station lists
+- **THEN** it shows the catalog, marked as built in, then `club.json`, from `example.org`, with 12 stations
+
+#### Scenario: No lists of the user's
+- **WHEN** the user has added no list and opens Station lists
+- **THEN** it shows the catalog, and the buttons "Add a list" and "Add a station" only

@@ -20,7 +20,7 @@ In a search, for a station the user renamed, both the user's name and its list's
 - **THEN** Browse lists the station, under the name `Glitch`
 
 ### Requirement: Station list
-Browse SHALL list every station in the app's lists, once each: the catalog's, or the starter list's, then those of the lists the user added, in list-sources' order. Stations in no list SHALL come last: those in the user's data and those added by address (own-stations). Each row SHALL show the station's logo and name, its genres and country where it has them, the star (group-screens), and a button that plays the station, or stops it while it's playing, connecting, reconnecting or interrupted.
+Browse SHALL list every station in the app's lists, once each: the catalog's, or the starter list's, then those of the lists the user added, in list-sources' order. Stations in no list SHALL come last: those added by address (own-stations), then the user data's. Each row SHALL show the station's logo and name, its genres and country where it has them, the star (group-screens), and a button that plays the station, or stops it while it's playing, connecting, reconnecting or interrupted.
 
 #### Scenario: Rows show what the list says
 - **WHEN** the app knows a station named `Jazz Lounge` with the genre `jazz` and the country `US`
