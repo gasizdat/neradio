@@ -61,6 +61,69 @@ public sealed class BrowseToolbarTests
         }
     }
 
+    // Real presses, as the browser scrolls to a field that's typed in, which a value set by a script doesn't make
+    // it do. The phone's keyboard opens over the page's lower part.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task TypingInThePinnedFieldDoesntScrollTheList(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        foreach (var desktop in new[] { false, true })
+        {
+            var layout = desktop ? "desktop" : "phone";
+            await app.UseLayoutAsync(desktop);
+            await ScrollToAsync(app, 1000);
+            await app.Page.WaitAsync(Compact, what: $"{layout}: the compact bar");
+
+            var field = await CentreAsync(app, ".search input");
+            await PressAsync(app, platform, field);
+            await app.Page.WaitAsync("document.activeElement?.matches('.search input')", what: $"{layout}: the field focused");
+            if (platform == Platform.Phone)
+                await app.Page.WaitAsync("visualViewport.height < innerHeight - 100", what: $"{layout}: the keyboard");
+            await Task.Delay(500, TestContext.Current.CancellationToken);
+            Assert.Equal(1000, await app.Page.EvaluateAsync<double>(ScrollTop), 1.0);
+
+            foreach (var letter in "station")
+            {
+                await PressLetterAsync(app, letter);
+                await Task.Delay(300, TestContext.Current.CancellationToken);
+                Assert.Equal("Station 03", await app.Page.EvaluateAsync<string?>(FirstRowUnderTheBar));
+            }
+
+            await PressTabAsync(app);
+            await app.Page.WaitAsync("document.activeElement?.matches('.filters-btn')", what: $"{layout}: the drop-down button focused");
+            await Task.Delay(300, TestContext.Current.CancellationToken);
+            Assert.Equal("Station 03", await app.Page.EvaluateAsync<string?>(FirstRowUnderTheBar));
+
+            await app.TypeAsync("input[type=search]", "");
+            await app.Page.EvaluateAsync("document.activeElement.blur()");
+            if (platform == Platform.Phone)
+                await app.Page.WaitAsync("visualViewport.height > innerHeight - 100", what: $"{layout}: the keyboard gone");
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task FocusedRowIsntUnderTheBar(Platform platform)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await ScrollToAsync(app, 1000);
+        await app.Page.WaitAsync(Compact, what: "the compact bar");
+        const string underTheBar = "document.activeElement.getBoundingClientRect().top < document.querySelector('.search-bar').getBoundingClientRect().bottom - 1";
+
+        await app.Page.EvaluateAsync("""
+            (() => {
+                const bar = document.querySelector('.search-bar').getBoundingClientRect();
+                window.covered = [...document.querySelectorAll('.list .star')].findLast(star => star.getBoundingClientRect().top < bar.bottom - 8);
+                covered.focus({ preventScroll: true });
+            })()
+            """);
+        Assert.True(await app.Page.EvaluateAsync<bool>(underTheBar));
+        await app.Page.EvaluateAsync("covered.blur(); covered.focus()");
+
+        await app.Page.WaitAsync($"document.activeElement === covered && !({underTheBar})", what: "the focused row below the bar");
+    }
+
     [Theory]
     [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
     public async Task FiltersDropDown(Platform platform)
@@ -292,6 +355,33 @@ public sealed class BrowseToolbarTests
     {
         await app.Page.SendAsync("Input.dispatchKeyEvent", new { type = "keyDown", key = " ", code = "Space", windowsVirtualKeyCode = 32, text = " " });
         await app.Page.SendAsync("Input.dispatchKeyEvent", new { type = "keyUp", key = " ", code = "Space", windowsVirtualKeyCode = 32 });
+    }
+
+    // A mouse press on Windows, where a tap that's made up doesn't focus a field, and a tap on the phone,
+    // which opens its keyboard.
+    private static async Task PressAsync(AppSession app, Platform platform, double[] at)
+    {
+        if (platform == Platform.Phone)
+        {
+            await app.Page.SendAsync("Input.synthesizeTapGesture", new { x = at[0], y = at[1] });
+            return;
+        }
+        await app.Page.SendAsync("Input.dispatchMouseEvent", new { type = "mousePressed", x = at[0], y = at[1], button = "left", clickCount = 1 });
+        await app.Page.SendAsync("Input.dispatchMouseEvent", new { type = "mouseReleased", x = at[0], y = at[1], button = "left", clickCount = 1 });
+    }
+
+    private static async Task PressLetterAsync(AppSession app, char letter)
+    {
+        var key = letter.ToString();
+        var code = (int)char.ToUpperInvariant(letter);
+        await app.Page.SendAsync("Input.dispatchKeyEvent", new { type = "keyDown", key, text = key, windowsVirtualKeyCode = code });
+        await app.Page.SendAsync("Input.dispatchKeyEvent", new { type = "keyUp", key, windowsVirtualKeyCode = code });
+    }
+
+    private static async Task PressTabAsync(AppSession app)
+    {
+        await app.Page.SendAsync("Input.dispatchKeyEvent", new { type = "rawKeyDown", key = "Tab", code = "Tab", windowsVirtualKeyCode = 9 });
+        await app.Page.SendAsync("Input.dispatchKeyEvent", new { type = "keyUp", key = "Tab", code = "Tab", windowsVirtualKeyCode = 9 });
     }
 
     private static async Task PressPageDownAsync(AppSession app)
