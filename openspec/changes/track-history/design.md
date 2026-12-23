@@ -61,6 +61,8 @@ whole. Nothing is lost when Android ends the app. The write runs off the UI's th
 
 - [A station that alternates its name with the title fills its history with it] → Only the newest title is
   compared, so a repeat after another title is listed. It's what the station reported.
+- [A song that starts on the old station during a switch that's then cancelled isn't listed] → The player
+  shows its title when the station comes back, but doesn't count it as a change (playback).
 - [The history shows what the user listens to] → It stays on the device, and can be cleared by station.
 
 ## Migration Plan
