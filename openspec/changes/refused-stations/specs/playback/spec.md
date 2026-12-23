@@ -1,7 +1,22 @@
 ## ADDED Requirements
 
+### Requirement: Refused streams
+A stream SHALL count as refused in a round when its URL, or its playlist's, answers 401 or 403, or when its playlist lists only streams that were refused or skipped, at least one of them refused. Of an HLS stream, a playlist or a segment that answers 401 SHALL count, and one that answers 403 SHALL NOT, as storage servers answer that for a file that's missing for a while. A URL whose path ends in `.m3u8` counts as HLS.
+
+#### Scenario: Playlist with an unsupported and a refused stream
+- **WHEN** a station's only stream URL is a `.pls` file that lists a stream in a format the app can't play, and one that answers 401
+- **THEN** the station's stream counts as refused
+
+#### Scenario: HLS variant that needs a login
+- **WHEN** an HLS stream's master playlist is sent, and the playlist of its variant answers 401 each time
+- **THEN** the stream counts as refused
+
+#### Scenario: HLS playlist missing for a while
+- **WHEN** a station's only stream is an HLS playlist that answers 403 for an hour, and is then sent again
+- **THEN** the app keeps reconnecting, and the station plays
+
 ### Requirement: Stations that refuse every connection
-A stream SHALL count as refused in a round when its URL, or its playlist's, answers 401 or 403, or when its playlist lists only refused streams. When six rounds in a row, with no network change between them, end with every stream refused or skipped, and at least one refused, playback SHALL stop, and the app SHALL tell the user that the station isn't available. It SHALL NOT stop so once the station has played since the user played it, or since an interruption ended.
+When six rounds in a row, with no network change between them, end with every stream refused or skipped, and at least one refused, playback SHALL stop, and the app SHALL tell the user that the station isn't available. It SHALL NOT stop so once the station has played since the user played it, also when an interruption has come and ended since.
 
 #### Scenario: Expired key
 - **WHEN** the user plays a station whose only stream answers 401 each time
@@ -19,8 +34,12 @@ A stream SHALL count as refused in a round when its URL, or its playlist's, answ
 - **WHEN** a station has played, its connection is lost, and its stream then answers 403 for an hour
 - **THEN** the app is still starting a round every 30 seconds
 
+#### Scenario: Refused after a call
+- **WHEN** a station has played on Android, a phone call comes and ends, and its stream then answers 403 for an hour
+- **THEN** the app is still starting a round every 30 seconds
+
 #### Scenario: Refused playlist
-- **WHEN** a station's only stream URL is a `.pls` file, or an HLS playlist, that answers 403 each time
+- **WHEN** a station's only stream URL is a `.pls` file that answers 403 each time
 - **THEN** playback stops after six rounds, and the app says that the station isn't available
 
 #### Scenario: Play it again
@@ -49,7 +68,7 @@ A stream that sends audio in a format the app can't play SHALL be skipped until 
 - **THEN** the app counts it as a failed connection and keeps retrying, and the station plays once the server sends audio again
 
 #### Scenario: Wi-Fi login page
-- **WHEN** the phone is on a Wi-Fi network that answers every request with its login page
+- **WHEN** the phone is on a Wi-Fi network that answers every request with its login page, with a status other than 401 and 403
 - **THEN** the app counts each attempt as a failed connection and keeps retrying, and the station plays after the user logs in
 
 ### Requirement: The new station's first round decides a switch

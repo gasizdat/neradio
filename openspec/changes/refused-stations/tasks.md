@@ -3,9 +3,11 @@
 ## 1. The player
 
 - [ ] 1.1 Note a 401 or 403 on a stream, a playlist and an HLS playlist, and collect them per round. Verify
-  with Core tests of a round with each kind.
+  with Core tests of a round with each kind: a stream, a `.pls`, a mixed `.pls`, an HLS playlist, variant and
+  segment, with 401 and with 403.
 - [ ] 1.2 Stop with `PlayerState.Unavailable` after six such rounds. Verify with a Core test for each
-  scenario of the playback delta, and one of a network change after the fifth round.
+  scenario of the playback delta, one of a network change after the fifth round, and one of a refusal
+  after an interruption.
 
 ## 2. The screens and the media controls
 

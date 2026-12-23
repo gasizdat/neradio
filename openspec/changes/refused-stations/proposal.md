@@ -11,10 +11,10 @@ tell a station that's closed to them from a bad network.
 
 - A station that has only been refused since the user played it stops after six rounds, about half a
   minute, and the app says that the station isn't available.
-- Refused means that every stream answered 401 or 403. A 404, a timeout or a login page still counts as a
-  failed connection, and the app goes on reconnecting.
-- A station that has played is never stopped for this, so an evening's listening survives a server that
-  refuses for a while.
+- Refused means that every stream answered 401 or 403. A 404 or a timeout still counts as a failed
+  connection, as does a 403 on an HLS file, and the app goes on reconnecting.
+- A station that has played since the user pressed Play is never stopped for this, also after a call, so
+  an evening's listening survives a server that refuses for a while.
 
 It changes how Q28 (reconnecting) ends for these stations only, and settles no open question.
 
@@ -22,6 +22,9 @@ These choices are proposed here for the owner's review:
 
 - **Six rounds rather than one.** Icecast servers also answer 403 when they have no room for another
   listener, which can pass within seconds.
+- **403 counts as well as 401.** A sample of the catalog had 6 stations with 401 and 7 with 403.
+- **A 403 on an HLS file doesn't count,** as storage servers answer it for a file that's missing for a while.
+- **A Wi-Fi login page sent with 401 or 403** can end a play. The user presses Play again after logging in.
 - **The station isn't marked or hidden.** Pressing Play tries it again from the start.
 - **The catalog's part of #105 isn't here.** Leaving out such addresses as the catalog is built belongs to
   `neradio-catalog`, so #105 stays open for it.
