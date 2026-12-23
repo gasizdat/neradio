@@ -44,6 +44,7 @@ These choices are proposed here for the owner's review:
   named without their endings, and removing a list keeps a station that the user added by its address.
 - `browse`: "Search results" offers to add a station when nothing matches, and the user's own stations
   come last in Browse.
+- `station-lists`: "Station list document" leaves room for playlist files.
 - `station-page`: the user's own stations don't get the "No longer in a list note".
 
 ## Impact
