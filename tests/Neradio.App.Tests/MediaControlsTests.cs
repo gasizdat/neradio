@@ -87,6 +87,24 @@ public sealed class MediaControlsTests
         await app.ReturnAsync();
     }
 
+    // Android's WebView freezes a page that has been hidden for some minutes: its timers stop, and an image
+    // gets no load event.
+    [Fact]
+    public async Task SvgLogoShowsWhileThePageIsFrozen()
+    {
+        await using var app = await AppSession.StartAsync(Platform.Phone);
+        await app.ClickInRowAsync(TestStations.First, ".play-btn");
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.First, TestStations.First, HasPicture: true));
+        await app.ShowRowAsync(TestStations.SvgLogo);
+
+        await ((PhoneApp)app).SleepAsync();
+        await app.Page.WaitAsync("document.visibilityState === 'hidden'", TimeSpan.FromSeconds(10), "the page hidden");
+        await app.Page.SendAsync("Page.setWebLifecycleState", new { state = "frozen" });
+        await app.ClickInRowAsync(TestStations.SvgLogo, ".play-btn");
+        await app.WaitForMediaControlsAsync(new MediaInfo(TestStations.SvgLogo, TestStations.SvgLogo, HasPicture: true));
+        await app.ReturnAsync();
+    }
+
     [Fact]
     public async Task SvgLogoShowsOnceAndroidHasEndedThePage()
     {

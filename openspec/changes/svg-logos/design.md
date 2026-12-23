@@ -51,6 +51,9 @@ scales without loss, so a smaller one is drawn larger, not left small.
   the canvas can be read back, and two of the measured files hold a `foreignObject`.
 - `toDataURL`, not `toBlob`: Chromium encodes a blob in the page's idle time, which a hidden page may
   not get. It's also what was measured with the screen off.
+- `image.decode()`, not the `load` event: Android's WebView freezes a page that has been hidden for some
+  minutes, and a frozen page gets no events and no timers. Task 3.2 found it: the first version waited
+  for `load`, and drew nothing after 10 minutes with the screen off. `decode()` still answers there.
 - An SVG in an `Image` runs no scripts and loads nothing from the network, as in the app's screens
   now, so a list can't use its logo to reach the page.
 
@@ -117,7 +120,8 @@ has since left is dropped.
   `upload.wikimedia.org`, which answers 403 and asks for one. → Fixed by #137 before this change was
   built: the client names the app now. A server that still refuses it leaves the controls with no logo.
 - [A phone that has slept for long] The screen was off for a few seconds in the measurement. While a
-  station plays, the foreground service and the wake lock keep the app running. → Task 3.2 checks it
-  after 10 minutes with the screen off.
+  station plays, the foreground service and the wake lock keep the app running, but not its page, which
+  is frozen by then. → The drawing needs no event of the page's. Task 2.5 pins it on a page frozen
+  through DevTools, and task 3.2 checks it after 10 minutes with the screen off.
 - [Large logos] The SVG crosses to the page, and the PNG back, as Base64. → The largest measured were
   382 KB and 569 KB, and nothing over 4 MiB goes to the page.
