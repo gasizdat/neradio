@@ -28,7 +28,7 @@
 - **THEN** no list is added, and the app says that the file couldn't be read
 
 ### Requirement: A group from an added list
-Once a list is added, the app SHALL offer to make a group of its stations, named as the list is without its `.json`, `.m3u`, `.pls` or `.gz` endings. Accepting SHALL create a group, after the other groups, that holds every station of the list in the list's order, known ones included. Declining SHALL add nothing more. The group SHALL be an ordinary group: later updates to the list SHALL NOT change it. A group that can't be saved SHALL leave the list added, and the app SHALL say that the group couldn't be saved.
+Once a list is added, the app SHALL offer to make a group of its stations, named as the list is without its `.json`, `.m3u`, `.pls` or `.gz` endings. Accepting SHALL create a group after the others, with every station of the list in its order, known ones included. Declining SHALL add nothing more. The group SHALL be an ordinary group: later updates to the list SHALL NOT change it. A group that can't be saved SHALL leave the list added, and the app SHALL say that the group couldn't be saved.
 
 #### Scenario: Accept the offer
 - **WHEN** the user adds `kitchen.json`, which holds A, then B, and accepts the offer
