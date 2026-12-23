@@ -4,7 +4,7 @@ Keeps the track titles each station reported while the user listened, and lists 
 ## ADDED Requirements
 
 ### Requirement: Titles heard are noted
-Each title change (playback) SHALL add the title to the history of the station that reported it, with the time it was shown. A title that's the newest in that station's history already SHALL NOT be added again. A title that was never shown SHALL NOT be added.
+Each title change (playback) SHALL add the title to the history of the station that reported it, with the time it was shown. A title that's the newest in that station's history already, and was added less than an hour ago, SHALL NOT be added again. A title that was never shown SHALL NOT be added.
 
 #### Scenario: Two songs
 - **WHEN** a station plays, and reports `Artist A - Song 1`, then `Artist B - Song 2`
@@ -13,6 +13,10 @@ Each title change (playback) SHALL add the title to the history of the station t
 #### Scenario: Stopped and played within a song
 - **WHEN** the user stops a station during `Artist A - Song 1`, and plays it again while the song is still on
 - **THEN** its history holds the song once, with the time it was first shown
+
+#### Scenario: Same title on another day
+- **WHEN** the newest title in a station's history is `Song A` from Monday, and the user plays the station on Wednesday while `Song A` is on
+- **THEN** its history holds `Song A` twice, with Monday's time and with Wednesday's
 
 #### Scenario: Station that sends no titles
 - **WHEN** a station plays and reports no title, or only empty ones
@@ -23,11 +27,15 @@ Each title change (playback) SHALL add the title to the history of the station t
 - **THEN** the other station's history is as it was
 
 ### Requirement: How much is kept
-The app SHALL keep the newest 100 titles of a station, and the histories of the 50 stations that reported a title last. They SHALL be the same after the app restarts and after it's updated to a newer version. They SHALL stay on the device.
+The app SHALL keep the newest 100 titles of a station, and the histories of the 50 stations that reported a title last. They SHALL be the same after the app restarts and after it's updated to a newer version. The app SHALL send them nowhere.
 
 #### Scenario: Restart
 - **WHEN** a station's history holds `Artist A - Song 1`, and the app restarts
 - **THEN** its page still lists the title, with its time
+
+#### Scenario: Station that joins the catalog
+- **WHEN** a station without an ID has a history, and a later catalog has it under an ID, with another of its streams first
+- **THEN** its page still lists its history, and so do later starts
 
 #### Scenario: The 101st title
 - **WHEN** a station whose history holds 100 titles reports another one
@@ -37,16 +45,35 @@ The app SHALL keep the newest 100 titles of a station, and the histories of the 
 - **WHEN** 50 stations have a history, and another one reports a title
 - **THEN** the history of the station that reported a title longest ago is gone
 
+### Requirement: History of a station that's gone
+When the app starts, it SHALL delete the history of a station it no longer knows, which is one in no list and not in the user's data, as the station has no page to show or clear it on. It SHALL NOT do so at a start that lists the starter list, or at which the copy of one of the user's lists can't be read.
+
+#### Scenario: Station of a removed list
+- **WHEN** a station of a list has a history and is in no group, the user removes the list, and the app restarts
+- **THEN** its history is deleted
+
+#### Scenario: Catalog that can't be read at one start
+- **WHEN** the stored catalog can't be read at one start, so the app lists the starter list until it has downloaded the catalog again
+- **THEN** the pages of the catalog's stations show their histories once it has
+
+#### Scenario: List that can't be read at one start
+- **WHEN** the copy of a list can't be read at one start, and can at the next
+- **THEN** the pages of the list's stations still show their histories
+
 ### Requirement: History that can't be saved or read
-When the history can't be saved, the app SHALL go on noting titles, and SHALL say nothing, as the user changed nothing. When the saved history can't be read, the app SHALL start with an empty one.
+When a title can't be saved, the app SHALL go on noting titles, and SHALL say nothing, as the user changed nothing. When the app can't read the saved history, or it's from a newer version of the app, the app SHALL start with an empty one and keep the saved one aside. When the file can't be opened, the app SHALL NOT write over it until it restarts.
 
 #### Scenario: Storage is full
 - **WHEN** a station reports a title while the device's storage is full
 - **THEN** its page lists the title, and the app shows no message
 
 #### Scenario: Damaged file
-- **WHEN** the app starts, and its saved history is damaged
-- **THEN** the app starts as usual, with no history
+- **WHEN** the app starts, and its saved history is damaged or from a newer version of the app
+- **THEN** the app starts as usual, with no history, and the file is still kept, under another name
+
+#### Scenario: File held by another program
+- **WHEN** another program holds the history file open as the app starts, and a station then reports a title
+- **THEN** the page lists the title, and the saved history is back at the next start
 
 ### Requirement: Heard on this station
 A station's page, and Now playing for the selected station, SHALL list the station's history under "Heard on this station", newest first, each title with its time, and with its date when that isn't today. It SHALL show the newest 10, and a button that shows them all when there are more. Without a history, the section SHALL NOT be shown. A new title SHALL show at once.
@@ -68,8 +95,12 @@ A station's page, and Now playing for the selected station, SHALL list the stati
 - **THEN** the page has no "Heard on this station"
 
 ### Requirement: Clearing a station's history
-"Clear" by "Heard on this station" SHALL delete that station's history, and no other station's. The title that's on SHALL NOT come back until the station reports another one, or the user plays the station again.
+"Clear" by "Heard on this station" SHALL delete that station's history, and no other station's. The title that's on SHALL NOT come back until the station reports another one, or the user plays the station again. A "Clear" that can't be saved SHALL be undone, and the app SHALL say that the change couldn't be saved.
 
 #### Scenario: Clear
 - **WHEN** the user presses "Clear" on the page of a station
 - **THEN** the section goes, and other stations keep their histories
+
+#### Scenario: Clear that can't be saved
+- **WHEN** the user presses "Clear" while the device's storage is full
+- **THEN** the page still lists the history, and the app says that the change couldn't be saved
