@@ -10,8 +10,9 @@ stage 4 (#148).
 ## What Changes
 
 - The app keeps the 20 stations that played most recently, the latest first, each once.
-- At start, the latest one is selected and stopped, so one press of Play tunes in: in the app, on a
-  headset or with a media key. The app never starts playing by itself.
+- At start, the latest one is selected and stopped, so one press of Play in the app tunes in. A headset's
+  button or a media key does too, while neradio is the app that played last: the system sends them to that
+  app. The app never starts playing by itself.
 - The Groups screen lists the recent stations under the groups, as "Recently played", each with its
   star and its play button. A "Clear" button empties the list.
 - A station counts once its audio plays. One that couldn't be reached doesn't.
@@ -46,6 +47,7 @@ station is already specified, and now applies from the start of the app.
 - `Neradio.Core`: `library.json` gains the recent stations; `Player` can select a station without
   playing it; the start-up work selects the last one and then follows the player.
 - `Neradio.UI`: the "Recently played" section on the Groups screen.
-- `Neradio.App`: no change expected. The media controls already follow the selected station.
+- `Neradio.App`: `UiThread` works before the first window exists, and both `MediaControls` load a logo again
+  that didn't load at start.
 - Tests: Core, UI, and app tests on Windows and the phone.
 - No new dependency.

@@ -55,14 +55,22 @@ A small `RecentStations` in `Neradio.Core` has one method, `Start`, which `Start
 the first recent station, and only then subscribes to `StateChanged`, so no play is saved over data that
 hasn't been read. If a station plays already by then, it's recorded at once.
 
+This is the first `IUiThread` call that can come before the app has a window: the library can load in a few
+tens of milliseconds, while today's first call waits for a download. On Windows, MAUI's `MainThread`, which
+`UiThread` uses, throws until there's a window. The exception would end the start-up work unseen, so a new user
+would never get the catalog. `UiThread` therefore takes `Dispatcher.GetForCurrentThread()` in its constructor,
+which runs on the UI's thread as `App` is created with `StartupUpdates`, and hands its actions to that.
+
 On each `StateChanged` it hands the UI's thread a look at the player:
 
 - `Playing`, and the station isn't the one noted: note it and call `AddRecent`. A
   `SaveFailedException` is dropped, as the user made no change.
-- `Connecting`: forget the one noted, so that playing the same station again after "Clear" records it.
+- `Stopped` or `Unsupported`: forget the one noted, so that playing the same station again after "Clear"
+  records it. Not on `Connecting`, which a cancelled switch and the end of a call go through as well: the
+  station would be recent again though the user didn't play it.
 
 A title, a rebuffer or a reconnect changes nothing, as the station is noted. A cancelled switch goes
-from `Connecting` back to `Playing` with the old station, which is first already.
+from `Connecting` back to `Playing` with the old station, which is still the one noted.
 
 *Alternative:* record in `Player.Play`. It would also record stations that can't be reached, so the next
 start could select one that never plays.
@@ -77,6 +85,10 @@ Both platforms' `MediaControls` are created before the start-up work runs, and f
 Android the session gets the station's name and a play button, and no notification is posted: a stopped
 station's is posted only while one is shown. On Windows the controls are enabled with a stopped station.
 The logo is loaded from the network then, as the screens load it too.
+
+Both `MediaControls` load a station's logo once, and keep none when that fails. Until now a station was chosen
+on the page, so the page was there. At start it may not be, to draw an SVG logo, and the device may be offline.
+So they load the logo again when the state becomes `Connecting` and none is shown for a station that has one.
 
 ### Under the groups on the Groups screen
 
@@ -100,7 +112,7 @@ become known since it opened.
   mini-player anyway. The section can move above the groups if that turns out to matter.
 - [On Windows, a stopped neradio now shows in the media controls from the start, and could take the media
   keys from another app] → Windows gives the keys to the app that played last. Checked by hand with
-  another player running (task 4.2).
+  another player, playing and paused (task 4.2).
 - [Each start loads the last station's logo, also on mobile data] → One picture, which the mini-player
   shows anyway.
 - [App tests that restart the app expect nothing selected] → They're found by the full run (task 4.1).

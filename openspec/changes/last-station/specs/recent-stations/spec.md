@@ -56,12 +56,16 @@ When the app starts, the first recent station SHALL be the selected station, sto
 - **THEN** the station is selected and stopped, and the app makes no connection to its stream
 
 #### Scenario: Headset button after a start
-- **WHEN** the app has started on Android with `Jazz Lounge` selected, no other app has played since, and the user presses a headset's play button
+- **WHEN** neradio was the last app to play audio on Android, it has started again with `Jazz Lounge` selected, and the user presses a headset's play button
 - **THEN** `Jazz Lounge` plays
 
 #### Scenario: Media key after a start
-- **WHEN** the app has started on Windows with `Jazz Lounge` selected, no other app plays, and the user presses the keyboard's play/pause media key
+- **WHEN** the app has started on Windows with `Jazz Lounge` selected, no other app has media controls, and the user presses the keyboard's play/pause media key
 - **THEN** `Jazz Lounge` plays
+
+#### Scenario: Logo that didn't load at start
+- **WHEN** the app starts offline with a last station whose list gives it a logo, the device connects, and the user plays the station
+- **THEN** the system media controls show the logo
 
 #### Scenario: No notification at start
 - **WHEN** the app starts on Android with a last station
@@ -100,6 +104,14 @@ Under the groups, the Groups screen SHALL list the recent stations in their orde
 #### Scenario: Clear while a station plays
 - **WHEN** `Jazz Lounge` plays, the user presses "Clear", and its track title then changes
 - **THEN** `Jazz Lounge` plays on, and no station is listed as recent
+
+#### Scenario: Clear, then a cancelled switch
+- **WHEN** `Jazz Lounge` plays, the user presses "Clear", and then plays a station that can't be reached
+- **THEN** `Jazz Lounge` plays on, and no station is listed as recent
+
+#### Scenario: Clear, then a call
+- **WHEN** `Jazz Lounge` plays on Android, the user presses "Clear", and a phone call comes and ends
+- **THEN** `Jazz Lounge` plays again, and no station is listed as recent
 
 #### Scenario: Clear that can't be saved
 - **WHEN** the user presses "Clear" while the device's storage is full
