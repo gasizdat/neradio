@@ -102,6 +102,8 @@ The features below were missing from the original brief.
 
 13. When the user switches stations, the old one must fade into the new one, with no pause between them *(Q42)*. A setting turns it off.
 
+14. The application must remember the stations that played most recently (#144). At start, the last one is selected and ready to play.
+
 ---
 
 # Decisions
