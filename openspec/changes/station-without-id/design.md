@@ -58,8 +58,9 @@ primary stream, and every station found itself.
   today when no others have the stream. They'd play the same.
 - [Two stations with IDs have the old address of a station that its list has moved since, or the address of one that
   its list has given an ID since] → It still gets a copy, but only one: that copy finds itself at each later start.
-- [Two copies left by earlier starts have different names of the user's] → The first one's is kept, and the
-  other is lost at the next save.
+- [Two copies left by earlier starts have different names or logos of the user's] → The first one's are kept. The
+  other's name is lost at the next save, and its picture at that start, when the app deletes pictures that
+  nothing uses.
 
 ## Migration Plan
 
