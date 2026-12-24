@@ -325,6 +325,7 @@ public sealed class LayoutTests
             await app.ScreenshotAsync($"new-group-sheet-and-message-{layout}");
             await app.ClickAsync(".sheet .btn", "Cancel");
             await app.ClickAsync(".group-card", "3 stations");
+            await app.WaitForAsync(".group-head h1", "Evening");
             await app.WaitForAsync(".list .row");
             await app.ScreenshotAsync($"group-page-{layout}");
             await app.ClickAsync(".group-head .btn", "Name and logo");
