@@ -94,8 +94,8 @@ So they load the logo again when the state becomes `Connecting` and none is show
 
 The section comes after the group cards: a heading with the "Clear" button, and at most 20
 `StationRow`s, each with `Star` and `PlayButton`, as Browse's rows. So few rows need no `Virtualize`.
-The page reads the stations' indexes again when the library changes, as a recent station can have
-become known since it opened.
+A row's link goes by the station's index as the page opened, as on a group's page: a station the user can
+play is known before the page opens.
 
 *Alternatives:*
 
@@ -110,9 +110,14 @@ become known since it opened.
 
 - [With many groups, the section is below the fold on the phone] → The last station is in the
   mini-player anyway. The section can move above the groups if that turns out to matter.
-- [On Windows, a stopped neradio now shows in the media controls from the start, and could take the media
-  keys from another app] → Windows gives the keys to the app that played last. Checked by hand with
-  another player, playing and paused (task 4.2).
+- [On Windows, a stopped neradio now shows in the media controls from the start, and can take the media
+  key from another app] → A player that plays keeps the key. With that player paused, the key plays neradio
+  once neradio has started, unless the other player's window is in front (task 4.2). The owner kept it so, as
+  the user has just opened neradio. The alternative, no media controls until a station plays, would leave the
+  key without effect after a start.
+- [On Android, a headset's button may start another player] → It goes to the app that played last, also with
+  neradio open in front. A reboot makes Android forget it, and the button then went to the other player the
+  phone had, until neradio plays (task 4.2).
 - [Each start loads the last station's logo, also on mobile data] → One picture, which the mini-player
   shows anyway.
 - [App tests that restart the app expect nothing selected] → They're found by the full run (task 4.1).

@@ -139,6 +139,7 @@ public sealed class PaneTests
             await app.ScreenshotAsync($"pane-browse-{width}");
             await app.GoToAsync("groups");
             await app.ClickAsync(".group-card", "3 stations");
+            await app.WaitForAsync(".group-head h1", "Evening");
             await app.WaitForAsync(".list .row");
             await app.ScreenshotAsync($"pane-group-{width}");
             await app.GoToAsync("now/equalizer");

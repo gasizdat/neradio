@@ -134,6 +134,8 @@ internal sealed partial class PhoneApp : AppSession
     public Task WaitForNotificationAsync(string title, string? text) =>
         ReadUntilAsync<(string? Title, string? Text)?>(NotificationAsync, (title, text));
 
+    public async Task<bool> HasNotificationAsync() => await NotificationAsync() is not null;
+
     // Android's photo picker shows the newest picture first: the one just put in the tests' own folder
     // of the phone's pictures, which the run takes away again.
     public override async Task ChooseImageAsync(string fileName, byte[] picture)

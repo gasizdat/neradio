@@ -2,9 +2,9 @@ using System.Globalization;
 
 namespace Neradio.Core.Stations;
 
-// The user's groups, and their names, logos and equalizer settings for stations, over every station
-// the app knows. It saves once for each change, and nothing else writes them. A change that can't be
-// saved is undone, and throws SaveFailedException. Every change comes on the UI's thread.
+// The user's groups and recent stations, and their names, logos and equalizer settings for stations, over
+// every station the app knows. It saves once for each change, and nothing else writes them. A change that
+// can't be saved is undone, and throws SaveFailedException. Every change comes on the UI's thread.
 public sealed class UserLibrary
 {
     private const string FileName = "library.json";
@@ -12,6 +12,7 @@ public sealed class UserLibrary
     private const string SetAsidePrefix = "library.";
     private const string SetAsideSuffix = ".json";
     private const string Pictures = "logos";
+    private const int MaxRecent = 20;
 
     private readonly StationLibrary _list;
     private readonly ListSources _sources;
@@ -27,6 +28,7 @@ public sealed class UserLibrary
     // The stations any list has now, rather than only the user's data.
     private readonly HashSet<Station> _listed = [];
     private readonly List<Group> _groups = [];
+    private Station[] _recent = [];
 
     public UserLibrary(StationLibrary list, ListSources sources, IUserDataFolder folder, TimeProvider time)
     {
@@ -45,6 +47,9 @@ public sealed class UserLibrary
 
     // Favorites first, then the user's own, in their order. None until the stations are read.
     public IEnumerable<Group> Groups => _groups;
+
+    // The stations that played most recently, the latest first. None until the stations are read.
+    public IEnumerable<Station> Recent => _recent;
 
     // The lists the user added, in the order they were added. None until the stations are read.
     public IEnumerable<ListEntry> Lists => _sources.Entries;
@@ -245,6 +250,21 @@ public sealed class UserLibrary
         Save(() => station.Equalizer = old);
     }
 
+    public void AddRecent(Station station)
+    {
+        var known = _known.Add(station);
+        if (_recent.FirstOrDefault() == known)
+            return;
+        var recent = _recent
+            .Where(other => other != known)
+            .Prepend(known)
+            .Take(MaxRecent)
+            .ToArray();
+        SetRecent(recent);
+    }
+
+    public void ClearRecent() => SetRecent([]);
+
     // Null when the picture can't be read: gone, as after editing library.json by hand, or deleted or
     // locked while it's read. The media controls read it on any thread, so it never throws.
     public byte[]? ReadPicture(string name)
@@ -310,7 +330,8 @@ public sealed class UserLibrary
         {
             if (json is null)
                 return [new Group(null, null)];
-            isRead = UserLibraryFile.TryRead(json, _known, out groups);
+            isRead = UserLibraryFile.TryRead(json, _known, out groups, out var recent);
+            _recent = recent.Take(MaxRecent).ToArray();
         }
 
         if (!isRead)
@@ -350,6 +371,13 @@ public sealed class UserLibrary
             DeletePicture(name);
     }
 
+    private void SetRecent(Station[] recent)
+    {
+        var old = _recent;
+        _recent = recent;
+        Save(() => _recent = old);
+    }
+
     // What a full or read-only disk throws, or a file another app holds.
     private static bool IsDiskFailure(Exception e) => e is IOException or UnauthorizedAccessException;
 
@@ -387,7 +415,7 @@ public sealed class UserLibrary
     private void Save(Action undo, string? stored = null)
     {
         var groups = _groups.ToArray();
-        var content = UserLibraryFile.Write(groups, _known.Stations);
+        var content = UserLibraryFile.Write(groups, _recent, _known.Stations);
         try
         {
             _folder.WriteAtomically(FileName, content);

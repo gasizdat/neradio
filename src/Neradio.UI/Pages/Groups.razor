@@ -1,10 +1,11 @@
 @page "/groups"
 @inherits PlayerView
 @inject IJSRuntime JS
+@inject Messages Messages
 
 <div class="page">
     @* Nothing that changes the library until it has loaded. *@
-    @if (_isLoaded)
+    @if (_stations is not null)
     {
         <div class="page-head">
             <h1>Groups</h1>
@@ -26,6 +27,24 @@
                 </a>
             }
         </div>
+        @if (Library.Recent.Any())
+        {
+            <div class="section">
+                <div class="section-head">
+                    <h2>Recently played</h2>
+                    <button class="btn btn--quiet" @onclick="Clear">Clear</button>
+                </div>
+                <div class="list">
+                    @foreach (var station in Library.Recent)
+                    {
+                        <StationRow @key="station" Station="station" Index="Array.IndexOf(_stations, station)">
+                            <Star Station="station" />
+                            <PlayButton Station="station" />
+                        </StationRow>
+                    }
+                </div>
+            </div>
+        }
         @if (_isCreating)
         {
             <NewGroupSheet Close="Close" />
@@ -34,14 +53,10 @@
 </div>
 
 @code {
-    private bool _isLoaded;
+    private Station[]? _stations;
     private bool _isCreating;
 
-    protected override async Task OnInitializedAsync()
-    {
-        await Library.GetStationsAsync();
-        _isLoaded = true;
-    }
+    protected override async Task OnInitializedAsync() => _stations = await Library.GetStationsAsync();
 
     // The scroll area is Browse's too, and may still be scrolled down from it.
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -53,4 +68,6 @@
     private void Open() => _isCreating = true;
 
     private void Close() => _isCreating = false;
+
+    private void Clear() => Messages.Save(Library.ClearRecent);
 }

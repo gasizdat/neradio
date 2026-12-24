@@ -11,8 +11,9 @@ stage 4 (#148).
 
 - The app keeps the 20 stations that played most recently, the latest first, each once.
 - At start, the latest one is selected and stopped, so one press of Play in the app tunes in. A headset's
-  button or a media key does too, while neradio is the app that played last: the system sends them to that
-  app. The app never starts playing by itself.
+  button on Android does too, while neradio is the app that played last since the phone was turned on, and
+  so does the media key on Windows, unless another player plays or has the window in front. The app never
+  starts playing by itself.
 - The Groups screen lists the recent stations under the groups, as "Recently played", each with its
   star and its play button. A "Clear" button empties the list.
 - A station counts once its audio plays. One that couldn't be reached doesn't.

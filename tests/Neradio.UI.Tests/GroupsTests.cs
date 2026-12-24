@@ -1,6 +1,8 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Neradio.Core.Stations;
+using Neradio.Core.Tests.Stations;
 using Neradio.UI.Pages;
 
 namespace Neradio.UI.Tests;
@@ -14,7 +16,7 @@ public sealed class GroupsTests : ScreenContext
     {
         StationList = $$"""
             {"version": 1, "stations": [
-                {"name": "Jazz Lounge", "streams": ["{{Lounge}}"]},
+                {"name": "Jazz Lounge", "streams": ["{{Lounge}}"], "genres": ["jazz"], "country": "DE"},
                 {"name": "Radio Bremen", "streams": ["{{News}}"]}
             ]}
             """;
@@ -141,6 +143,107 @@ public sealed class GroupsTests : ScreenContext
         Assert.Single(Library.Groups);
         Assert.Empty(groups.FindAll(".sheet"));
     }
+
+    // Recently played
+
+    [Fact]
+    public void RecentStationsInOrder()
+    {
+        Library.AddRecent(Known("Radio Bremen"));
+        Library.AddRecent(Known("Jazz Lounge"));
+
+        var groups = RenderGroups();
+
+        Assert.Equal("Recently played", groups.Find(".section-head h2").TextContent);
+        Assert.Equal(["Jazz Lounge", "Radio Bremen"], RecentNames(groups));
+        var row = groups.Find(".row");
+        Assert.Equal(Routes.OfStation(IndexOf("Jazz Lounge")), row.QuerySelector(".row-link")!.GetAttribute("href"));
+        Assert.Equal(StationLook.Details(Known("Jazz Lounge")), row.QuerySelector(".row-meta")!.TextContent);
+        Assert.NotNull(row.QuerySelector(".logo"));
+        Assert.NotNull(row.QuerySelector(".star"));
+    }
+
+    [Fact]
+    public void PlayARecentStation()
+    {
+        Library.AddRecent(Known("Radio Bremen"));
+        Library.AddRecent(Known("Jazz Lounge"));
+        var recent = new RecentStations(Player, Library, new InlineUiThread());
+        recent.Start();
+        var groups = RenderGroups();
+        Serve(News);
+
+        groups.Find("[aria-label='Play Radio Bremen']").Click();
+        Assert.Equal(["Jazz Lounge", "Radio Bremen"], RecentNames(groups));
+        Plays(Known("Radio Bremen"));
+
+        groups.WaitForAssertion(() => Assert.Equal(["Radio Bremen", "Jazz Lounge"], RecentNames(groups)));
+        Assert.Same(Known("Radio Bremen"), Player.Station);
+    }
+
+    [Fact]
+    public void RenamedRecentStation()
+    {
+        var bremen = Known("Radio Bremen");
+        Library.AddRecent(bremen);
+        Library.Edit(bremen, "Glitch", null, null);
+
+        var groups = RenderGroups();
+
+        Assert.Equal(["Glitch"], RecentNames(groups));
+    }
+
+    [Fact]
+    public void NothingPlayedYet()
+    {
+        var groups = RenderGroups();
+
+        Assert.Empty(groups.FindAll(".section"));
+        Assert.DoesNotContain("Recently played", groups.Markup);
+    }
+
+    [Fact]
+    public void RecentlyPlayedIsNotOfferedAsAGroup()
+    {
+        var jazz = Known("Jazz Lounge");
+        Library.AddRecent(jazz);
+
+        var sheet = Render<AddToGroupSheet>(parameters => parameters.Add(add => add.Station, jazz));
+
+        Assert.Equal(["Favorites"], sheet.FindAll(".check-name").Select(name => name.TextContent));
+    }
+
+    [Fact]
+    public void ClearTheRecentStations()
+    {
+        Library.AddRecent(Known("Jazz Lounge"));
+        var groups = RenderGroups();
+
+        groups.Find(".section-head button").Click();
+
+        Assert.Empty(groups.FindAll(".section"));
+        Assert.Empty(Library.Recent);
+        Assert.Null(Messages.Text);
+    }
+
+    [Fact]
+    public void ClearThatCantBeSaved()
+    {
+        Library.AddRecent(Known("Jazz Lounge"));
+        var groups = RenderGroups();
+        Folder.FailWritesTo = "library.json";
+
+        groups.Find(".section-head button").Click();
+
+        Assert.Equal(["Jazz Lounge"], RecentNames(groups));
+        Assert.Equal("The change couldn't be saved.", Messages.Text);
+    }
+
+    private static string[] RecentNames(IRenderedComponent<Groups> groups) =>
+        groups
+            .FindAll(".row .row-title > span:first-child")
+            .Select(name => name.TextContent)
+            .ToArray();
 
     private IRenderedComponent<Groups> RenderGroups()
     {

@@ -22,8 +22,10 @@ internal sealed class MediaControls
     // Holds the controls: they go when it's collected.
     private readonly MediaPlayer _host;
     private readonly SystemMediaTransportControls _controls;
-    // The logo is loaded again when the station or the user's logo for it changes.
+    // The logo is loaded again when the station or the user's logo for it changes, and when the station
+    // is played while none shows.
     private (Station Station, string? UserLogo)? _shown;
+    private PlayerState _state;
 
     public MediaControls(Player player, HttpClient http, UserLibrary library, PageDrawing drawing)
     {
@@ -72,14 +74,18 @@ internal sealed class MediaControls
             display.MusicProperties.Title = PlayerStatus.Waiting(state) ?? _player.Title ?? station.DisplayName;
             display.MusicProperties.Artist = station.DisplayName;
             var shown = (station, station.UserLogo);
-            if (shown != _shown)
+            var isNew = shown != _shown;
+            if (isNew)
             {
                 _shown = shown;
                 var picture = station.UserPicture is { } name ? _library.ReadPicture(name) : null;
                 display.Thumbnail = picture is null ? null : Thumbnail(picture);
-                if (station.UserPicture is null && station.DisplayLogo is { } url)
-                    _ = LoadLogoAsync(shown, url);
             }
+            // At start the device may be offline, or the page not there yet to draw an SVG.
+            var isTriedAgain = state == PlayerState.Connecting && _state != PlayerState.Connecting && display.Thumbnail is null;
+            _state = state;
+            if ((isNew || isTriedAgain) && station.UserPicture is null && station.DisplayLogo is { } url)
+                _ = LoadLogoAsync(shown, url);
             display.Update();
         }
     }

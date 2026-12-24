@@ -39,6 +39,9 @@ public sealed class KnownStations
             .ToArray();
         if (candidates.Length <= 1)
             return candidates.FirstOrDefault();
+        // Known already, as one the user groups or plays, rather than a list's entry.
+        if (candidates.Contains(station))
+            return station;
 
         var primary = StreamUrl.Normalize(station.PrimaryStream);
         var samePrimary = candidates

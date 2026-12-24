@@ -46,6 +46,14 @@ internal static class TestStations
         return JsonSerializer.SerializeToUtf8Bytes(new { version = 1, stations, favorites = new { stations = Array.Empty<int>() }, groups = userGroups });
     }
 
+    // A library.json whose recent stations are these entries, the latest first. No list has them.
+    public static byte[] Recent(params object[] stations)
+    {
+        var none = Array.Empty<int>();
+        var recent = Enumerable.Range(0, stations.Length);
+        return JsonSerializer.SerializeToUtf8Bytes(new { version = 1, stations, favorites = new { stations = none }, groups = none, recent });
+    }
+
     public static byte[] List(TestStreams streams)
     {
         var logo = streams.Url("/logo.png");

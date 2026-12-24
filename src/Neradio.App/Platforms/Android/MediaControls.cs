@@ -39,9 +39,11 @@ internal sealed class MediaControls
     private PlaybackService? _service;
     // StartForegroundService was called, and the service hasn't started yet.
     private bool _starting;
-    // The logo is loaded again when the station or the user's logo for it changes.
+    // The logo is loaded again when the station or the user's logo for it changes, and when the station
+    // is played while none shows.
     private (Station Station, string? UserLogo)? _logoKey;
     private Bitmap? _logo;
+    private PlayerState _state;
     // What the notification shows. A StateChanged that changes none of it, such as a sleep timer, posts
     // nothing, so a notification the user swiped away doesn't come back.
     private (Station Station, string Name, string? Text, bool Active, Bitmap? Logo)? _notified;
@@ -127,15 +129,19 @@ internal sealed class MediaControls
             if (station is null)
                 return;
             var logoKey = (station, station.UserLogo);
-            if (logoKey != _logoKey)
+            var isNew = logoKey != _logoKey;
+            if (isNew)
             {
                 _logoKey = logoKey;
                 // The user's picture is a file of the app's own, so a change to it posts once, with it.
                 var picture = station.UserPicture is { } name ? _library.ReadPicture(name) : null;
                 _logo = Scaled(picture);
-                if (station.UserPicture is null && station.DisplayLogo is { } url)
-                    _ = LoadLogoAsync(logoKey, url);
             }
+            // At start the device may be offline, or the page not there yet to draw an SVG.
+            var isTriedAgain = state == PlayerState.Connecting && _state != PlayerState.Connecting && _logo is null;
+            _state = state;
+            if ((isNew || isTriedAgain) && station.UserPicture is null && station.DisplayLogo is { } url)
+                _ = LoadLogoAsync(logoKey, url);
 
             // Focus is kept through an interruption, or it wouldn't come back when the interruption
             // ends.

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -15,6 +16,7 @@ namespace Neradio.App.Tests.Harness;
 //   /huge.png              the PNG with 5 MiB after it, more than the app loads of a logo
 //   /locked.mp3            401 Unauthorized, as a stream whose listener key has expired
 //   /list.json             List, a station list a test adds by its address; not found while it's null
+//   /switched.png          the PNG while HasSwitchedLogo is set; not found otherwise
 // A request with no User-Agent is refused, as some stations' and logos' servers do.
 internal sealed class TestStreams : IDisposable
 {
@@ -33,6 +35,7 @@ internal sealed class TestStreams : IDisposable
     private readonly byte[] _hugeLogo = [.. TestPictures.Png(256, 256), .. new byte[5 * 1024 * 1024]];
     private CancellationTokenSource _drop = new();
     private int _listRequests;
+    private readonly ConcurrentQueue<string> _requested = new();
 
     private TestStreams()
     {
@@ -58,6 +61,11 @@ internal sealed class TestStreams : IDisposable
     public byte[]? List { get; set; }
 
     public int ListRequests => Volatile.Read(ref _listRequests);
+
+    public bool HasSwitchedLogo { get; set; }
+
+    // Of that path and query.
+    public int Requests(string path) => _requested.Count(requested => requested == path);
 
     public string Url(string path) => $"http://localhost:{Port}{path}";
 
@@ -103,6 +111,7 @@ internal sealed class TestStreams : IDisposable
         try
         {
             var path = context.Request.Url!.AbsolutePath;
+            _requested.Enqueue(context.Request.Url.PathAndQuery);
             if (context.Request.QueryString["delay"] is { } delay)
                 await Task.Delay(int.Parse(delay));
             switch (path)
@@ -111,6 +120,7 @@ internal sealed class TestStreams : IDisposable
                     response.StatusCode = 403;
                     break;
                 case "/logo.png":
+                case "/switched.png" when HasSwitchedLogo:
                     response.ContentType = "image/png";
                     await response.OutputStream.WriteAsync(_logo);
                     break;

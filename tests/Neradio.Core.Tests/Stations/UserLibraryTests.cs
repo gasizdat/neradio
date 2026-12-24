@@ -1563,6 +1563,8 @@ public sealed class UserLibraryTests
     [InlineData("show a station's initials")]
     [InlineData("reset a station's name")]
     [InlineData("reset a station's logo")]
+    [InlineData("keep a recent station")]
+    [InlineData("clear the recent stations")]
     public async Task EachChangeUndoneWhenItCantBeSaved(string change)
     {
         var library = await StartAsync();
@@ -1575,6 +1577,8 @@ public sealed class UserLibraryTests
         library.Add(night, c);
         library.Add(favorites, b);
         library.Edit(a, "Morning ambient", null, [5, 6]);
+        library.AddRecent(a);
+        library.AddRecent(b);
         var file = _folder.Text("library.json");
         var pictures = _folder.List("logos");
         var groups = library.Groups.ToArray();
@@ -1594,6 +1598,8 @@ public sealed class UserLibraryTests
             "show a station's initials" => () => library.Edit(a, "Morning ambient", Station.InitialsTile, null),
             "reset a station's name" => () => library.ResetName(a),
             "reset a station's logo" => () => library.ResetLogo(a),
+            "keep a recent station" => () => library.AddRecent(c),
+            "clear the recent stations" => library.ClearRecent,
             _ => throw new ArgumentOutOfRangeException(nameof(change)),
         };
 
@@ -1601,6 +1607,7 @@ public sealed class UserLibraryTests
 
         Assert.Equal(0, changes);
         Assert.Equal(groups, library.Groups);
+        Assert.Equal([b, a], library.Recent);
         Assert.Equal(pictures.Order(), _folder.List("logos").Order());
         _folder.FailWritesTo = null;
         library.Edit(c, "", null, null);
@@ -1803,7 +1810,221 @@ public sealed class UserLibraryTests
         Assert.Equal(Jazz, a.Equalizer);
     }
 
+    // Recent stations
+
+    [Fact]
+    public async Task TwoRecentStations()
+    {
+        var library = await StartAsync();
+        var (a, b) = await TwoStationsAsync(library);
+
+        library.AddRecent(a);
+        library.AddRecent(b);
+
+        Assert.Equal([b, a], library.Recent);
+    }
+
+    [Fact]
+    public async Task RecentStationPlayedAgain()
+    {
+        var library = await StartAsync();
+        var (a, b) = await TwoStationsAsync(library);
+        library.AddRecent(a);
+        library.AddRecent(b);
+
+        library.AddRecent(a);
+
+        Assert.Equal([a, b], library.Recent);
+    }
+
+    [Fact]
+    public async Task LatestStationPlayedAgainSavesNothing()
+    {
+        var library = await StartAsync();
+        var (a, _) = await TwoStationsAsync(library);
+        library.AddRecent(a);
+        var writes = _folder.Writes;
+
+        library.AddRecent(a);
+
+        Assert.Equal(writes, _folder.Writes);
+    }
+
+    [Fact]
+    public async Task OneRecentStationTooMany()
+    {
+        var library = await StartAsync(ManyStations(21));
+        var stations = await library.GetStationsAsync();
+
+        foreach (var station in stations)
+            library.AddRecent(station);
+
+        Assert.Equal(stations[1..].Reverse(), library.Recent);
+    }
+
+    [Fact]
+    public async Task RecentStationsAfterARestart()
+    {
+        var library = await StartAsync();
+        var (a, b) = await TwoStationsAsync(library);
+        library.AddRecent(b);
+        library.AddRecent(a);
+
+        var restarted = await StartAsync();
+
+        var (a2, b2) = await TwoStationsAsync(restarted);
+        Assert.Equal([a2, b2], restarted.Recent);
+    }
+
+    [Fact]
+    public async Task RecentStationsListRemoved()
+    {
+        var library = await StartAsync();
+        var kitchen = (await AddListAsync(library, "kitchen.json", K1)).Entry!;
+        library.AddRecent(library.StationsOf(kitchen).Single());
+        library.RemoveList(kitchen);
+
+        var restarted = await StartAsync();
+
+        var recent = Assert.Single(restarted.Recent);
+        Assert.Equal("Kitchen One", recent.Name);
+        Assert.Equal(new Uri("https://k1.example/live"), recent.PrimaryStream);
+        Assert.Contains(recent, await restarted.GetStationsAsync());
+    }
+
+    [Fact]
+    public async Task RecentStationOfARemovedListIsNotShown()
+    {
+        var library = await StartAsync();
+        var kitchen = (await AddListAsync(library, "kitchen.json", K1)).Entry!;
+        var k1 = library.StationsOf(kitchen).Single();
+        library.AddRecent(k1);
+
+        var kept = library.RemoveList(kitchen);
+
+        Assert.Equal(0, kept);
+        Assert.DoesNotContain("Kitchen One", await ShownAsync(library));
+        Assert.Equal([k1], library.Recent);
+        var restarted = await StartAsync();
+        Assert.DoesNotContain("Kitchen One", await ShownAsync(restarted));
+        Assert.Single(restarted.Recent);
+    }
+
+    [Fact]
+    public async Task RenamedRecentStationKeepsItsListsName()
+    {
+        var library = await StartAsync();
+        var kitchen = (await AddListAsync(library, "kitchen.json", K1)).Entry!;
+        var k1 = library.StationsOf(kitchen).Single();
+        library.Edit(k1, "Glitch", null, null);
+        library.AddRecent(k1);
+        library.RemoveList(kitchen);
+
+        var restarted = await StartAsync();
+
+        var recent = Assert.Single(restarted.Recent);
+        Assert.Equal("Glitch", recent.DisplayName);
+        restarted.ResetName(recent);
+        Assert.Equal("Kitchen One", recent.DisplayName);
+    }
+
+    // A station that plays without being in any list, as a hand check's does.
+    [Fact]
+    public async Task RecentStationTheAppDidntKnow()
+    {
+        var library = await StartAsync();
+        var unknown = Read($$"""{"version": 1, "stations": [{{StationD}}]}""").Single();
+
+        library.AddRecent(unknown);
+
+        Assert.Contains(unknown, await library.GetStationsAsync());
+        var restarted = await StartAsync();
+        Assert.Equal(["Lounge Radio"], restarted.Recent.Select(station => station.Name));
+    }
+
+    // Browse looks each station's index up by the station, so none can be there twice.
+    [Theory]
+    [InlineData("star")]
+    [InlineData("new group")]
+    [InlineData("play")]
+    public async Task StationThatSharesItsStreamWithTwoOthersStaysKnownOnce(string use)
+    {
+        const string stream = "https://same.example/live";
+        var library = await StartAsync($$"""
+            {"version": 1, "stations": [
+                {"id": "5f0c2b7e-3d4a-4c1b-9e8f-0a1b2c3d4e5f", "name": "One", "streams": ["{{stream}}"]},
+                {"id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d", "name": "Two", "streams": ["{{stream}}"]},
+                {"name": "Mine", "streams": ["{{stream}}"]}
+            ]}
+            """);
+        var stations = await library.GetStationsAsync();
+        var mine = stations[2];
+
+        switch (use)
+        {
+            case "star":
+                library.Add(library.Groups.First(), mine);
+                break;
+            case "new group":
+                library.CreateGroup("Night drive", mine);
+                break;
+            case "play":
+                library.AddRecent(mine);
+                break;
+        }
+
+        Assert.Equal(stations, await library.GetStationsAsync());
+    }
+
+    // As saved by a version before this one.
+    [Fact]
+    public async Task DataWithoutRecentStations()
+    {
+        _folder.Put("library.json", $$"""{"version": 1, "stations": [{{StationA}}], "favorites": {"stations": [0]}, "groups": []}""");
+
+        var library = await StartAsync();
+
+        Assert.Empty(library.Recent);
+        Assert.Single(library.Groups.Single().Stations);
+    }
+
+    [Theory]
+    [InlineData("[7, 1, -1, 0, 1, \"0\"]", new[] { "SomaFM n5MD", "SomaFM Groove Salad Classic" })]
+    [InlineData("{}", new string[0])]
+    public async Task RecentIndexesThatAreNoStation(string recent, string[] expected)
+    {
+        _folder.Put("library.json", $$"""
+            {"version": 1, "stations": [{{StationA}}, {{StationB}}], "favorites": {"stations": []}, "groups": [], "recent": {{recent}}}
+            """);
+
+        var library = await StartAsync();
+
+        Assert.Equal(expected, library.Recent.Select(station => station.Name));
+    }
+
+    [Fact]
+    public async Task ClearedRecentStations()
+    {
+        var library = await StartAsync();
+        var (a, _) = await TwoStationsAsync(library);
+        library.AddRecent(a);
+
+        library.ClearRecent();
+
+        Assert.Empty(library.Recent);
+        var restarted = await StartAsync();
+        Assert.Empty(restarted.Recent);
+    }
+
     private static float[] Jazz => Preset.BuiltIn[6].Bands;
+
+    private static string ManyStations(int count)
+    {
+        var entries = Enumerable
+            .Range(1, count)
+            .Select(number => $$"""{"name": "Station {{number}}", "streams": ["https://s{{number}}.example/live"]}""");
+        return $$"""{"version": 1, "stations": [{{string.Join(", ", entries)}}]}""";
+    }
 
     private async Task<UserLibrary> StartAsync(string list = ThreeStations)
     {

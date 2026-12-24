@@ -84,6 +84,19 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     // and the one before it is selected again.
     public event Action<Station>? SwitchCancelled;
 
+    // Stopped, with no connection until it's played, as the last station at start. Once a station is
+    // selected, as one the user played before then, it stays so.
+    public void Select(Station station)
+    {
+        lock (_gate)
+        {
+            if (Station is not null)
+                return;
+            Station = station;
+        }
+        StateChanged?.Invoke();
+    }
+
     // The station before plays on until the new one is ready, unless its connection has ended and
     // nothing of it is heard. Playing it again before then cancels the switch.
     public void Play(Station station)
