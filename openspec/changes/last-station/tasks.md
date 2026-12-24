@@ -2,27 +2,27 @@
 
 ## 1. The recent stations in the library
 
-- [ ] 1.1 `UserLibrary.Recent`, `AddRecent` and `ClearRecent`, and `"recent"` in `library.json`, read and
+- [x] 1.1 `UserLibrary.Recent`, `AddRecent` and `ClearRecent`, and `"recent"` in `library.json`, read and
   written by `UserLibraryFile`: at most 20, the latest first, each once, undone when the write fails.
   Verify with Core tests: "Two stations", "Played again", "One station too many", "Restart",
   "Station's list removed", "Clear that can't be saved", a file without the array, and one with indexes
   that are no station.
-- [ ] 1.2 A recent station keeps its list's own name when the user renamed it, and doesn't stay in Browse.
+- [x] 1.2 A recent station keeps its list's own name when the user renamed it, and doesn't stay in Browse.
   Verify with Core tests: a renamed recent station read back and reset, and "Recent station of a removed
   list" through `GetShownAsync`.
 
 ## 2. The player and the start
 
-- [ ] 2.1 `Player.Select`: only when no station is selected, with the state left `Stopped`, no connection,
+- [x] 2.1 `Player.Select`: only when no station is selected, with the state left `Stopped`, no connection,
   and `StateChanged` raised. Verify with Core tests: select then play, and a select after a play, which
   changes nothing.
-- [ ] 2.2 `RecentStations`, started by `StartupUpdates` on the UI's thread once the library has loaded and
+- [x] 2.2 `RecentStations`, started by `StartupUpdates` on the UI's thread once the library has loaded and
   before the catalog's check. Verify with Core tests: "One press after a restart", "No sound at start",
   "First run", "Station that can't be reached", "Disk full", "Clear while a station plays", a station
   played again after "Clear", "Clear, then a cancelled switch", "Clear, then a call", a station that plays before the start-up work, and that a title, a
   rebuffer or a reconnect saves nothing.
 
-- [ ] 2.3 `UiThread` on the dispatcher of the UI's thread, not `MainThread`. Verify with an app test on Windows
+- [x] 2.3 `UiThread` on the dispatcher of the UI's thread, not `MainThread`. Verify with an app test on Windows
   that starts with no stored catalog and no data, and sees the catalog's check end.
 - [ ] 2.4 Both `MediaControls` load the logo again on `Connecting` when none is shown. Verify with app tests on
   both platforms: a last station whose logo can't be downloaded at start and can at Play, and one whose logo

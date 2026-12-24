@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.Extensions.Time.Testing;
+using Neradio.Core.Playback;
 using Neradio.Core.Stations;
 using Neradio.Core.Tests.Playback;
 
@@ -20,6 +21,7 @@ public sealed class StartupUpdatesTests
     private readonly HeldUiThread _ui = new();
     // The newest start's.
     private ListSources? _sources;
+    private Player? _player;
 
     public StartupUpdatesTests()
     {
@@ -38,6 +40,7 @@ public sealed class StartupUpdatesTests
         var listRequests = ListRequests();
 
         var running = updates.RunAsync(CancellationToken.None);
+        await SelectLastStationAsync();
         await _ui.WaitForStepAsync();
         Assert.True(library.ListsStarterList);
         _ui.RunNext();
@@ -52,7 +55,7 @@ public sealed class StartupUpdatesTests
         await running;
 
         Assert.NotEqual(index, _folder.Text("lists.json"));
-        Assert.Equal(3, _ui.Ran);
+        Assert.Equal(4, _ui.Ran);
     }
 
     [Fact]
@@ -65,6 +68,7 @@ public sealed class StartupUpdatesTests
         var (library, updates) = await StartAsync();
 
         var running = updates.RunAsync(CancellationToken.None);
+        await SelectLastStationAsync();
         await _ui.WaitForStepAsync();
         _ui.RunNext();
         await _ui.WaitForStepAsync();
@@ -73,6 +77,25 @@ public sealed class StartupUpdatesTests
         Assert.False(running.IsCompleted);
         Assert.False(library.ListsStarterList);
         Assert.True(library.GetStationsAsync().IsCompletedSuccessfully);
+    }
+
+    // The catalog's download can take minutes.
+    [Fact]
+    public async Task LastStationIsSelectedBeforeTheCatalogsCheck()
+    {
+        var (earlier, _) = await StartAsync();
+        var station = (await earlier.GetStationsAsync()).Single();
+        earlier.AddRecent(station);
+        _http.Hang(CatalogUpdater.CatalogUrl);
+        var (_, updates) = await StartAsync();
+
+        _ = updates.RunAsync(CancellationToken.None);
+        await _ui.WaitForStepAsync();
+        Assert.Empty(_http.Requests);
+        Assert.Null(_player!.Station);
+        _ui.RunNext();
+
+        Assert.Equal("Starter", _player.Station?.Name);
     }
 
     [Fact]
@@ -154,8 +177,17 @@ public sealed class StartupUpdatesTests
         var library = new UserLibrary(list, _sources, _folder, _time);
         var updater = new CatalogUpdater(client, _folder, _time, list);
         await library.GetStationsAsync();
-        var updates = new StartupUpdates(library, updater, _sources, _ui);
+        _player = new Player(client, _time, new FakeEngine(), new Settings(_folder), library);
+        var recent = new RecentStations(_player, library, _ui);
+        var updates = new StartupUpdates(library, recent, updater, _sources, _ui);
         return (library, updates);
+    }
+
+    // The first step.
+    private async Task SelectLastStationAsync()
+    {
+        await _ui.WaitForStepAsync();
+        _ui.RunNext();
     }
 
     // Runs every step as it comes.

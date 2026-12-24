@@ -5,17 +5,18 @@ using static Neradio.Core.Stations.StationListReader;
 namespace Neradio.Core.Stations;
 
 // library.json: a copy of each station the user's data refers to, as station list entries with the
-// user's name, logo and equalizer setting, and the groups, as indexes into those stations. One bad station, group or
-// index is skipped where it's read, as in a station list.
+// user's name, logo and equalizer setting, and the groups and the recent stations, as indexes into those stations.
+// One bad station, group or index is skipped where it's read, as in a station list.
 internal static class UserLibraryFile
 {
     private const int SupportedVersion = 1;
 
     // False when the file is rejected as a whole, and then nothing is added to known. Favorites
     // comes first.
-    public static bool TryRead(Stream json, KnownStations known, out Group[] groups)
+    public static bool TryRead(Stream json, KnownStations known, out Group[] groups, out Station[] recent)
     {
         groups = [];
+        recent = [];
         using var content = new MemoryStream();
         json.CopyTo(content);
         // JsonDocument takes a string that isn't UTF-8, as from a file saved in another encoding, and
@@ -46,7 +47,7 @@ internal static class UserLibraryFile
             if (version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out var number) || number != SupportedVersion)
                 return false;
 
-            // The app always writes all three. A file without one, read as empty, would have its pictures
+            // The app has always written all three. A file without one, read as empty, would have its pictures
             // swept at this start and itself overwritten at the next save.
             var entries = Property(root, "stations");
             var favoritesValue = Property(root, "favorites");
@@ -68,15 +69,19 @@ internal static class UserLibraryFile
                 .Select(group => ReadOwnGroup(group, stations, ids))
                 .OfType<Group>();
             groups = own.Prepend(favorites).ToArray();
+            // None in a file from before the app kept them.
+            var recentIndexes = Property(root, "recent");
+            recent = StationsAt(recentIndexes, stations).ToArray();
             return true;
         }
     }
 
-    public static byte[] Write(Group[] groups, IEnumerable<Station> known)
+    public static byte[] Write(Group[] groups, Station[] recent, IEnumerable<Station> known)
     {
         var edited = known.Where(station => station.HasUserData);
         var stations = groups
             .SelectMany(group => group.Members)
+            .Concat(recent)
             .Concat(edited)
             .Distinct()
             .ToArray();
@@ -106,6 +111,7 @@ internal static class UserLibraryFile
                 writer.WriteEndObject();
             }
             writer.WriteEndArray();
+            WriteIndexes(writer, "recent", recent, indexes);
             writer.WriteEndObject();
         }
         return buffer.ToArray();
@@ -165,12 +171,15 @@ internal static class UserLibraryFile
         var logo = Property(element, "logo");
         group.Picture = ReadFileName(logo);
         var indexes = Property(element, "stations");
-        var members = ReadArray(indexes)
+        var members = StationsAt(indexes, stations);
+        group.Members.AddRange(members);
+    }
+
+    private static IEnumerable<Station> StationsAt(JsonElement indexes, Station?[] stations) =>
+        ReadArray(indexes)
             .Select(index => At(index, stations))
             .OfType<Station>()
             .Distinct();
-        group.Members.AddRange(members);
-    }
 
     private static Station? At(JsonElement index, Station?[] stations) =>
         index.ValueKind == JsonValueKind.Number && index.TryGetInt32(out var i) && i >= 0 && i < stations.Length ? stations[i] : null;
@@ -227,8 +236,13 @@ internal static class UserLibraryFile
             writer.WriteString("name", name);
         if (group.Picture is { } picture)
             writer.WriteString("logo", picture);
-        writer.WriteStartArray("stations");
-        foreach (var station in group.Members)
+        WriteIndexes(writer, "stations", group.Members, indexes);
+    }
+
+    private static void WriteIndexes(Utf8JsonWriter writer, string name, IEnumerable<Station> stations, Dictionary<Station, int> indexes)
+    {
+        writer.WriteStartArray(name);
+        foreach (var station in stations)
             writer.WriteNumberValue(indexes[station]);
         writer.WriteEndArray();
     }

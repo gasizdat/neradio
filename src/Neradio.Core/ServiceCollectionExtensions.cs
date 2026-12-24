@@ -25,6 +25,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<StationLibrary>();
         services.AddSingleton<ListSources>();
         services.AddSingleton<UserLibrary>();
+        services.AddSingleton<RecentStations>();
         services.AddSingleton<CatalogUpdater>();
         services.AddSingleton<StartupUpdates>();
         return services;

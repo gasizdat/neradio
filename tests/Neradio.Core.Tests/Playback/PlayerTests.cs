@@ -810,6 +810,40 @@ public sealed class PlayerTests
     }
 
     [Fact]
+    public void SelectedStationIsStoppedUntilItsPlayed()
+    {
+        _http.Stream(Primary);
+        var station = Station(Primary);
+
+        _player.Select(station);
+
+        Assert.Same(station, _player.Station);
+        Assert.Equal(PlayerState.Stopped, _player.State);
+        Assert.Equal([PlayerState.Stopped], _stateChanges);
+        Advance(60);
+        Assert.Empty(_http.Requests);
+        _player.Play(station);
+        Plays(Primary);
+        Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
+    [Fact]
+    public void SelectAfterAPlayChangesNothing()
+    {
+        _http.Stream(Primary);
+        var station = Station(Primary);
+        _player.Play(station);
+        Plays(Primary);
+        _stateChanges.Clear();
+
+        _player.Select(Station(Other));
+
+        Assert.Same(station, _player.Station);
+        Assert.Equal(PlayerState.Playing, _player.State);
+        Assert.Empty(_stateChanges);
+    }
+
+    [Fact]
     public void StoppingWhileReconnecting()
     {
         _http.Stream(Primary);
