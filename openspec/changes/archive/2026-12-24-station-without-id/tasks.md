@@ -13,7 +13,7 @@
 
 ## 2. Verification
 
-- [ ] 2.1 `dotnet build Neradio.slnx`, the `dotnet format` check, the full suite, and the app tests on Windows and
+- [x] 2.1 `dotnet build Neradio.slnx`, the `dotnet format` check, the full suite, and the app tests on Windows and
   the phone.
 
 ## Workflow follow-up
