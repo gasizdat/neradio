@@ -1942,6 +1942,40 @@ public sealed class UserLibraryTests
         Assert.Equal(["Lounge Radio"], restarted.Recent.Select(station => station.Name));
     }
 
+    // Browse looks each station's index up by the station, so none can be there twice.
+    [Theory]
+    [InlineData("star")]
+    [InlineData("new group")]
+    [InlineData("play")]
+    public async Task StationThatSharesItsStreamWithTwoOthersStaysKnownOnce(string use)
+    {
+        const string stream = "https://same.example/live";
+        var library = await StartAsync($$"""
+            {"version": 1, "stations": [
+                {"id": "5f0c2b7e-3d4a-4c1b-9e8f-0a1b2c3d4e5f", "name": "One", "streams": ["{{stream}}"]},
+                {"id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d", "name": "Two", "streams": ["{{stream}}"]},
+                {"name": "Mine", "streams": ["{{stream}}"]}
+            ]}
+            """);
+        var stations = await library.GetStationsAsync();
+        var mine = stations[2];
+
+        switch (use)
+        {
+            case "star":
+                library.Add(library.Groups.First(), mine);
+                break;
+            case "new group":
+                library.CreateGroup("Night drive", mine);
+                break;
+            case "play":
+                library.AddRecent(mine);
+                break;
+        }
+
+        Assert.Equal(stations, await library.GetStationsAsync());
+    }
+
     // As saved by a version before this one.
     [Fact]
     public async Task DataWithoutRecentStations()

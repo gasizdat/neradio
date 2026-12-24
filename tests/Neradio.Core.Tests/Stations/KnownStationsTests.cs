@@ -88,6 +88,20 @@ public sealed class KnownStationsTests
         Assert.Equal(3, _known.Stations.Count());
     }
 
+    // Not an entry of a list, but the station itself, as when the user plays it.
+    [Fact]
+    public void KnownStationThatSharesItsStreamWithTwoOthers()
+    {
+        _known.Add(Entry(IdX, "https://a.example/live"));
+        _known.Add(Entry(IdY, "https://a.example/live"));
+        var station = _known.Add(Entry(null, "https://a.example/live"));
+
+        var match = _known.Add(station);
+
+        Assert.Same(station, match);
+        Assert.Equal(3, _known.Stations.Count());
+    }
+
     [Fact]
     public void StationAddedByUrlAppearsInTheCatalog()
     {
