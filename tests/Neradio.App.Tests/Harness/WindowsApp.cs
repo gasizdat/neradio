@@ -113,6 +113,21 @@ internal sealed class WindowsApp : AppSession
         Assert.True(await session!.TryTogglePlayPauseAsync(), "Windows' media controls didn't take the press.");
     }
 
+    // The keyboard's play/pause media key. With another app in Windows' media controls it could go there,
+    // and play the user's music.
+    public static async Task PressMediaKeyAsync()
+    {
+        var manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+        var others = manager
+            .GetSessions()
+            .Select(session => session.SourceAppUserModelId)
+            .Where(id => !id.Contains("Neradio.App", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        Assert.SkipUnless(others.Length == 0, $"Another app is in Windows' media controls: {string.Join(", ", others)}.");
+        Native.PressKey(Native.PlayPauseKey, 0, 0, 0);
+        Native.PressKey(Native.PlayPauseKey, 0, Native.KeyUp, 0);
+    }
+
     public override async Task ChooseImageAsync(string fileName, byte[] picture)
     {
         var path = await PutAsync("pictures", fileName, picture);
@@ -326,6 +341,8 @@ internal sealed class WindowsApp : AppSession
         public const int Click = 0x00F5;
         public const int Minimize = 6;
         public const int Restore = 9;
+        public const byte PlayPauseKey = 0xB3;
+        public const int KeyUp = 2;
 
         public delegate bool EnumWindowsProc(nint window, nint parameter);
 
@@ -340,6 +357,9 @@ internal sealed class WindowsApp : AppSession
 
         [DllImport("user32.dll")]
         public static extern bool MoveWindow(nint window, int x, int y, int width, int height, bool repaint);
+
+        [DllImport("user32.dll", EntryPoint = "keybd_event")]
+        public static extern void PressKey(byte key, byte scanCode, int flags, nint extraInfo);
 
         [DllImport("user32.dll")]
         public static extern bool ShowWindow(nint window, int command);
