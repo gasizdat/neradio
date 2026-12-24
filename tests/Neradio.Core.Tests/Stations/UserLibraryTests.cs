@@ -26,6 +26,12 @@ public sealed class UserLibraryTests
     // Station A under another list's name.
     private const string OtherA = """{"name": "Groove Salad", "streams": ["http://a.example/live/"]}""";
 
+    private const string One = $$"""{"id": "{{IdA}}", "name": "One", "streams": ["https://same.example/live"]}""";
+    private const string Two = """{"id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d", "name": "Two", "streams": ["https://same.example/live"]}""";
+    private const string Mine = """{"name": "Mine", "streams": ["https://same.example/live"]}""";
+    // Mine fits both others equally well, so it's a station of its own.
+    private const string SameStream = $$"""{"version": 1, "stations": [{{One}}, {{Two}}, {{Mine}}]}""";
+
     private static readonly byte[] PictureBytes = [1, 2, 3, 4];
 
     private readonly MemoryFolder _folder = new();
@@ -674,6 +680,43 @@ public sealed class UserLibraryTests
         Assert.False(restarted.IsListed(kept));
     }
 
+    [Fact]
+    public async Task StationOfAListAfterARestart()
+    {
+        var library = await StartAsync(SameStream);
+        var mine = (await library.GetStationsAsync())[2];
+        library.Add(library.Groups.First(), mine);
+        library.AddRecent(mine);
+
+        var restarted = await StartAsync(SameStream);
+        var shown = await restarted.GetShownAsync();
+        restarted.AddRecent(shown[2]);
+
+        Assert.Equal(["One", "Two", "Mine"], shown.Select(station => station.Name));
+        Assert.Equal([shown[2]], restarted.Groups.First().Stations);
+        Assert.Equal([shown[2]], restarted.Recent);
+    }
+
+    // As left by a version before this one, which took the copy of such a station for a new one at each start.
+    [Theory]
+    [InlineData(SameStream)]
+    [InlineData(ThreeStations)]
+    public async Task FileWithThreeCopiesOfAStation(string list)
+    {
+        const string kitchen = """{"name": "Mine", "streams": ["https://same.example/live"], "userName": "Kitchen"}""";
+        const string lounge = """{"name": "Mine", "streams": ["https://same.example/live"], "userName": "Lounge"}""";
+        _folder.Put("library.json", $$"""
+            {"version": 1, "stations": [{{One}}, {{Two}}, {{Mine}}, {{kitchen}}, {{lounge}}],
+             "favorites": {"stations": [0, 1, 2, 3, 4]}, "groups": [], "recent": [4, 3, 2]}
+            """);
+
+        var library = await StartAsync(list);
+
+        Assert.Equal(["One", "Two", "Kitchen"], library.Groups.Single().Stations.Select(station => station.DisplayName));
+        Assert.Equal(["Kitchen"], library.Recent.Select(station => station.DisplayName));
+        Assert.Single(await ShownAsync(library), name => name == "Mine");
+    }
+
     // A first catalog
 
     [Fact]
@@ -963,6 +1006,18 @@ public sealed class UserLibraryTests
         Assert.Equal(0, added.New);
         Assert.Equal(1, added.Known);
         Assert.Equal(["Two streams"], library.StationsOf(added.Entry!).Select(station => station.Name));
+    }
+
+    [Fact]
+    public async Task StationWithoutAnIdThatAnotherListHasToo()
+    {
+        var library = await StartAsync(SameStream);
+
+        var added = await AddListAsync(library, "kitchen.json", Mine, K1);
+
+        Assert.Equal(1, added.New);
+        Assert.Equal(1, added.Known);
+        Assert.Equal(["One", "Two", "Mine", "Kitchen One"], await ShownAsync(library));
     }
 
     [Fact]
@@ -1949,14 +2004,7 @@ public sealed class UserLibraryTests
     [InlineData("play")]
     public async Task StationThatSharesItsStreamWithTwoOthersStaysKnownOnce(string use)
     {
-        const string stream = "https://same.example/live";
-        var library = await StartAsync($$"""
-            {"version": 1, "stations": [
-                {"id": "5f0c2b7e-3d4a-4c1b-9e8f-0a1b2c3d4e5f", "name": "One", "streams": ["{{stream}}"]},
-                {"id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d", "name": "Two", "streams": ["{{stream}}"]},
-                {"name": "Mine", "streams": ["{{stream}}"]}
-            ]}
-            """);
+        var library = await StartAsync(SameStream);
         var stations = await library.GetStationsAsync();
         var mine = stations[2];
 
@@ -1974,6 +2022,20 @@ public sealed class UserLibraryTests
         }
 
         Assert.Equal(stations, await library.GetStationsAsync());
+    }
+
+    [Fact]
+    public async Task StationPlayedAtEachOfFourStarts()
+    {
+        for (var start = 1; start <= 4; start++)
+        {
+            var library = await StartAsync(SameStream);
+            var stations = await library.GetStationsAsync();
+
+            library.AddRecent(stations[2]);
+
+            Assert.Equal([stations[2]], library.Recent);
+        }
     }
 
     // As saved by a version before this one.
