@@ -49,18 +49,19 @@ second meaning. An HLS station that's closed with 403 is therefore still retried
 ### Six rounds
 
 After a round in which every stream was refused or skipped, and one was refused, `session.RefusedRounds`
-goes up; after any other it's 0, as after a network change. At six the run ends as it does for
-`Unsupported`, unless the station has played since the user's Play. `LastPlayed` can't tell that, as an
-interruption ends the session, and its end starts another. So a session gets a `HasPlayed`: `Stop` keeps it in
-`Player` when an interruption starts, and `EndInterruption` gives it to the new session. Six rounds use each of the waits up to 16 seconds once, 31 seconds in all.
+goes up; after any other it's 0, as after a network change. It starts over after an interruption too, which
+ends the session, and whose end starts another. At six the run ends as it does for `Unsupported`, unless the
+station has played since the user's Play. `LastPlayed` can't tell that, as it goes with its session. So a
+session gets a `HasPlayed`: `Stop` keeps it in `Player` when an interruption starts, and `EndInterruption`
+gives it to the new session. Six rounds use each of the waits up to 16 seconds once, 31 seconds in all.
 
 *Alternative:* stop after the first refused round. A full Icecast server answers 403 too, and a listener
 who leaves makes room.
 
 ### A state of its own
 
-`PlayerState.Unavailable`, handled wherever `Unsupported` is. One state with a reason would touch more:
-the screens and the media controls switch on the state.
+`PlayerState.Unavailable`, handled wherever `Unsupported` is, `RecentStations` (#144) included. One state with
+a reason would touch more: the screens and the media controls switch on the state.
 
 ## Risks / Trade-offs
 

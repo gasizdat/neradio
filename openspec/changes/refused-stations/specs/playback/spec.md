@@ -16,7 +16,7 @@ A stream SHALL count as refused in a round when its URL, or its playlist's, answ
 - **THEN** the app keeps reconnecting, and the station plays
 
 ### Requirement: Stations that refuse every connection
-When six rounds in a row, with no network change between them, end with every stream refused or skipped, and at least one refused, playback SHALL stop, and the app SHALL tell the user that the station isn't available. It SHALL NOT stop so once the station has played since the user played it, also when an interruption has come and ended since.
+When six rounds in a row, with no network change or interruption between them, end with every stream refused or skipped, and at least one refused, playback SHALL stop, and the app SHALL tell the user that the station isn't available. It SHALL NOT stop so once the station has played since the user played it, also when an interruption has come and ended since.
 
 #### Scenario: Expired key
 - **WHEN** the user plays a station whose only stream answers 401 each time
@@ -37,6 +37,10 @@ When six rounds in a row, with no network change between them, end with every st
 #### Scenario: Refused after a call
 - **WHEN** a station has played on Android, a phone call comes and ends, and its stream then answers 403 for an hour
 - **THEN** the app is still starting a round every 30 seconds
+
+#### Scenario: Call before it played
+- **WHEN** the user plays a station on Android whose only stream answers 403 each time, and a phone call comes after the fourth round, and ends
+- **THEN** playback stops six rounds after the call, and the app says that the station isn't available
 
 #### Scenario: Refused playlist
 - **WHEN** a station's only stream URL is a `.pls` file that answers 403 each time
@@ -135,3 +139,26 @@ The app SHALL download a playlist each time a round reaches it, and SHALL try th
 #### Scenario: Lost connection on a stream from a playlist
 - **WHEN** a station plays the second stream its `.pls` playlist lists, and that connection is lost
 - **THEN** the next round tries that stream first, and downloads the playlist only if that stream fails
+
+### Requirement: Waits between rounds
+The first round SHALL start at once, and each later one after a wait of 1, 2, 4, 8 and 16 seconds, in that order, then 30 seconds for every round after that. A lost connection SHALL NOT restart this sequence. It starts over only when the user plays a station, when a station plays again after an interruption, when the network changes, or once a connection has held for 60 seconds since its audio started, rebuffering included. The app SHALL keep reconnecting until playback stops.
+
+#### Scenario: Every stream keeps failing
+- **WHEN** a connection is lost and every round fails
+- **THEN** the rounds start at once, then after waits of 1, 2, 4, 8, 16, 30, 30 seconds, and so on
+
+#### Scenario: Long outage
+- **WHEN** every round has failed for an hour, as no server answers
+- **THEN** the app is still starting a round every 30 seconds
+
+#### Scenario: Stream drops soon after reconnecting
+- **WHEN** the second round reconnects, and the connection is lost again after 20 seconds of audio
+- **THEN** the next round starts after a wait of 2 seconds
+
+#### Scenario: Stream drops after playing a while
+- **WHEN** a connection has held for 60 seconds since its audio started, and it's lost
+- **THEN** the first round starts at once
+
+#### Scenario: Rebuffering counts toward the 60 seconds
+- **WHEN** a connection's audio plays for 10 seconds, the station rebuffers for 50 seconds, and the connection is then lost
+- **THEN** the first round starts at once

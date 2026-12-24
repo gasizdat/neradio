@@ -38,15 +38,15 @@ None.
 ### Modified Capabilities
 
 - `playback`: a new requirement for stations that refuse every connection, which "Unsupported formats",
-  "The new station's first round decides a switch", "One station at a time" and "Streams from a playlist" now
-  leave room for.
+  "The new station's first round decides a switch", "One station at a time", "Streams from a playlist" and
+  "Waits between rounds" now leave room for.
 - `app-shell`: "Status line" says that a station isn't available, and "Player bar" plays it again.
 - `now-playing`: "Play and stop on Now playing" plays it again.
 
 ## Impact
 
 - `Neradio.Core`: `IcyStream`, `Playlists` and `HlsStream` tell a refusal from other failures; `Player`
-  counts the refused rounds; `PlayerState` gains `Unavailable`.
+  counts the refused rounds; `PlayerState` gains `Unavailable`, which `RecentStations` takes as `Unsupported`.
 - `Neradio.UI`: `PlayerStatus`.
 - `Neradio.App`: both `MediaControls` treat the new state as they treat `Unsupported`.
 - Tests: Core, UI, and an app test on Windows and the phone.
