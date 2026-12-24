@@ -249,8 +249,7 @@ public sealed class BrowseToolbarTests
         await app.UseLayoutAsync(desktop: false);
         await ScrollToAsync(app, 600);
         await app.Page.WaitAsync(Compact);
-        await app.ClickAsync(".filters-btn");
-        await app.Page.WaitAsync(Open);
+        await OpenAsync(app);
 
         var chips = await CentreAsync(app, ".filters-panel .chips");
         await TouchScrollAsync(app, chips, xDistance: -150, yDistance: 0);

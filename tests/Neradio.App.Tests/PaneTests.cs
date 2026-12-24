@@ -7,6 +7,10 @@ namespace Neradio.App.Tests;
 public sealed class PaneTests
 {
     private const string Bar = ".player .now-mini";
+    // The station's name on each of its two pages, told apart by the station page's Back link: the address
+    // changes before the page does, and a click on the page that's leaving is lost.
+    private const string NowPlayingName = ".main .page:not(:has(.back)) .now-name";
+    private const string StationPageName = ".main .page:has(.back) .now-name";
 
     [Fact]
     public async Task PaneAndPlayerBarFollowTheScreenAndTheSelectedStation()
@@ -33,7 +37,7 @@ public sealed class PaneTests
         Assert.False(await app.IsShownAsync(Bar), "A player bar on Now playing.");
 
         await app.GoToAsync("stations/0");
-        await app.WaitForAsync(".main .now-name", TestStations.First);
+        await app.WaitForAsync(StationPageName, TestStations.First);
         Assert.False(await app.IsShownAsync(".pane"), "A pane on the selected station's own page.");
         Assert.False(await app.IsShownAsync(Bar), "A player bar on the selected station's own page.");
     }
@@ -168,7 +172,7 @@ public sealed class PaneTests
         Assert.False(await app.IsShownAsync(Bar), "A player bar on the selected station's own page, playing.");
 
         await app.GoToAsync("now");
-        await app.WaitForAsync(".main .now-name", TestStations.First);
+        await app.WaitForAsync(NowPlayingName, TestStations.First);
         Assert.False(await app.IsShownAsync(Bar), "A player bar on Now playing.");
         await app.ClickAsync(".now-controls .play-btn");
         await app.WaitForAsync(".now-title .lamp[data-status=stopped]");
@@ -187,7 +191,7 @@ public sealed class PaneTests
         await app.WaitForAsync(".main .now-name", TestStations.First);
         Assert.False(await app.IsShownAsync(Bar), "A mini-player on Now playing in the phone layout.");
         await app.GoToAsync("stations/0");
-        await app.WaitForAsync(".main .now-name", TestStations.First);
+        await app.WaitForAsync(StationPageName, TestStations.First);
         Assert.False(await app.IsShownAsync(Bar), "A mini-player on the selected station's own page in the phone layout.");
         await app.GoToAsync("stations/1");
         await app.WaitForAsync(".main .now-name", TestStations.Second);
