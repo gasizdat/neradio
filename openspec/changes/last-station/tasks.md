@@ -30,7 +30,7 @@
 
 ## 3. The Groups screen
 
-- [ ] 3.1 "Recently played" under the groups, with its rows and "Clear", through `Messages.Save`. Verify
+- [x] 3.1 "Recently played" under the groups, with its rows and "Clear", through `Messages.Save`. Verify
   with bUnit tests: "Play a recent station", "Renamed station", "Nothing played yet", "Not offered as a
   group", "Clear", and "Clear that can't be saved".
 

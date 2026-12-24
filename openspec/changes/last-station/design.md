@@ -94,8 +94,8 @@ So they load the logo again when the state becomes `Connecting` and none is show
 
 The section comes after the group cards: a heading with the "Clear" button, and at most 20
 `StationRow`s, each with `Star` and `PlayButton`, as Browse's rows. So few rows need no `Virtualize`.
-The page reads the stations' indexes again when the library changes, as a recent station can have
-become known since it opened.
+A row's link goes by the station's index as the page opened, as on a group's page: a station the user can
+play is known before the page opens.
 
 *Alternatives:*
 
