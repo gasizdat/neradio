@@ -54,7 +54,7 @@ The app SHALL keep the newest 100 titles of a station, and the histories of the 
 - **THEN** the history of the station that reported a title longest ago is gone
 
 ### Requirement: History of a station that's gone
-When the app starts, it SHALL delete the history of a station it no longer knows: one that's in no list, isn't a recent station (recent-stations), and has nothing of the user's, such as a group, a name or an equalizer setting. It SHALL NOT do so at a start that lists the starter list, or at which the copy of one of the user's lists can't be read, nor while it keeps unreadable data of the user's aside, their groups' or their lists'.
+When the app starts, it SHALL delete the history of a station it no longer knows: one that's in no list, isn't a recent station (recent-stations), and isn't in the user's data, as by a group, a name or an equalizer setting. It SHALL NOT do so at a start that lists the starter list, or at which the copy of one of the user's lists can't be read, nor while it keeps unreadable data of the user's aside, their groups' or their lists'.
 
 #### Scenario: Station of a removed list
 - **WHEN** a station of a list has a history, is in no group and isn't a recent station, the user removes the list, and the app restarts

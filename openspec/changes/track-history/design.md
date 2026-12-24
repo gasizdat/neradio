@@ -59,7 +59,8 @@ otherwise be back once its list is added again, and a later list may share neith
 what's stored.
 
 A recent station (#144) matches too: `library.json` keeps it when its list is gone, and "Recently played" still
-leads to its page. Once own stations (#145) are built, deleting one deletes its history at once.
+leads to its page. So will the user's own stations (#145), which `library.json` keeps as well, and deleting one
+will delete its history at once.
 
 A file that can't be parsed, or has another `version`, is renamed, as `library.json` is. One that can't be
 opened stays, and every write in that run counts as one that can't be saved.
