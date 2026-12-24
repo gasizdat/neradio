@@ -41,11 +41,11 @@
   layouts; "Headset button after a start" and "No notification at start" on the phone; "Media key after a
   start" on Windows. The existing tests that restart the app pass, changed only where they expected
   nothing selected.
-- [ ] 4.2 By hand: on Windows, start neradio with a last station while another player plays, and check that
+- [x] 4.2 By hand: on Windows, start neradio with a last station while another player plays, and check that
   the media key still pauses the other one; the same with that player paused, whose playback the key should
   resume. On Android, press a headset's button after another app has played, and after a reboot, and note
   which app plays.
-- [ ] 4.3 `dotnet build Neradio.slnx`, the `dotnet format` check and the full suite.
+- [x] 4.3 `dotnet build Neradio.slnx`, the `dotnet format` check and the full suite.
 
 ## Workflow follow-up
 

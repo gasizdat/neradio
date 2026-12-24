@@ -56,7 +56,7 @@ When the app starts, the first recent station SHALL be the selected station, sto
 - **THEN** the station is selected and stopped, and the app makes no connection to its stream
 
 #### Scenario: Headset button after a start
-- **WHEN** neradio was the last app to play audio on Android, it has started again with `Jazz Lounge` selected, and the user presses a headset's play button
+- **WHEN** neradio was the last app to play audio since the Android device was turned on, it has started again with `Jazz Lounge` selected, and the user presses a headset's play button
 - **THEN** `Jazz Lounge` plays
 
 #### Scenario: Media key after a start
