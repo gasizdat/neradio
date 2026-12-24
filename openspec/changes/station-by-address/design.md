@@ -36,7 +36,7 @@ listed after the lists' stations as a grouped one is, and `IsListed` stays about
 page's note asks for both. `GetShownAsync` lists the added ones in the array's order, as the file's stations
 start with the groups' members and so come back in another one.
 
-The station has no ID. "A station without an ID takes the matching entry's ID" (station-lists) already
+A new station has no ID. "A station without an ID takes the matching entry's ID" (station-lists) already
 covers the day it joins the catalog. But a load saves nothing today, so the file would go on without the ID, and
 lose the station once the catalog gives it another address. So `UserLibrary` writes the file after a load, or a
 first catalog, that gave a stored station an ID. A write that fails is tried again at the next start.
@@ -46,15 +46,19 @@ content, and Station lists would show a list that isn't from anywhere.
 
 ### Adding goes through `KnownStations`
 
-`UserLibrary.AddStation(address, name)` first looks for a known station with that address. One that Browse
-lists is returned as it is, and the sheet opens its page. If only the user's data keeps it there, it's marked
-as added too.
+`UserLibrary.AddStation(address, name)` first looks for a station with that address among those that Browse
+lists, by `KnownStations`' own matching. That one is returned as it is, and the sheet opens its page. If only
+the user's data keeps it there, it's marked as added too.
 
-One that's known but not in Browse, as after a delete or a list's removal, would bring back its old name and
-address. So the new station takes its place: `KnownStations` gets `Forget(station)`, which takes a station out
-of the lookups by ID and by address, and keeps its index. An equalizer setting of the old one's moves to the
-new one, as do its place among the recently played stations (#144) and its track history (#12) once those are
-built. The file is written without forgotten stations.
+Then it looks among the other known ones, which a removed list had. "Recently played", the player and a page
+opened earlier can still show such a station, so it's kept: it's marked as added, and the typed name becomes its
+`UserName`. An address that matches neither kind adds a new station.
+
+One look among them all could find the wrong one: of two stations with the address, the matching takes the one
+that has it as its primary stream, and that may be the one that Browse doesn't list.
+
+*Alternative:* a new station in the place of a removed list's. The player and "Recently played" would go on with
+the old one, and a change made there, such as a new name, would be lost.
 
 Adding and deleting write the file first. Only once that has succeeded do they change `KnownStations`, as
 `AddList` does, and raise `ListsChanged` and then `Changed`: the shell and Browse read their stations again
@@ -62,20 +66,25 @@ only on the first.
 
 ### Deleting
 
-`UserLibrary.DeleteStation` takes the station out of the added ones and out of every group, clears its name,
-logo and equalizer, saves once, undoing all of it when the write fails, and then forgets it. Its index still
-leads to it, and `IsDeleted(station)` tells its page to say so, and nothing else. A removed list's station
-isn't deleted, and its page stays as it is. Once the last stations (#144) and the track history (#12) are
-built, a deleted station leaves both.
+`UserLibrary.DeleteStation` takes the station out of the added ones, the recent ones and every group, clears
+its name, logo and equalizer, saves once, undoing all of it when the write fails, and then forgets it.
+`KnownStations` gets `Forget(station)` for that, which takes it out of the lookups by ID and by address, so its
+address adds a new station. Its index still leads to it, and `IsDeleted(station)` tells its page to say so, and
+nothing else. A removed list's station isn't deleted, and its page stays as it is. Once the track history is
+built (#12), a deleted station leaves it too.
+
+A deleted station must not reach `KnownStations.Add` again, which would list it twice, and Browse couldn't open
+then. So nothing offers it any more: not its page, "Recently played", a group or the player.
 
 `StationView` is also what Now playing and the pane show. The button goes back a screen, which only fits the
 station's own page, so `StationPage` asks for it with a parameter.
 
 The player gives up a deleted station by a new `Player.Deselect(station)`:
 
-- The selected one stops, with one that's held for it, and `Station` becomes null.
+- The selected one stops, with one that's held for it, as by the user's Stop, so a sleep timer ends too.
+  `Station` becomes null.
 - One that's held while another connects, or that fades out, falls silent. The hold ends, so a first round
-  that fails has nothing to take back, and the selected station goes on reconnecting.
+  that fails has nothing to take back, and the selected station goes on reconnecting. A sleep timer goes on.
 
 ### The media controls without a station
 
@@ -124,8 +133,9 @@ a list is refused: a server that restarts can answer with an empty playlist.
   first, and the second only when it fails. Adding the second by its address only opens the first one's page.
   The way out is another title in the file. Rare, as a list's stations have names to tell them apart.
 - [One station's servers with other entries between them show as several stations with one name] → Each plays.
-- [The user adds the address of a removed list's station while that station is selected] → The player goes on
-  with the old one until the user plays the new one from its page.
+- [A removed list's station that's added again by its address keeps that list's streams and logo, and shows
+  `Renamed`] → The typed address is one of its streams. Deleting it and adding it once more gives a station with
+  that address alone.
 - [A plain text file that starts with an address is taken for a list] → It gives stations named by their
   addresses, and the list can be removed.
 - [The code pages need `CodePagesEncodingProvider` registered] → It's part of .NET, so no dependency. That

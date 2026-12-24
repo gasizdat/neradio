@@ -13,7 +13,7 @@ only the way in is missing.
   page. "Station lists" has the button, and so does Browse when a search finds nothing.
 - A station the user added is listed in Browse after the lists' stations. It's played, starred, grouped,
   renamed and exported as any other. Its page has "Delete station".
-- An address that the app already knows adds nothing: that station's page opens instead.
+- The address of a station in Browse adds nothing: that station's page opens instead.
 - **"Add a list" also takes `.m3u` and `.pls`**, from a file or a web address, with the daily update that
   lists from a web address have.
 - In such a file, entries in a row with the same title are one station with several streams, as SomaFM's
@@ -30,6 +30,8 @@ These choices are proposed here for the owner's review:
 - **Only the title and the address are read** from a playlist file. The logos and genres that some
   `.m3u` files carry (`tvg-logo`, `group-title`) are left out.
 - **The address can't be edited.** The station is deleted and added again.
+- **A station of a removed list comes back as that list had it**, under the typed name, while the app still knows
+  it, as it does a recently played one.
 - **An update that holds no stations is ignored**, for JSON lists too, as adding such a list is refused.
 - **"Delete station" is only on the station's own page**, not on Now playing or in the wide window's pane.
 

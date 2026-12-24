@@ -34,7 +34,7 @@ An HLS playlist SHALL be rejected, as a file that isn't a station list is: it's 
 - **THEN** no list is added, and the app says that it isn't a station list
 
 ### Requirement: Stations of a playlist file
-Each entry whose address is an absolute http or https URL SHALL give a station with that stream, in the file's order, named by the entry's title: in an M3U file, what follows the first comma outside quotes in the `#EXTINF` line before it. Any other entry, such as a music file's path, SHALL be skipped. An entry without a title SHALL be named by its address without the scheme.
+Each entry whose address is an absolute http or https URL SHALL give a station with that stream, in the file's order, named by the entry's title: in an M3U file, what follows the first comma outside quotes in the `#EXTINF` line before it. Any other entry, such as a music file's path, SHALL be skipped. An entry without a title SHALL be named by its address's host, port and path, as the rest can hold a key.
 
 #### Scenario: Titles
 - **WHEN** an M3U file has `#EXTINF:-1,Jazz Lounge` before `https://a.example/live`
@@ -47,6 +47,10 @@ Each entry whose address is an absolute http or https URL SHALL give a station w
 #### Scenario: Entry without a title
 - **WHEN** an M3U file has `https://a.example/live` with no title before it
 - **THEN** it gives a station named `a.example/live`
+
+#### Scenario: Key in the address
+- **WHEN** an M3U file has `https://a.example:8000/live?key=1234` with no title before it
+- **THEN** it gives a station named `a.example:8000/live`, which plays the whole address
 
 #### Scenario: Music files
 - **WHEN** a playlist file holds only paths such as `D:\Music\song.mp3`, after `#EXTM3U`
