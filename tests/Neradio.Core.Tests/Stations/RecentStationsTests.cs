@@ -233,6 +233,46 @@ public sealed class RecentStationsTests
         Assert.Empty(_library.Recent);
     }
 
+    [Fact]
+    public async Task ClearThenACancelledSwitchAndACall()
+    {
+        await StartAsync();
+        Hear(_lounge);
+        _library.ClearRecent();
+
+        Player.Play(_dead);
+        Player.Stop(StopKind.Interruption);
+        Player.EndInterruption();
+        Plays(_lounge);
+
+        Assert.Equal(PlayerState.Playing, Player.State);
+        Assert.Empty(_library.Recent);
+    }
+
+    // Its connection was lost and nothing of it was heard, so no switch was cancelled. The other station
+    // can't be reached, or hasn't answered yet.
+    [Theory]
+    [InlineData(false, PlayerState.Reconnecting)]
+    [InlineData(true, PlayerState.Connecting)]
+    public async Task PlayedAgainAfterAClearAndAnotherStation(bool hangs, PlayerState other)
+    {
+        await StartAsync();
+        Hear(_lounge);
+        _library.ClearRecent();
+        _http.LastBody(LoungeStream).End();
+        _engine.Streams[^1].HasRunOut = true;
+        if (hangs)
+            _http.Hang(_dead.PrimaryStream);
+
+        Player.Play(_dead);
+        Assert.Same(_dead, Player.Station);
+        Assert.Equal(other, Player.State);
+        Assert.Empty(_library.Recent);
+        Hear(_lounge);
+
+        Assert.Equal([_lounge], _library.Recent);
+    }
+
     private async Task StartAsync()
     {
         await CreateAsync();
