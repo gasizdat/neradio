@@ -30,11 +30,15 @@ An address that isn't an absolute http or https URL SHALL add nothing, and the a
 - **THEN** no station is added, and the app asks for a name
 
 ### Requirement: Address of a known station
-When the address is a stream of a station that Browse lists, by the station-lists matching rules, Add SHALL add no station. It SHALL open that station's page and say that the station is already there. If only the user's data keeps that station in Browse, it SHALL count as added by the user from then on.
+When the address is a stream of a station that Browse lists, compared as "Normalized stream URL" (station-lists) says, Add SHALL add no station. It SHALL open that station's page and say that the station is already there. If only the user's data keeps that station in Browse, it SHALL count as added by the user from then on. Of several stations with the address, here and in "Address of a station that's gone", Add SHALL take the first whose primary stream it is, or else the first.
 
 #### Scenario: Station in the catalog
 - **WHEN** the catalog has `Jazz Lounge` with the stream `https://a.example/live`, and the user adds `http://a.example/live` under the name `Mine`
 - **THEN** the page of `Jazz Lounge` opens, still under that name, and the app says that the station is already there
+
+#### Scenario: Address of two stations
+- **WHEN** a list has `One` and then `Two`, with IDs of their own and both with the stream `https://a.example/live`, and the user adds that address
+- **THEN** no station is added, and the page of `One` opens
 
 #### Scenario: Station of a removed list, in Favorites
 - **WHEN** the user removed a list whose station A is in Favorites, adds A's address, and then takes A out of Favorites

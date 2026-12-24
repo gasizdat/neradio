@@ -47,15 +47,18 @@ content, and Station lists would show a list that isn't from anywhere.
 ### Adding goes through `KnownStations`
 
 `UserLibrary.AddStation(address, name)` first looks for a station with that address among those that Browse
-lists, by `KnownStations`' own matching. That one is returned as it is, and the sheet opens its page. If only
-the user's data keeps it there, it's marked as added too.
+lists. That one is returned as it is, and the sheet opens its page. If only the user's data keeps it there, it's
+marked as added too.
 
 Then it looks among the other known ones, which a removed list had. "Recently played", the player and a page
 opened earlier can still show such a station, so it's kept: it's marked as added, and the typed name becomes its
 `UserName`. An address that matches neither kind adds a new station.
 
-One look among them all could find the wrong one: of two stations with the address, the matching takes the one
-that has it as its primary stream, and that may be the one that Browse doesn't list.
+Both looks compare addresses as `StreamUrl.Normalize` gives them, and take the first station with that primary
+stream, or else the first that has it at all. `KnownStations`' own matching finds none when several fit equally
+well, as two stations with IDs of their own and the same stream do, and a third would then be added. And one
+look among all the known stations could find one that Browse doesn't list, while it lists another with the
+address.
 
 *Alternative:* a new station in the place of a removed list's. The player and "Recently played" would go on with
 the old one, and a change made there, such as a new name, would be lost.

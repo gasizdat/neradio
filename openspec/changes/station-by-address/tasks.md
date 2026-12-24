@@ -18,10 +18,10 @@
 ## 2. The user's own stations in the library
 
 - [ ] 2.1 `UserLibrary.AddStation` and `"added"` in `library.json`. Verify with Core tests: "Restart", "Order after a
-  restart", "Station in the catalog", "Station of a removed list, in Favorites", "Recent station of a removed list",
-  "Selected station of a removed list", "Later in the catalog too", "Add that can't be saved" and then an add that
-  can, an address that's an alternate stream of a station in Browse and the primary one of a removed list's, a
-  file without the array, and `ListsChanged` before `Changed`.
+  restart", "Station in the catalog", "Address of two stations", "Station of a removed list, in Favorites", "Recent
+  station of a removed list", "Selected station of a removed list", "Later in the catalog too", "Add that can't be
+  saved" and then an add that can, an address that's an alternate stream of a station in Browse and the primary one
+  of a removed list's, a file without the array, and `ListsChanged` before `Changed`.
 - [ ] 2.2 The file is written once a stored station has gained an ID. Verify with Core tests: "Moved within the
   catalog", for an own station and a grouped one, and that a load which gives none writes nothing.
 - [ ] 2.3 `UserLibrary.DeleteStation`, out of its groups and the recent stations too, in one save, and
