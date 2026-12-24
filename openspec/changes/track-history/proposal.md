@@ -25,8 +25,8 @@ These choices are proposed here for the owner's review:
 - **No setting to turn it off.** The app sends the history nowhere. Android's own backup of the app's files,
   when the user has it on, holds it as it holds the groups.
 - **No list over all stations**, and no copy or search button by a title.
-- **A station that's gone takes its history with it,** at the next start after it has left every list and
-  the user's data.
+- **A station that's gone takes its history with it,** at the next start after it has left every list, the
+  user's data and "Recently played".
 - **Every title is listed as the station sent it,** advertisements and show names included, as the app
   can't tell them from songs.
 

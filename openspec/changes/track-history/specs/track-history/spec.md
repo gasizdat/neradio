@@ -46,11 +46,15 @@ The app SHALL keep the newest 100 titles of a station, and the histories of the 
 - **THEN** the history of the station that reported a title longest ago is gone
 
 ### Requirement: History of a station that's gone
-When the app starts, it SHALL delete the history of a station it no longer knows, which is one in no list and not in the user's data, as the station has no page to show or clear it on. It SHALL NOT do so at a start that lists the starter list, or at which the copy of one of the user's lists can't be read.
+When the app starts, it SHALL delete the history of a station it no longer knows, which is one in no list, not in the user's data and not a recent station (recent-stations), as the station has no page to show or clear it on. It SHALL NOT do so at a start that lists the starter list, or at which the copy of one of the user's lists can't be read.
 
 #### Scenario: Station of a removed list
-- **WHEN** a station of a list has a history and is in no group, the user removes the list, and the app restarts
+- **WHEN** a station of a list has a history, is in no group and isn't a recent station, the user removes the list, and the app restarts
 - **THEN** its history is deleted
+
+#### Scenario: Recent station of a removed list
+- **WHEN** a station under "Recently played" has a history, the user removes its list, and the app restarts
+- **THEN** its page still lists the history
 
 #### Scenario: Catalog that can't be read at one start
 - **WHEN** the stored catalog can't be read at one start, so the app lists the starter list until it has downloaded the catalog again

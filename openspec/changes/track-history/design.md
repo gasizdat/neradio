@@ -50,6 +50,9 @@ is dropped, unless the app lists the starter list, or a list's copy couldn't be 
 it's kept as it was read, and looked up again on `ListsChanged`. When a stored station has gained an ID, the
 file is written at once, as a later catalog may no longer share an address with it.
 
+A recent station (#144) matches too: `library.json` keeps it when its list is gone, and "Recently played" still
+leads to its page. Once own stations (#145) are built, deleting one deletes its history at once.
+
 A file that can't be parsed, or has another `version`, is renamed, as `library.json` is. One that can't be
 opened stays, and nothing is written in that run.
 
