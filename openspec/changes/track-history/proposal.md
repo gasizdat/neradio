@@ -26,7 +26,7 @@ These choices are proposed here for the owner's review:
   when the user has it on, holds it as it holds the groups.
 - **No list over all stations**, and no copy or search button by a title.
 - **A station that's gone takes its history with it,** at the next start after it has left every list, the
-  user's data and "Recently played".
+  user's data and "Recently played". One that the catalog leaves out for a week loses its history too.
 - **Every title is listed as the station sent it,** advertisements and show names included, as the app
   can't tell them from songs.
 
@@ -43,7 +43,7 @@ None.
 ## Impact
 
 - `Neradio.Core`: a `TrackHistory` that follows the player and keeps `history.json`; `Player.TitleChanged`
-  also gives the station.
+  also gives the station; `KnownStations` can look a station up without making it known.
 - `Neradio.UI`: a section on the station's page.
 - `Neradio.App`: `DebugPlayback`, which logs title changes, follows the event's new shape.
 - `UserStory.md`: Q22 and Q23 marked as resolved.

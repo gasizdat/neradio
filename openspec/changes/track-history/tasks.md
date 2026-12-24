@@ -5,10 +5,11 @@
 - [ ] 1.1 `Player.TitleChanged` gives the station with the title. Verify with Core tests: titles around a
   switch, and around a cancelled one, each with its own station.
 - [ ] 1.2 `TrackHistory` with `history.json`. Verify with a Core test for each scenario of "Titles heard are
-  noted", "How much is kept", "History of a station that's gone" and "History that can't be saved or read", and,
-  once own stations (#145) are built, for deleting one that has a history.
+  noted", "How much is kept", "History of a station that's gone" and "History that can't be saved or read", for a
+  station whose list changes its addresses in two steps, and, once own stations (#145) are built, for deleting
+  one that has a history. On the phone, time the write of 50 full histories.
 - [ ] 1.3 Clearing one station's, undone when the write fails. Verify with Core tests: the song that's on not
-  coming back, and "Clear that can't be saved".
+  coming back, "Clear that can't be saved" and "Clear while the saved history can't be opened".
 
 ## 2. The page
 
