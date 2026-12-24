@@ -24,7 +24,7 @@
 
 - [x] 2.3 `UiThread` on the dispatcher of the UI's thread, not `MainThread`. Verify with an app test on Windows
   that starts with no stored catalog and no data, and sees the catalog's check end.
-- [ ] 2.4 Both `MediaControls` load the logo again on `Connecting` when none is shown. Verify with app tests on
+- [x] 2.4 Both `MediaControls` load the logo again on `Connecting` when none is shown. Verify with app tests on
   both platforms: a last station whose logo can't be downloaded at start and can at Play, and one whose logo
   is an SVG.
 
@@ -36,7 +36,7 @@
 
 ## 4. Verification
 
-- [ ] 4.1 App tests (`NERADIO_APP_TESTS=windows,phone`): play a station, restart, and the mini-player or
+- [x] 4.1 App tests (`NERADIO_APP_TESTS=windows,phone`): play a station, restart, and the mini-player or
   the player bar shows it stopped, with no request to its stream until Play; the section fits both
   layouts; "Headset button after a start" and "No notification at start" on the phone; "Media key after a
   start" on Windows. The existing tests that restart the app pass, changed only where they expected
