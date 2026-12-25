@@ -6,7 +6,7 @@ Lets the user fall asleep to a station: playback stops on its own after a time t
 ## Requirements
 
 ### Requirement: Setting the sleep timer
-The user SHALL be able to set a sleep timer for a chosen number of minutes. While it runs, the app SHALL show the time left. When the time is up, playback SHALL stop, whether the station is playing or reconnecting, and a station stopped by an interruption SHALL NOT play again.
+The user SHALL be able to set a sleep timer for a chosen number of minutes. While it runs, the app SHALL show the time left. When the time is up, playback SHALL stop, whether the station is connecting, playing or reconnecting, and a station stopped by an interruption SHALL NOT play again.
 
 #### Scenario: Timer runs out
 - **WHEN** a station plays and the user sets the sleep timer to 30 minutes

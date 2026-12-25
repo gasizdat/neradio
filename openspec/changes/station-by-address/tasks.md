@@ -21,16 +21,18 @@
   restart", "Station in the catalog", "Address of two stations", "Station of a removed list, in Favorites", "Recent
   station of a removed list", "Selected station of a removed list", "Later in the catalog too", "Add that can't be
   saved" and then an add that can, an address that's an alternate stream of a station in Browse and the primary one
-  of a removed list's, a file without the array, and `ListsChanged` before `Changed`.
+  of a removed list's, the address of a recent station that has left the catalog, a file without the array, and
+  `ListsChanged` before `Changed`.
 - [ ] 2.2 The file is written once a stored station has gained an ID. Verify with Core tests: "Moved within the
-  catalog", for an own station and a grouped one, and that a load which gives none writes nothing.
+  catalog", for an own station and a grouped one, an ID gained from a list added in the same run, and that a load
+  which gives none writes nothing.
 - [ ] 2.3 `UserLibrary.DeleteStation`, out of its groups and the recent stations too, in one save, and
   `KnownStations.Forget`. Verify with Core tests: "Delete", "Delete the station that played last", "Added again
   after a delete", and "Delete that can't be saved", which leaves the groups, the recent stations, the name and
   the logo as they were.
 - [ ] 2.4 `Player.Deselect`. Verify with Core tests: "Delete while it plays", "Delete while the sleep timer runs",
-  "Delete as another station connects", where a sleep timer runs on, one of the station that connects while
-  another is held, and one during a crossfade.
+  "Delete as another station connects", where a sleep timer runs on, "Delete a silent old station", one of the
+  station that connects while another is held, and one during a crossfade.
 - [ ] 2.5 Both `MediaControls` without a station. Verify with the app tests of 4.1.
 
 ## 3. The screens
@@ -39,8 +41,11 @@
   with bUnit tests: "Add a station", "Not a web address", "No name", "Station in the catalog" and "Add a
   station from an empty search".
 - [ ] 3.2 "Delete station" on the page of an own station, and the page of a deleted one. Verify with bUnit
-  tests: "Page of an own station", "Delete", "Catalog's station", "Pane of a wide window", Now playing without
-  the button, "Back to a deleted station's page", and the shell's title on the page of a station just added.
+  tests: "Station the user added by its address", "Delete", "Catalog's station", "Pane of a wide window", Now
+  playing without the button, "Back to a deleted station's page", and the shell's title on the page of a station
+  just added.
+- [ ] 3.3 The removal message counts the stations the user added by their address, for which "for your groups and
+  names" no longer fits. Verify with a bUnit test of "Removal message", and the app test that reads the message.
 
 ## 4. Verification
 

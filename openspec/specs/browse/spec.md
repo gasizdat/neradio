@@ -6,7 +6,7 @@ Lets the user find a station among those the app knows and play it: the Browse s
 ## Requirements
 
 ### Requirement: Station list
-Browse SHALL list every station in the app's lists, once each: the catalog's, or the starter list's, then those of the lists the user added, in the order list-sources gives. Stations in no list any more, known only from the user's data, SHALL come last. Each row SHALL show the station's logo and name, its genres and country where it has them, the star (group-screens), and a button that plays the station, or stops it while it's playing, connecting, reconnecting or interrupted.
+Browse SHALL list every station in the app's lists, once each, in the order of "Order of the lists' stations" (list-sources). Stations in no list any more that Browse still lists (user-library) SHALL come last. Each row SHALL show the station's logo and name, its genres and country where it has them, the star (group-screens), and a button that plays the station, or stops it while it's the selected one and plays, connects, reconnects or is interrupted.
 
 #### Scenario: Rows show what the list says
 - **WHEN** the app knows a station named `Jazz Lounge` with the genre `jazz` and the country `US`
@@ -21,7 +21,7 @@ Browse SHALL list every station in the app's lists, once each: the catalog's, or
 - **THEN** Browse shows them in the list's order
 
 #### Scenario: Station that left its list
-- **WHEN** a station in Favorites is no longer in its list
+- **WHEN** a station in Favorites is in no list any more
 - **THEN** Browse shows it after the lists' stations
 
 #### Scenario: Stations of a list the user added
@@ -29,7 +29,7 @@ Browse SHALL list every station in the app's lists, once each: the catalog's, or
 - **THEN** Browse shows it after the catalog's stations
 
 #### Scenario: Station of a removed list
-- **WHEN** the user removed a list, and one of its stations is in no group and has none of the user's changes
+- **WHEN** the user removed a list, and one of its stations is in no other list and in no group, and has none of the user's changes
 - **THEN** Browse doesn't show it
 
 #### Scenario: Star and play on each row
@@ -45,7 +45,7 @@ Browse SHALL draw only the rows on screen and a few around them, so that a list 
 - **AND** scrolling to the end shows the last station's row
 
 ### Requirement: Playing from Browse
-Pressing a row's play button SHALL play that station, and stop the one that was playing. The row of the selected station SHALL be marked while it plays, connects, reconnects or is interrupted.
+Pressing a row's play button SHALL play that station, as "One station at a time" (playback) says. The row of the selected station SHALL be marked while it plays, connects, reconnects or is interrupted.
 
 #### Scenario: Play a station
 - **WHEN** nothing plays and the user presses the play button of a station's row
@@ -53,7 +53,7 @@ Pressing a row's play button SHALL play that station, and stop the one that was 
 
 #### Scenario: Play another station
 - **WHEN** a station plays and the user presses another row's play button
-- **THEN** the first station stops, the second plays, and only the second row is marked
+- **THEN** the second station becomes the selected one, and only its row is marked
 
 #### Scenario: Stop from the row
 - **WHEN** a station plays and the user presses its row's button
@@ -64,7 +64,7 @@ Browse SHALL have a search field, and a choice of what it searches: All, Name, G
 - for Name, in their name, starting at the start of one of its words;
 - for Genre, in one of their genres;
 - for Country, in their country's code or its English name;
-- for All, in any of these.
+- for All, anywhere in any of these.
 
 All SHALL be chosen when Browse first opens.
 
@@ -74,7 +74,7 @@ All SHALL be chosen when Browse first opens.
 
 #### Scenario: Search by country
 - **WHEN** the user types `de`
-- **THEN** every station whose country is `DE` is listed, along with any whose name or genre contains `de`
+- **THEN** every station whose country is `DE` is listed, along with any whose name, genre or country's English name contains `de`, such as those from Sweden
 
 #### Scenario: Search by country name
 - **WHEN** the user types `germ`

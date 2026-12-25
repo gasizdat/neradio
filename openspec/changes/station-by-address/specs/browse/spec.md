@@ -20,7 +20,7 @@ In a search, for a station the user renamed, both the user's name and its list's
 - **THEN** Browse lists the station, under the name `Glitch`
 
 ### Requirement: Station list
-Browse SHALL list every station in the app's lists, once each: the catalog's, or the starter list's, then those of the lists the user added, in list-sources' order. Stations in no list SHALL come last: those added by address (own-stations), then the user data's. Each row SHALL show the station's logo and name, its genres and country where it has them, the star (group-screens), and a button that plays the station, or stops it while it's playing, connecting, reconnecting or interrupted.
+Browse SHALL list every station in the app's lists, once each, in the order of "Order of the lists' stations" (list-sources). Stations in no list SHALL come last: those added by address (own-stations), then the user data's. Each row SHALL show the station's logo and name, its genres and country where it has them, the star (group-screens), and a button that plays the station, or stops it while it's the selected one and plays, connects, reconnects or is interrupted.
 
 #### Scenario: Rows show what the list says
 - **WHEN** the app knows a station named `Jazz Lounge` with the genre `jazz` and the country `US`
@@ -35,7 +35,7 @@ Browse SHALL list every station in the app's lists, once each: the catalog's, or
 - **THEN** Browse shows them in the list's order
 
 #### Scenario: Station that left its list
-- **WHEN** a station in Favorites is no longer in its list
+- **WHEN** a station in Favorites is in no list any more
 - **THEN** Browse shows it after the lists' stations
 
 #### Scenario: Stations of a list the user added
@@ -43,7 +43,7 @@ Browse SHALL list every station in the app's lists, once each: the catalog's, or
 - **THEN** Browse shows it after the catalog's stations
 
 #### Scenario: Station of a removed list
-- **WHEN** the user removed a list, and one of its stations is in no group and has none of the user's changes
+- **WHEN** the user removed a list, and one of its stations is in no other list and in no group, has none of the user's changes and wasn't added by its address
 - **THEN** Browse doesn't show it
 
 #### Scenario: Star and play on each row

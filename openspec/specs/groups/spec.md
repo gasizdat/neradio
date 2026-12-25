@@ -44,7 +44,7 @@ The user SHALL be able to rename any group, Favorites included. A name that's em
 - **THEN** the group keeps its name
 
 ### Requirement: A group's logo
-The user SHALL be able to give any group a picture of their own as its logo, and to take it away. A group without one SHALL show the initials tile of its name.
+The user SHALL be able to give any group a picture of their own as its logo, and to take it away. A group without one, or with one that "Station logo" (app-shell) would replace with a tile, SHALL show the initials tile of its name.
 
 #### Scenario: Picture for a group
 - **WHEN** the user gives `Night drive` a picture
@@ -55,7 +55,7 @@ The user SHALL be able to give any group a picture of their own as its logo, and
 - **THEN** the group shows the initials tile of its name
 
 ### Requirement: Deleting a group
-The user SHALL be able to delete any group except Favorites. Its stations SHALL stay in the app and in the other groups that contain them, with the names and logos the user gave them.
+The user SHALL be able to delete any group except Favorites. Its stations SHALL stay in the lists and the other groups that have them, with the names and logos the user gave them. One that no list has any more SHALL stay in the app while "Stations the user's data refers to" (user-library) keeps it.
 
 #### Scenario: Delete a group
 - **WHEN** a renamed station is in `Night drive` and in Favorites, and the user deletes `Night drive`

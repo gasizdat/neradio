@@ -38,8 +38,9 @@ start with the groups' members and so come back in another one.
 
 A new station has no ID. "A station without an ID takes the matching entry's ID" (station-lists) already
 covers the day it joins the catalog. But a load saves nothing today, so the file would go on without the ID, and
-lose the station once the catalog gives it another address. So `UserLibrary` writes the file after a load, or a
-first catalog, that gave a stored station an ID. A write that fails is tried again at the next start.
+lose the station once the catalog gives it another address. So `UserLibrary` writes the file after a load, a
+first catalog or an added list that gave a stored station an ID. A write that fails is tried again at the next
+start.
 
 *Alternative:* a list file of the user's own, under `lists/`. The lists' code never changes a list's
 content, and Station lists would show a list that isn't from anywhere.
@@ -50,7 +51,7 @@ content, and Station lists would show a list that isn't from anywhere.
 lists. That one is returned as it is, and the sheet opens its page. If only the user's data keeps it there, it's
 marked as added too.
 
-Then it looks among the other known ones, which a removed list had. "Recently played", the player and a page
+Then it looks among the other known ones, which some list had before. "Recently played", the player and a page
 opened earlier can still show such a station, so it's kept: it's marked as added, and the typed name becomes its
 `UserName`. An address that matches neither kind adds a new station.
 

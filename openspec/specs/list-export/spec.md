@@ -7,7 +7,7 @@ someone else, who adds it as a list.
 ## Requirements
 
 ### Requirement: Exporting a group
-"Export" on a group's page SHALL save the group's stations, in the group's order, as a station list of version 1 (station-lists). The system's save dialog SHALL pick where it goes, and SHALL offer the group's name, with `.json`, as the file's name. Cancelling the dialog SHALL change nothing. A file that can't be written SHALL leave no partial file, and the app SHALL say so.
+"Export" on a group's page SHALL save the group's stations, in the group's order, as a station list of version 1 (station-lists). The system's save dialog SHALL pick where it goes, and SHALL offer the group's name, with `_` for each character Windows doesn't allow in a file's name, and `.json`, as the file's name. Cancelling the dialog SHALL change nothing. A file that can't be written SHALL leave no partial file, and the app SHALL say so.
 
 #### Scenario: Export a group
 - **WHEN** the user exports `Night drive`, which holds A, then B, and saves it
@@ -33,7 +33,7 @@ Each station SHALL be exported with the name the app shows it by, its ID if it h
 - **THEN** the export has the list's logo URL
 
 ### Requirement: An export reads back
-An export SHALL be a list that "Add a list" (list-sources) accepts. Added on another device, its stations SHALL match the same stations there, by the station-lists matching rules.
+An export of a group that holds a station SHALL be a list that "Add a list" (list-sources) accepts. Added on another device, its stations SHALL match the same stations there, by the station-lists matching rules.
 
 #### Scenario: Export added on another device
 - **WHEN** an export holds a catalog station, and is added on a device with the same catalog

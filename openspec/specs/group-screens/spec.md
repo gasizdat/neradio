@@ -58,7 +58,7 @@ A group's page SHALL show the group's logo, its name, how many stations it holds
 - **THEN** the page lists A, then B, each with a play and a remove button
 
 #### Scenario: Remove from the group's page
-- **WHEN** the user presses the remove button of A on the page of `Night drive`
+- **WHEN** the user presses the remove button of A, which a list has, on the page of `Night drive`
 - **THEN** `Night drive` no longer holds A, and A is still in the app
 
 #### Scenario: Play from the group's page

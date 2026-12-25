@@ -31,7 +31,7 @@ Each title change (playback) SHALL add the title to the history of the station t
 - **THEN** the other station's history is as it was
 
 ### Requirement: How much is kept
-The app SHALL keep the newest 100 titles of a station, and the histories of the 50 stations that reported a title last. They SHALL be the same after the app restarts and after it's updated to a newer version. When a list makes two stations one (station-lists), their histories SHALL become one, by time. The app SHALL send them nowhere.
+The app SHALL keep the newest 100 titles of a station, and the histories of the 50 stations that reported a title last. They SHALL be the same after the app restarts and after it's updated to a newer version. When two stations become one, their histories SHALL become one, by time. The app SHALL send them nowhere.
 
 #### Scenario: Restart
 - **WHEN** a station's history holds `Artist A - Song 1`, and the app restarts
@@ -54,10 +54,10 @@ The app SHALL keep the newest 100 titles of a station, and the histories of the 
 - **THEN** the history of the station that reported a title longest ago is gone
 
 ### Requirement: History of a station that's gone
-When the app starts, it SHALL delete the history of a station it no longer knows: one that's in no list, isn't a recent station (recent-stations), and isn't in the user's data, as by a group, a name or an equalizer setting. It SHALL NOT do so at a start that lists the starter list, or at which the copy of one of the user's lists can't be read, nor while it keeps unreadable data of the user's aside, their groups' or their lists'.
+When the app starts, it SHALL delete the history of a station it no longer knows: one that's in no list, isn't one of the user's own (own-stations) or a recent one (recent-stations), and isn't in the user's data, as by a group, a name or an equalizer setting. It SHALL NOT do so at a start that lists the starter list, or at which the copy of one of the user's lists can't be read, nor while it keeps unreadable data of the user's aside, their groups' or their lists'.
 
 #### Scenario: Station of a removed list
-- **WHEN** a station of a list has a history, is in no group and isn't a recent station, the user removes the list, and the app restarts
+- **WHEN** a station has a history, is in one list only, isn't the user's own or a recent one and isn't in the user's data, the user removes the list, and the app restarts
 - **THEN** its history is deleted, and stays so when the user adds the list again
 
 #### Scenario: Recent station of a removed list
@@ -75,6 +75,13 @@ When the app starts, it SHALL delete the history of a station it no longer knows
 #### Scenario: Lists' index damaged
 - **WHEN** the index of the user's lists is damaged, the app starts without them and keeps it aside, and the user adds the lists again some starts later
 - **THEN** the pages of the lists' stations still show their histories
+
+### Requirement: History of a deleted station
+Deleting a station that the user added by its address (own-stations) SHALL delete its history at once.
+
+#### Scenario: Deleted and added again
+- **WHEN** a station the user added by its address has a history, and the user deletes it and adds its address again
+- **THEN** its page lists no history, also after a restart
 
 ### Requirement: History that can't be saved or read
 When a title can't be saved, the app SHALL go on noting titles, and SHALL say nothing, as the user changed nothing. When the app can't read the saved history, or it's from a newer version of the app, the app SHALL start with an empty one and keep the saved one aside. When the file can't be opened, the app SHALL NOT write over it until it restarts.
