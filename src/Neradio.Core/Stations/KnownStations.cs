@@ -39,15 +39,13 @@ public sealed class KnownStations
             .ToArray();
         if (candidates.Length <= 1)
             return candidates.FirstOrDefault();
-        // Known already, as one the user groups or plays, rather than a list's entry.
-        if (candidates.Contains(station))
-            return station;
 
         var primary = StreamUrl.Normalize(station.PrimaryStream);
         var samePrimary = candidates
             .Where(candidate => StreamUrl.Normalize(candidate.PrimaryStream) == primary)
             .ToArray();
-        return samePrimary.Length == 1 ? samePrimary[0] : null;
+        // Never two without an ID: the later one would have matched the earlier.
+        return samePrimary.Length == 1 ? samePrimary[0] : samePrimary.SingleOrDefault(candidate => candidate.Id is null);
     }
 
     private void Index(Station station)

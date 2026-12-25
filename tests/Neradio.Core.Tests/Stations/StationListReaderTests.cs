@@ -250,6 +250,18 @@ public sealed class StationListReaderTests
     }
 
     [Fact]
+    public void TwoEntriesWithoutIdsAfterTwoWithIds()
+    {
+        var stations = ReadEntries(
+            $$"""{"id": "{{Id}}", "name": "First", "streams": ["https://a.example/live"]}""",
+            """{"id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d", "name": "Second", "streams": ["https://a.example/live"]}""",
+            """{"name": "Third", "streams": ["https://a.example/live"]}""",
+            """{"name": "Fourth", "streams": ["https://a.example/live"]}""");
+
+        Assert.Equal(["First", "Second", "Third"], stations.Select(station => station.Name));
+    }
+
+    [Fact]
     public void EarlierEntryWithoutAnId()
     {
         var stations = ReadEntries(

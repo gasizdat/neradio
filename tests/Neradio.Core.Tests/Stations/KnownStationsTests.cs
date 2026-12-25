@@ -76,6 +76,32 @@ public sealed class KnownStationsTests
     }
 
     [Fact]
+    public void OneOfSeveralHasNoIdEither()
+    {
+        _known.Add(Entry(IdX, "https://a.example/live"));
+        _known.Add(Entry(IdY, "https://a.example/live"));
+        var withoutId = _known.Add(Entry(null, "https://a.example/live"));
+
+        var match = _known.Add(Entry(null, "https://a.example/live"));
+
+        Assert.Same(withoutId, match);
+        Assert.Equal(3, _known.Stations.Count());
+    }
+
+    [Fact]
+    public void AllOfSeveralHaveIds()
+    {
+        _known.Add(Entry(IdX, "https://a.example/live"));
+        _known.Add(Entry(IdY, "https://a.example/live"));
+        var entry = Entry(null, "https://a.example/live");
+
+        var match = _known.Add(entry);
+
+        Assert.Same(entry, match);
+        Assert.Equal(3, _known.Stations.Count());
+    }
+
+    [Fact]
     public void NoSingleCandidateSharesThePrimaryStream()
     {
         _known.Add(Entry(null, "https://a.example/live", "https://c.example/live"));
@@ -100,6 +126,20 @@ public sealed class KnownStationsTests
 
         Assert.Same(station, match);
         Assert.Equal(3, _known.Stations.Count());
+    }
+
+    [Fact]
+    public void KnownStationBesideAnotherWithoutAnId()
+    {
+        _known.Add(Entry(IdX, "https://a.example/live"));
+        _known.Add(Entry(IdY, "https://a.example/live"));
+        _known.Add(Entry(null, "https://b.example/live"));
+        var station = _known.Add(Entry(null, "https://a.example/live", "https://b.example/live"));
+
+        var match = _known.Add(station);
+
+        Assert.Same(station, match);
+        Assert.Equal(4, _known.Stations.Count());
     }
 
     [Fact]
