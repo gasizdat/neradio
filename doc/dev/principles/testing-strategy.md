@@ -27,10 +27,10 @@ that made it. The adapter's Android side needs a device, so the app tests reach 
 
 **App tests** (`Neradio.App.Tests`): the built debug app, driven from the PC on Windows and on the
 Galaxy A73. The tier for what only the whole app shows: the screens in both layouts, Android's
-Back, the pickers, the media controls and the notification, the switch and the rebuffer as they
-sound, and what's kept across a restart or an update. They take the PC's sound and the phone's
-screen for minutes, so they run only when the run asks for them, for Windows, the phone or both.
-They:
+Back, the pickers, the media controls and the notification, the switch, the rebuffer and another
+app's prompt as they sound, and what's kept across a restart or an update. They take the PC's sound
+and the phone's screen for minutes, so they run only when the run asks for them, for Windows, the
+phone or both. They:
 - never touch the user's own data: each run starts the app on a data folder and a station list of
   its own, through launch options that only debug builds have;
 - play local test streams served from the PC, which the phone reaches through adb, never real

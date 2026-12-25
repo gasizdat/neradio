@@ -580,6 +580,37 @@ public sealed class BassEngineTests
         Assert.True(Peak(mix) > 1.5f);
     }
 
+    // The slider of 500 Hz, which the tone is within, moved 1 dB at a time up to 12 and back. Each step
+    // comes at another point of the wave, as one at its zero crossing would click least. A click shows
+    // as a bend sharper than the loudest tone's own.
+    [Theory]
+    [InlineData("tone.mp3")]
+    [InlineData("tone.aac")]
+    public async Task DraggedBandMakesNoClickOrGap(string file)
+    {
+        Assert.SkipUnless(file != "tone.aac" || HasAacDecoder(), "This Windows has no Media Foundation AAC decoder.");
+        var gains = Enumerable.Range(1, 12).Concat(Enumerable.Range(1, 11).Reverse());
+        var feed = Open(file, [0, 0, 0, 0, 1, 0, 0, 0, 0, 0]);
+        await feed.WriteAsync(10);
+        Until(() => feed.Has("Playing"));
+        Pull(0.5);
+
+        var dragged = new List<float>();
+        var loudest = 0f;
+        foreach (var gain in gains)
+        {
+            feed.Stream.SetBands([0, 0, 0, 0, gain, 0, 0, 0, 0, 0]);
+            var step = Pull(0.052);
+            dragged.AddRange(step);
+            if (gain == 12)
+                loudest = Bend(Part(step, 0.03, 0.052));
+        }
+
+        float[] mix = [.. dragged];
+        Assert.InRange(Bend(mix), 0, loudest * 1.1f);
+        Assert.Equal(0, LongestSilence(mix));
+    }
+
     // The old stream cuts 125 Hz, and the next one boosts it and cuts 4 kHz: halfway through the
     // fade, each tone is half of 0.5 cut by 12 dB, 0.063.
     [Fact]
@@ -696,6 +727,13 @@ public sealed class BassEngineTests
             sum += samples[frame * Channels] * Complex.FromPolarCoordinates(1, angle);
         }
         return (float)(2 * sum.Magnitude / frames);
+    }
+
+    // The sharpest turn from one sample to the next in the left channel.
+    private static float Bend(float[] samples)
+    {
+        var left = samples.Where((_, at) => at % Channels == 0).ToArray();
+        return Enumerable.Range(1, left.Length - 2).Max(at => Math.Abs(left[at + 1] - 2 * left[at] + left[at - 1]));
     }
 
     // The peak of each 10 ms.
