@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using System.Text;
 using System.Text.Json;
 using Neradio.App.Tests.Harness;
 
@@ -69,7 +70,7 @@ public sealed class ListsTests
         await app.GoToAsync("settings/lists");
         await app.ClickAsync(".icon-btn", "Remove list.json");
 
-        await app.WaitForAsync("[role=status]", "Removed list.json. 1 of its stations stays, for your groups and names.");
+        await app.WaitForAsync("[role=status]", "Removed list.json. 1 of its stations stays, as you grouped, changed or added it.");
         await app.WaitGoneAsync(".row .row-title span", "list.json");
         await app.GoToAsync("");
         await app.ClickAsync(".segment", "Name");
@@ -95,6 +96,50 @@ public sealed class ListsTests
         await app.WaitForAsync(".sheet .added", $"Added {name}: 3 new stations.");
         await app.ClickAsync(".sheet .btn", "Done");
         await app.WaitForAsync(".row-meta", "From a file · 3 stations");
+    }
+
+    [Theory]
+    [InlineData(Platform.Windows, ".pls", "[playlist]\nnumberofentries=2\nFile1={0}\nTitle1=(#1 - 41/500) File Tone A\nFile2={1}\nTitle2=File Tone B\n")]
+    [InlineData(Platform.Phone, ".pls", "[playlist]\nnumberofentries=2\nFile1={0}\nTitle1=(#1 - 41/500) File Tone A\nFile2={1}\nTitle2=File Tone B\n")]
+    [InlineData(Platform.Windows, ".m3u", "#EXTM3U\n#EXTINF:-1,File Tone A\n{0}\n#EXTINF:-1,File Tone B\n{1}\n")]
+    [InlineData(Platform.Phone, ".m3u", "#EXTM3U\n#EXTINF:-1,File Tone A\n{0}\n#EXTINF:-1,File Tone B\n{1}\n")]
+    public async Task PlaylistPickedThroughTheFilePicker(Platform platform, string ending, string format)
+    {
+        await using var app = await AppSession.StartAsync(platform);
+        await app.GoToAsync("settings/lists");
+        await app.ClickAsync(".btn", "Add a list from a file or a web address");
+
+        var name = $"neradio-test-{Guid.NewGuid():N}{ending}";
+        var playlist = string.Format(format, TestStreams.Shared.Url("/tone.mp3?file=a"), TestStreams.Shared.Url("/tone.mp3?file=b"));
+        await app.ChooseListAsync(name, Encoding.UTF8.GetBytes(playlist));
+
+        await app.WaitForAsync(".sheet .added", $"Added {name}: 2 new stations.");
+        await app.ClickAsync(".sheet .btn", "Done");
+        await app.GoToAsync("");
+        await app.ClickInRowAsync("File Tone A", ".play-btn");
+        await app.Ear.WaitForSoundAsync();
+        await app.ShowRowAsync("File Tone B");
+    }
+
+    // Android's code page for Russian, which a file that isn't UTF-8 is read in.
+    [Fact]
+    public async Task PlaylistInTheRussianPhonesCodePage()
+    {
+        await using var app = await AppSession.StartAsync(Platform.Phone);
+        var language = await Adb.ShellAsync("settings get system system_locales");
+        Assert.SkipUnless(language.StartsWith("ru", StringComparison.Ordinal), "The phone's language isn't Russian.");
+        await app.GoToAsync("settings/lists");
+        await app.ClickAsync(".btn", "Add a list from a file or a web address");
+
+        var name = $"neradio-test-{Guid.NewGuid():N}.m3u";
+        var url = TestStreams.Shared.Url("/tone.mp3?file=ru");
+        var russian = CodePagesEncodingProvider.Instance.GetEncoding(1251)!;
+        await app.ChooseListAsync(name, russian.GetBytes($"#EXTM3U\n#EXTINF:-1,Радио Маяк\n{url}\n"));
+
+        await app.WaitForAsync(".sheet .added", $"Added {name}: 1 new station.");
+        await app.ClickAsync(".sheet .btn", "Done");
+        await app.GoToAsync("");
+        await app.ShowRowAsync("Радио Маяк");
     }
 
     [Theory]

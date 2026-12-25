@@ -56,6 +56,21 @@ public sealed class NowPaneTests : ScreenContext
     }
 
     [Fact]
+    public void PaneOfAnOwnStation()
+    {
+        Load();
+        var (kitchen, _) = Library.AddStation(new Uri("https://k1.example/live"), "Kitchen Radio");
+        Play(kitchen);
+        WatchWide.SetResult(true);
+
+        var app = RenderApp("groups/favorites");
+
+        var pane = app.WaitForElement(".pane");
+        Assert.Equal("Kitchen Radio", pane.QuerySelector(".now-name")!.TextContent);
+        Assert.DoesNotContain("Delete station", pane.TextContent);
+    }
+
+    [Fact]
     public void PaneBesideTheEqualizer()
     {
         Play(Known("Jazz Lounge"));

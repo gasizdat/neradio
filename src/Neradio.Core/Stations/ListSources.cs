@@ -17,18 +17,29 @@ public enum ListResult
     NotSaved,
 }
 
-// One of the user's lists in lists.json. File names its copy under lists/.
-public sealed record ListEntry(Guid Id, string Name, Uri? Url, string File, string? ETag, DateTimeOffset? Checked)
+// One of the user's lists in lists.json. File names its copy under lists/. CodePage is the device's as the
+// list was added, for a playlist file that isn't UTF-8; null in an index from before the app read those.
+public sealed record ListEntry(Guid Id, string Name, Uri? Url, string File, string? ETag, DateTimeOffset? Checked, int? CodePage)
 {
+    private static readonly string[] Endings = [".json", ".m3u", ".m3u8", ".pls"];
+
     // The name a group made from the list gets.
-    public string GroupName =>
-        Name.EndsWith(".json.gz", StringComparison.OrdinalIgnoreCase) ? Name[..^".json.gz".Length]
-        : Name.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? Name[..^".json".Length]
-        : Name;
+    public string GroupName
+    {
+        get
+        {
+            var unpacked = Without(Name, ".gz");
+            var ending = Endings.FirstOrDefault(each => unpacked.EndsWith(each, StringComparison.OrdinalIgnoreCase));
+            return ending is null ? unpacked : Without(unpacked, ending);
+        }
+    }
+
+    private static string Without(string name, string ending) =>
+        name.EndsWith(ending, StringComparison.OrdinalIgnoreCase) ? name[..^ending.Length] : name;
 }
 
 // A list read and copied, not yet added: UserLibrary adds it, or ListSources discards it.
-public sealed record PreparedList(string Name, Uri? Url, string? ETag, string File, Station[] Stations, byte[] Hash);
+public sealed record PreparedList(string Name, Uri? Url, string? ETag, string File, Station[] Stations, byte[] Hash, int CodePage);
 
 // Either a prepared list, or why there's none.
 public sealed record ListPreparation(ListResult Result, PreparedList? List);
@@ -138,7 +149,7 @@ public sealed class ListSources
     public ListEntry Add(PreparedList list)
     {
         DateTimeOffset? checkedAt = list.Url is null ? null : _time.GetUtcNow();
-        var entry = new ListEntry(Guid.NewGuid(), list.Name, list.Url, list.File, list.ETag, checkedAt);
+        var entry = new ListEntry(Guid.NewGuid(), list.Name, list.Url, list.File, list.ETag, checkedAt, list.CodePage);
         _entries.Add(entry);
         try
         {
@@ -193,8 +204,9 @@ public sealed class ListSources
     }
 
     // Off the UI's thread. A list the reader accepts goes to a new copy, which the result names; one it
-    // rejects, an unchanged one and one over the cap keep their copies, and count as checked. Null for
-    // no answer, or a copy that can't be written, so the next start tries again.
+    // rejects, one without stations, as a server that restarts can send, an unchanged one and one over the
+    // cap keep their copies, and count as checked. Null for no answer, or a copy that can't be written, so
+    // the next start tries again.
     public async Task<ListChecked?> CheckAsync(ListCheck check, CancellationToken cancellation)
     {
         var entry = check.Entry;
@@ -203,8 +215,8 @@ public sealed class ListSources
         switch (outcome)
         {
             case DownloadOutcome.Changed:
-                var (reading, _) = await ListContent.ReadAsync(body).ConfigureAwait(false);
-                if (reading != ListReading.Read)
+                var (reading, stations) = await ReadAsync(entry, body).ConfigureAwait(false);
+                if (reading != ListReading.Read || stations.Length == 0)
                     return new ListChecked(entry.Id, null, null, entry.ETag, now);
                 var file = StoreCopy(body);
                 if (file is null)
@@ -281,7 +293,7 @@ public sealed class ListSources
             var copy = ReadCopy(entry.File);
             if (copy is null)
                 continue;
-            var (reading, stations) = await ListContent.ReadAsync(copy).ConfigureAwait(false);
+            var (reading, stations) = await ReadAsync(entry, copy).ConfigureAwait(false);
             if (reading != ListReading.Read)
                 continue;
             _hashes[entry.Id] = SHA256.HashData(copy);
@@ -289,6 +301,9 @@ public sealed class ListSources
         }
         return read.ToArray();
     }
+
+    private static Task<(ListReading Reading, Station[] Stations)> ReadAsync(ListEntry entry, byte[] bytes) =>
+        ListContent.ReadAsync(bytes, entry.CodePage ?? PlaylistFileReader.DeviceCodePage);
 
     private static bool IsDue(ListEntry entry, DateTimeOffset now)
     {
@@ -300,7 +315,8 @@ public sealed class ListSources
 
     private async Task<ListPreparation> PrepareAsync(string name, Uri? url, string? etag, byte[] bytes)
     {
-        var (reading, stations) = await ListContent.ReadAsync(bytes).ConfigureAwait(false);
+        var codePage = PlaylistFileReader.DeviceCodePage;
+        var (reading, stations) = await ListContent.ReadAsync(bytes, codePage).ConfigureAwait(false);
         switch (reading)
         {
             case ListReading.NotAList:
@@ -315,7 +331,7 @@ public sealed class ListSources
         if (file is null)
             return new ListPreparation(ListResult.NotSaved, null);
         var hash = SHA256.HashData(bytes);
-        var list = new PreparedList(name, url, etag, file, stations, hash);
+        var list = new PreparedList(name, url, etag, file, stations, hash, codePage);
         return new ListPreparation(ListResult.Added, list);
     }
 
@@ -466,7 +482,9 @@ public sealed class ListSources
         var etag = StationListReader.ReadString(etagValue);
         var checkedValue = StationListReader.Property(element, "checked");
         DateTimeOffset? checkedAt = checkedValue.ValueKind == JsonValueKind.String && checkedValue.TryGetDateTimeOffset(out var at) ? at : null;
-        return new ListEntry(id, name, url, file, etag, checkedAt);
+        var codePageValue = StationListReader.Property(element, "codePage");
+        int? codePage = codePageValue.ValueKind == JsonValueKind.Number && codePageValue.TryGetInt32(out var page) ? page : null;
+        return new ListEntry(id, name, url, file, etag, checkedAt, codePage);
     }
 
     // Throws SaveFailedException when it can't be written.
@@ -491,6 +509,8 @@ public sealed class ListSources
                 if (entry.Checked is { } checkedAt)
                     writer.WriteString("checked", checkedAt);
                 writer.WriteString("file", entry.File);
+                if (entry.CodePage is { } codePage)
+                    writer.WriteNumber("codePage", codePage);
                 writer.WriteEndObject();
             }
             writer.WriteEndArray();

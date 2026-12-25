@@ -75,7 +75,7 @@ public sealed class ListsPageTests : ScreenContext
         var row = Assert.Single(page.FindAll(".list .row"));
         Assert.Equal("Station catalog", row.QuerySelector(".row-title > span")!.TextContent);
         Assert.Null(row.QuerySelector("button"));
-        Assert.Equal("Add a list from a file or a web address", page.Find(".inline .btn").TextContent);
+        Assert.Equal(["Add a list from a file or a web address", "Add a station"], page.FindAll(".inline .btn").Select(button => button.TextContent));
     }
 
     [Fact]
@@ -140,6 +140,15 @@ public sealed class ListsPageTests : ScreenContext
         page.Find(".sheet .inline .btn").Click();
 
         page.WaitForAssertion(() => Assert.Equal("Added kitchen.json: 2 new stations, 1 already known.", page.Find(".sheet .added").TextContent));
+    }
+
+    [Fact]
+    public void HintNamesTheFormats()
+    {
+        var page = OpenSheet();
+
+        var hint = page.Find(".sheet .hint").TextContent;
+        Assert.All([".json", ".m3u", ".pls", "gzipped"], format => Assert.Contains(format, hint, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -381,10 +390,27 @@ public sealed class ListsPageTests : ScreenContext
 
         page.Find("button[aria-label='Remove kitchen.json']").Click();
 
-        Assert.Equal("Removed kitchen.json. 1 of its stations stays, for your groups and names.", Messages.Text);
+        Assert.Equal("Removed kitchen.json. 1 of its stations stays, as you grouped, changed or added it.", Messages.Text);
         Assert.Single(page.FindAll(".list .row"));
         var shown = await Library.GetShownAsync();
         Assert.Equal(["Jazz Lounge", "Radio Bremen", "Kitchen One"], shown.Select(station => station.Name));
+    }
+
+    [Fact]
+    public void RemovalMessage()
+    {
+        Load();
+        Library.AddStation(new Uri("https://k3.example/live"), "Mine");
+        var fourth = Kitchen.Replace("]}", """, {"name": "Kitchen Four", "streams": ["https://k4.example/live"]}]}""", StringComparison.Ordinal);
+        var entry = AddList("kitchen.json", fourth);
+        var stations = Library.StationsOf(entry);
+        Library.Add(Library.Groups.First(), stations[0]);
+        Library.Edit(stations[1], "Glitch", null, null);
+        var page = Render<ListsPage>();
+
+        page.Find("button[aria-label='Remove kitchen.json']").Click();
+
+        Assert.Equal("Removed kitchen.json. 3 of its stations stay, as you grouped, changed or added them.", Messages.Text);
     }
 
     // "Removal message" holds this rule, with the one before it.
@@ -411,6 +437,105 @@ public sealed class ListsPageTests : ScreenContext
         Assert.Equal("The change couldn't be saved.", Messages.Text);
         Assert.Equal(2, page.FindAll(".list .row").Count);
         Assert.Single(Library.Lists);
+    }
+
+    // Adding a station by its address
+
+    [Fact]
+    public void AddAStation()
+    {
+        Serve(new Uri("https://k1.example/live"));
+        var app = OpenStationSheet();
+
+        AddStation(app, " https://k1.example/live ", " Kitchen Radio ");
+
+        app.WaitForAssertion(() => Assert.Equal("Kitchen Radio", app.Find(".now-name").TextContent));
+        Assert.Empty(app.FindAll(".sheet"));
+        Assert.Null(Messages.Text);
+        Assert.Empty(Http.Requests);
+        app.Find(".now-controls .play-btn").Click();
+        Assert.Equal([new Uri("https://k1.example/live")], Http.Requested);
+        Assert.Equal("Kitchen Radio", Player.Station!.Name);
+    }
+
+    [Theory]
+    [InlineData("a.example")]
+    [InlineData("ftp://a.example/live")]
+    [InlineData("")]
+    public async Task NotAWebAddress(string address)
+    {
+        var app = OpenStationSheet();
+
+        AddStation(app, address, "Kitchen Radio");
+
+        app.WaitForAssertion(() => Assert.Equal(Messages.WebAddressNeeded, Messages.Text));
+        Assert.Equal(address, app.Find("#station-address").GetAttribute("value") ?? "");
+        Assert.Equal("Kitchen Radio", app.Find("#new-station").GetAttribute("value"));
+        Assert.Equal(2, (await Library.GetStationsAsync()).Length);
+    }
+
+    [Fact]
+    public async Task NoName()
+    {
+        var app = OpenStationSheet();
+
+        AddStation(app, "https://k1.example/live", "  ");
+
+        app.WaitForAssertion(() => Assert.Equal("Type a name for the station first.", Messages.Text));
+        Assert.Equal("https://k1.example/live", app.Find("#station-address").GetAttribute("value"));
+        Assert.Equal(2, (await Library.GetStationsAsync()).Length);
+    }
+
+    [Fact]
+    public async Task AddressOfAStationInTheCatalog()
+    {
+        var app = OpenStationSheet();
+
+        AddStation(app, "http://a.example/lounge", "Mine");
+
+        app.WaitForAssertion(() => Assert.Equal("Jazz Lounge", app.Find(".now-name").TextContent));
+        Assert.Equal("Jazz Lounge is already there.", Messages.Text);
+        Assert.Equal(2, (await Library.GetStationsAsync()).Length);
+    }
+
+    [Fact]
+    public async Task StationThatCantBeSaved()
+    {
+        var app = OpenStationSheet();
+        Folder.FailWritesTo = "library.json";
+
+        AddStation(app, "https://k1.example/live", "Kitchen Radio");
+
+        app.WaitForAssertion(() => Assert.Equal("The change couldn't be saved.", Messages.Text));
+        Assert.Equal("https://k1.example/live", app.Find("#station-address").GetAttribute("value"));
+        Assert.Equal("Kitchen Radio", app.Find("#new-station").GetAttribute("value"));
+        Assert.Equal(2, (await Library.GetStationsAsync()).Length);
+    }
+
+    [Fact]
+    public void StationSheetClosed()
+    {
+        var app = OpenStationSheet();
+
+        app.FindAll(".sheet-actions .btn")[0].Click();
+
+        app.WaitForAssertion(() => Assert.Empty(app.FindAll(".sheet")));
+    }
+
+    private IRenderedComponent<Main> OpenStationSheet()
+    {
+        var app = RenderApp("settings/lists");
+        app.WaitForElement(".inline .btn");
+        app.FindAll(".inline .btn")[1].Click();
+        app.WaitForElement(".sheet[aria-label='Add a station']");
+        return app;
+    }
+
+    private static void AddStation(IRenderedComponent<Main> app, string address, string name)
+    {
+        app.Find("#station-address").Input(address);
+        app.Find("#new-station").Input(name);
+        app.Find(".sheet .btn--primary").Click();
     }
 
     private IRenderedComponent<ListsPage> OpenSheet()

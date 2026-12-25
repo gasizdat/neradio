@@ -27,7 +27,7 @@
         }
         else
         {
-            <p class="hint">A station list, as neradio exports a group: a .json file, or the same gzipped.</p>
+            <p class="hint">A station list: a .json file, as neradio exports a group, or an .m3u or .pls playlist. Any of them can be gzipped.</p>
             <div class="inline">
                 <button class="btn" disabled="@(_busy is not null)" @onclick="PickAsync"><Icon Name="plus" />Choose a file</button>
             </div>
@@ -73,7 +73,7 @@
         ListResult.NoStations => "That list holds no stations.",
         ListResult.TooLarge => "That list is too large. A list can be up to 32 MB.",
         ListResult.AlreadyThere => "That list is already there.",
-        ListResult.NotAWebAddress => "Type a web address that starts with http:// or https://.",
+        ListResult.NotAWebAddress => Messages.WebAddressNeeded,
         ListResult.NotDownloaded => "The list couldn't be downloaded.",
         ListResult.NotRead => "The file couldn't be read.",
         _ => "The list couldn't be saved.",

@@ -141,7 +141,7 @@
         "settings" => "Settings",
         "lists" => "Station lists",
         "equalizer" or "station-equalizer" => "Equalizer",
-        "station" => StationAt(key)?.DisplayName ?? "Station",
+        "station" => StationAt(key) is { } station && !Library.IsDeleted(station) ? station.DisplayName : "Station",
         "group" => Routes.FindGroup(Library.Groups, key!)?.Name ?? "Group",
         _ => "Browse",
     };

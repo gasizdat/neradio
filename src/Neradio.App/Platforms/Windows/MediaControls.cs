@@ -64,12 +64,19 @@ internal sealed class MediaControls
     {
         lock (_gate)
         {
+            var display = _controls.DisplayUpdater;
+            // None before the first one is selected, and once the selected one is deleted.
             if (_player.Station is not { } station)
+            {
+                _shown = null;
+                _controls.IsEnabled = false;
+                display.ClearAll();
+                display.Update();
                 return;
+            }
             var state = _player.State;
             _controls.IsEnabled = true;
             _controls.PlaybackStatus = Status(state);
-            var display = _controls.DisplayUpdater;
             display.Type = MediaPlaybackType.Music;
             display.MusicProperties.Title = PlayerStatus.Waiting(state) ?? _player.Title ?? station.DisplayName;
             display.MusicProperties.Artist = station.DisplayName;

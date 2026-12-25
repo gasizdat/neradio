@@ -105,15 +105,18 @@ internal sealed class MediaControls
         lock (_gate)
         {
             _starting = false;
-            var notification = Notice(_player.State);
+            var station = _player.Station;
+            var state = _player.State;
+            // Deleted as the service started.
+            var notification = station is null ? EmptyNotice() : Notice(station, state);
             service.StartForeground(NotificationId, notification, Android.Content.PM.ForegroundService.TypeMediaPlayback);
-            if (IsActive(_player.State))
+            if (station is not null && IsActive(state))
             {
                 _service = service;
                 RequestFocus();
             }
             else
-                Leave(service);
+                Leave(service, station);
         }
     }
 
@@ -127,7 +130,10 @@ internal sealed class MediaControls
             var state = _player.State;
             var station = _player.Station;
             if (station is null)
+            {
+                LetGo();
                 return;
+            }
             var logoKey = (station, station.UserLogo);
             var isNew = logoKey != _logoKey;
             if (isNew)
@@ -146,13 +152,10 @@ internal sealed class MediaControls
             // Focus is kept through an interruption, or it wouldn't come back when the interruption
             // ends.
             var active = IsActive(state);
-            if (!active && _hasFocus)
-            {
-                _audio.AbandonAudioFocusRequest(_focus);
-                _hasFocus = false;
-            }
+            if (!active)
+                AbandonFocus();
 
-            _session.SetMetadata(Metadata(state));
+            _session.SetMetadata(Metadata(station, state));
             _session.SetPlaybackState(SessionState(state));
             HoldLocks(state is PlayerState.Connecting or PlayerState.Playing or PlayerState.Buffering or PlayerState.Reconnecting);
 
@@ -178,7 +181,7 @@ internal sealed class MediaControls
             if (!active && _service is { } service)
             {
                 _service = null;
-                Leave(service);
+                Leave(service, station);
             }
             // A stopped station's notification is posted again only while it's shown, so a rename
             // doesn't bring back one the user swiped away. The session's metadata above still changes.
@@ -186,9 +189,37 @@ internal sealed class MediaControls
             if (!_starting && notified != _notified && (active || IsShown()))
             {
                 _notified = notified;
-                _notifications.Notify(NotificationId, Notice(state));
+                _notifications.Notify(NotificationId, Notice(station, state));
             }
         }
+    }
+
+    // Before the first station is selected, and once the selected one is deleted. A service that's still
+    // starting leaves in Started.
+    private void LetGo()
+    {
+        AbandonFocus();
+        HoldLocks(false);
+        if (_service is { } service)
+        {
+            _service = null;
+            Leave(service, null);
+        }
+        // A stopped station's, which its service left behind.
+        _notifications.Cancel(NotificationId);
+        _session.SetMetadata(null);
+        _session.SetPlaybackState(null);
+        _logoKey = null;
+        _logo = null;
+        _notified = null;
+    }
+
+    private void AbandonFocus()
+    {
+        if (!_hasFocus)
+            return;
+        _audio.AbandonAudioFocusRequest(_focus);
+        _hasFocus = false;
     }
 
     private bool IsShown()
@@ -209,10 +240,10 @@ internal sealed class MediaControls
             _player.Stop(StopKind.System);
     }
 
-    // The notification stays, so it can play the station again.
-    private static void Leave(PlaybackService service)
+    // The notification stays while there's a station, so it can play it again.
+    private static void Leave(PlaybackService service, Station? station)
     {
-        service.StopForeground(StopForegroundFlags.Detach);
+        service.StopForeground(station is null ? StopForegroundFlags.Remove : StopForegroundFlags.Detach);
         service.StopSelf();
     }
 
@@ -234,9 +265,8 @@ internal sealed class MediaControls
     // under the station's name.
     private string? Text(PlayerState state) => PlayerStatus.Waiting(state) ?? _player.Title;
 
-    private MediaMetadata Metadata(PlayerState state)
+    private MediaMetadata Metadata(Station station, PlayerState state)
     {
-        var station = _player.Station!;
         var builder = new MediaMetadata.Builder()
             .PutString(MediaMetadata.MetadataKeyTitle, Text(state) ?? station.DisplayName)!
             .PutString(MediaMetadata.MetadataKeyArtist, station.DisplayName)!;
@@ -261,9 +291,14 @@ internal sealed class MediaControls
             .Build()!;
     }
 
-    private Notification Notice(PlayerState state)
+    private Notification EmptyNotice() =>
+        new Notification.Builder(_context, Channel)
+            .SetSmallIcon(Android.Resource.Drawable.IcMediaPlay)!
+            .SetContentTitle("neradio")!
+            .Build()!;
+
+    private Notification Notice(Station station, PlayerState state)
     {
-        var station = _player.Station!;
         var active = IsActive(state);
         var open = new Intent(_context, typeof(MainActivity));
         var content = PendingIntent.GetActivity(_context, 0, open, PendingIntentFlags.Immutable);

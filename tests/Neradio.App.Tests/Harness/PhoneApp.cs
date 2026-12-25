@@ -137,6 +137,10 @@ internal sealed partial class PhoneApp : AppSession
 
     public async Task<bool> HasNotificationAsync() => await NotificationAsync() is not null;
 
+    // What the app holds of the phone, once it's these, in this order: "foreground service",
+    // "notification", "wake lock", "Wi-Fi lock".
+    public Task WaitForHoldsAsync(params string[] expected) => ReadUntilAsync(HoldsAsync, string.Join(", ", expected));
+
     // A notification's sound, over once this returns. Android's own UI plays it, and asks for the audio
     // as a navigation app does for an instruction: for a moment, with others lowered.
     public async Task PromptAsync()
@@ -347,6 +351,21 @@ internal sealed partial class PhoneApp : AppSession
         return next < 0 ? sessions[at..] : sessions[at..next];
     }
 
+    private static async Task<string> HoldsAsync()
+    {
+        var services = await Adb.ShellAsync($"dumpsys activity services {PhoneRun.Package}");
+        var power = await Adb.ShellAsync("dumpsys power");
+        var wifi = await Adb.ShellAsync("dumpsys wifi");
+        (string Name, bool IsHeld)[] holds =
+        [
+            ("foreground service", services.Contains("isForeground=true")),
+            ("notification", await NotificationAsync() is not null),
+            ("wake lock", WakeLockPattern().IsMatch(power)),
+            ("Wi-Fi lock", WifiLockPattern().IsMatch(wifi)),
+        ];
+        return string.Join(", ", holds.Where(hold => hold.IsHeld).Select(hold => hold.Name));
+    }
+
     // The clients that asked for the audio as a notification's sound does, in the audio service's dump.
     private static IEnumerable<string> Prompts(string audio) =>
         PromptPattern().Matches(audio).Select(prompt => prompt.Groups["client"].Value);
@@ -539,6 +558,12 @@ internal sealed partial class PhoneApp : AppSession
 
     [GeneratedRegex(@"state=PlaybackState \{state=(?<state>[A-Z_]+)")]
     private static partial Regex StatePattern();
+
+    [GeneratedRegex(@"PARTIAL_WAKE_LOCK\s+'neradio:playback'")]
+    private static partial Regex WakeLockPattern();
+
+    [GeneratedRegex(@"WifiLock\{neradio:playback")]
+    private static partial Regex WifiLockPattern();
 
     [GeneratedRegex(@"NotificationRecord\(0x[0-9a-f]+: pkg=" + PhoneRun.Package + @" user=\S+ id=1 ")]
     private static partial Regex NotificationRecordPattern();

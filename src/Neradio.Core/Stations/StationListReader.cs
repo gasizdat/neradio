@@ -120,7 +120,6 @@ public static class StationListReader
     private static Uri? ReadHttpUrl(JsonElement value)
     {
         var text = ReadString(value);
-        var isAbsolute = Uri.TryCreate(text, UriKind.Absolute, out var url);
-        return isAbsolute && (url!.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps) ? url : null;
+        return StreamUrl.Parse(text);
     }
 }

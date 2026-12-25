@@ -1,0 +1,61 @@
+@* A station of the user's own, by its stream address: from Station lists, and from a search in Browse
+   that finds nothing. The address isn't tried, as the station may be off the air, or the device offline.
+   Add opens the station's page, or that of the station that has the address already. *@
+@inject UserLibrary Library
+@inject Messages Messages
+@inject NavigationManager Navigation
+
+<div class="sheet-layer">
+    <div class="sheet" role="dialog" aria-label="Add a station">
+        <div class="sheet-head">
+            <h2>Add a station</h2>
+            <button class="icon-btn" aria-label="Close" @onclick="Close"><Icon Name="x" /></button>
+        </div>
+        <div class="field">
+            <label for="station-address">Stream address</label>
+            <input id="station-address" type="text" inputmode="url" autocomplete="off" placeholder="https://example.org/live" @bind="_address" @bind:event="oninput" />
+            <span class="hint">The address the audio comes from. It can be a .pls, .m3u or .m3u8 playlist’s.</span>
+        </div>
+        <div class="field">
+            <label for="new-station">Name</label>
+            <input id="new-station" type="text" autocomplete="off" placeholder="For example: Kitchen Radio" @bind="_name" @bind:event="oninput" />
+        </div>
+        <div class="sheet-actions">
+            <button class="btn" @onclick="Close">Cancel</button>
+            <button class="btn btn--primary" @onclick="AddAsync">Add</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _address = "";
+    private string _name = "";
+
+    [Parameter, EditorRequired]
+    public EventCallback Close { get; set; }
+
+    private async Task AddAsync()
+    {
+        var trimmed = _address.Trim();
+        if (StreamUrl.Parse(trimmed) is not { } address)
+        {
+            Messages.Show(Messages.WebAddressNeeded);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            Messages.Show("Type a name for the station first.");
+            return;
+        }
+        Station station = null!;
+        var wasThere = false;
+        if (!Messages.Save(() => (station, wasThere) = Library.AddStation(address, _name)))
+            return;
+        if (wasThere)
+            Messages.Show($"{station.DisplayName} is already there.");
+        var stations = await Library.GetStationsAsync();
+        var index = Array.IndexOf(stations, station);
+        var route = Routes.OfStation(index);
+        Navigation.NavigateTo(route);
+    }
+}

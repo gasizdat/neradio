@@ -5,18 +5,21 @@ using static Neradio.Core.Stations.StationListReader;
 namespace Neradio.Core.Stations;
 
 // library.json: a copy of each station the user's data refers to, as station list entries with the
-// user's name, logo and equalizer setting, and the groups and the recent stations, as indexes into those stations.
+// user's name, logo and equalizer setting, and the groups, the recent stations and those the user added by
+// their address, as indexes into those stations.
 // One bad station, group or index is skipped where it's read, as in a station list.
 internal static class UserLibraryFile
 {
     private const int SupportedVersion = 1;
 
     // False when the file is rejected as a whole, and then nothing is added to known. Favorites
-    // comes first.
-    public static bool TryRead(Stream json, KnownStations known, out Group[] groups, out Station[] recent)
+    // comes first. hasGainedId tells that a station stored without an ID has one now, from a list.
+    public static bool TryRead(Stream json, KnownStations known, out Group[] groups, out Station[] recent, out Station[] added, out bool hasGainedId)
     {
         groups = [];
         recent = [];
+        added = [];
+        hasGainedId = false;
         using var content = new MemoryStream();
         json.CopyTo(content);
         // JsonDocument takes a string that isn't UTF-8, as from a file saved in another encoding, and
@@ -58,9 +61,13 @@ internal static class UserLibraryFile
                 return false;
 
             // A skipped entry leaves its index empty, so the groups' indexes still point where they did.
-            var stations = entries
+            var stored = entries
                 .EnumerateArray()
                 .Select(entry => ReadStation(entry, known))
+                .ToArray();
+            hasGainedId = stored.Any(entry => entry is { HadId: false, Station.Id: not null });
+            var stations = stored
+                .Select(entry => entry.Station)
                 .ToArray();
             var favorites = ReadFavorites(favoritesValue, stations);
             var ids = new HashSet<Guid>();
@@ -72,19 +79,15 @@ internal static class UserLibraryFile
             // None in a file from before the app kept them.
             var recentIndexes = Property(root, "recent");
             recent = StationsAt(recentIndexes, stations).ToArray();
+            var addedIndexes = Property(root, "added");
+            added = StationsAt(addedIndexes, stations).ToArray();
             return true;
         }
     }
 
-    public static byte[] Write(Group[] groups, Station[] recent, IEnumerable<Station> known)
+    // The stations are all those the rest refers to, and the ones with the user's name, logo or equalizer.
+    public static byte[] Write(Station[] stations, Group[] groups, Station[] recent, IEnumerable<Station> added)
     {
-        var edited = known.Where(station => station.HasUserData);
-        var stations = groups
-            .SelectMany(group => group.Members)
-            .Concat(recent)
-            .Concat(edited)
-            .Distinct()
-            .ToArray();
         var indexes = stations
             .Index()
             .ToDictionary(pair => pair.Item, pair => pair.Index);
@@ -112,19 +115,22 @@ internal static class UserLibraryFile
             }
             writer.WriteEndArray();
             WriteIndexes(writer, "recent", recent, indexes);
+            WriteIndexes(writer, "added", added, indexes);
             writer.WriteEndObject();
         }
         return buffer.ToArray();
     }
 
-    // The station the entry is, among the known ones. Of two stored entries that a list merges into
-    // one, the first one's override is kept.
-    private static Station? ReadStation(JsonElement entry, KnownStations known)
+    // The station the entry is, among the known ones, and whether the entry has an ID. Of two stored
+    // entries that a list merges into one, the first one's override is kept.
+    private static (Station? Station, bool HadId) ReadStation(JsonElement entry, KnownStations known)
     {
         var read = ReadEntry(entry);
         if (read is null)
-            return null;
+            return (null, false);
 
+        // Before Add, which can give it one.
+        var hadId = read.Id is not null;
         var station = known.Add(read);
         if (!station.HasUserData)
         {
@@ -135,7 +141,7 @@ internal static class UserLibraryFile
             var equalizer = Property(entry, "equalizer");
             station.Equalizer = Preset.ReadBands(equalizer);
         }
-        return station;
+        return (station, hadId);
     }
 
     private static Group ReadFavorites(JsonElement element, Station?[] stations)

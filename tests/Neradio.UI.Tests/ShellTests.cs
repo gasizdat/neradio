@@ -116,6 +116,18 @@ public sealed class ShellTests : ScreenContext
         app.WaitForAssertion(() => Assert.Equal("Catalog FM", app.Find(".topbar h1").TextContent));
     }
 
+    [Fact]
+    public async Task JustAddedStationsNameAsTheHeading()
+    {
+        var app = RenderApp();
+        app.WaitForElement(".row");
+        await app.InvokeAsync(() => Library.AddStation(new Uri("https://k1.example/live"), "Kitchen Radio"));
+
+        NavigateTo(Routes.OfStation(IndexOf("Kitchen Radio")));
+
+        app.WaitForAssertion(() => Assert.Equal("Kitchen Radio", app.Find(".topbar h1").TextContent));
+    }
+
     // Without the wait for the library, the side bar would show no group until another screen opened.
     [Fact]
     public void GroupsInTheSideBar()

@@ -859,6 +859,181 @@ public sealed class PlayerTests
         Assert.Single(_http.Requests);
     }
 
+    // A deleted station
+
+    [Fact]
+    public void DeleteWhileItPlays()
+    {
+        _http.Stream(Primary);
+        var station = Station(Primary);
+        _player.Play(station);
+        Plays(Primary);
+        _stateChanges.Clear();
+
+        _player.Deselect(station);
+
+        Assert.Null(_player.Station);
+        Assert.Equal(PlayerState.Stopped, _player.State);
+        Assert.Equal([PlayerState.Stopped], _stateChanges);
+        Assert.True(_engine.Streams[0].IsStopped);
+        Advance(60);
+        Assert.Single(_http.Requests);
+    }
+
+    [Fact]
+    public void DeleteWhileItsStopped()
+    {
+        var station = Station(Primary);
+        _player.Select(station);
+        _stateChanges.Clear();
+
+        _player.Deselect(station);
+
+        Assert.Null(_player.Station);
+        Assert.Single(_stateChanges);
+    }
+
+    [Fact]
+    public void DeleteDuringAnInterruption()
+    {
+        _http.Stream(Primary);
+        var station = Station(Primary);
+        _player.Play(station);
+        Plays(Primary);
+        _player.Stop(StopKind.Interruption);
+
+        _player.Deselect(station);
+        _player.EndInterruption();
+
+        Assert.Null(_player.Station);
+        Assert.Equal(PlayerState.Stopped, _player.State);
+    }
+
+    [Fact]
+    public void DeleteAStationThePlayerDoesntHave()
+    {
+        _http.Stream(Primary);
+        var station = Station(Primary);
+        _player.Play(station);
+        Plays(Primary);
+        _player.SetSleepTimer(TimeSpan.FromMinutes(30));
+        _stateChanges.Clear();
+
+        _player.Deselect(Station(Other));
+
+        Assert.Same(station, _player.Station);
+        Assert.Equal(PlayerState.Playing, _player.State);
+        Assert.NotNull(_player.SleepTimeLeft);
+        Assert.Empty(_stateChanges);
+    }
+
+    [Fact]
+    public void DeleteWhileTheSleepTimerRuns()
+    {
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        var station = Station(Primary);
+        _player.Play(station);
+        Plays(Primary);
+        _player.SetSleepTimer(TimeSpan.FromMinutes(30));
+
+        _player.Deselect(station);
+        _player.Play(Station(Other));
+        Plays(Other);
+        Listen(Other, 31 * 60);
+
+        Assert.Null(_player.SleepTimeLeft);
+        Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
+    [Fact]
+    public void DeleteAsAnotherStationConnects()
+    {
+        _http.Stream(Primary);
+        _http.Hang(Other);
+        var old = Station(Primary);
+        _player.Play(old);
+        Plays(Primary);
+        var selected = Station(Other);
+        _player.Play(selected);
+        _player.SetSleepTimer(TimeSpan.FromMinutes(30));
+
+        _player.Deselect(old);
+
+        Assert.True(_engine.Streams[0].IsStopped);
+        Assert.Same(selected, _player.Station);
+        Assert.Equal(PlayerState.Connecting, _player.State);
+        Advance(10);
+        Assert.Same(selected, _player.Station);
+        Assert.Equal(PlayerState.Reconnecting, _player.State);
+        Assert.Empty(_cancelledSwitches);
+        Advance(1);
+        Assert.Equal([0, 11], RequestTimes(Other));
+        Assert.Single(RequestTimes(Primary));
+        Assert.NotNull(_player.SleepTimeLeft);
+    }
+
+    [Fact]
+    public void DeleteASilentOldStation()
+    {
+        _http.Stream(Primary);
+        _http.Hang(Other);
+        var old = Station(Primary);
+        _player.Play(old);
+        Plays(Primary);
+        _engine.Streams[0].Stall();
+        var selected = Station(Other);
+        _player.Play(selected);
+
+        _player.Deselect(old);
+        Advance(10);
+
+        Assert.Same(selected, _player.Station);
+        Assert.Equal(PlayerState.Reconnecting, _player.State);
+        Assert.Empty(_cancelledSwitches);
+    }
+
+    [Fact]
+    public void DeleteTheStationThatConnectsWhileAnotherIsHeld()
+    {
+        _http.Stream(Primary);
+        _http.Hang(Other);
+        _player.Play(Station(Primary));
+        Plays(Primary);
+        var selected = Station(Other);
+        _player.Play(selected);
+
+        _player.Deselect(selected);
+        Advance(60);
+
+        Assert.True(_engine.Streams[0].IsStopped);
+        Assert.Null(_player.Station);
+        Assert.Equal(PlayerState.Stopped, _player.State);
+        Assert.Empty(_cancelledSwitches);
+        Assert.Equal(2, _http.Requests.Count);
+    }
+
+    [Fact]
+    public void DeleteTheOldStationDuringACrossfade()
+    {
+        _http.Stream(Primary);
+        _http.Stream(Other);
+        var old = Station(Primary);
+        _player.Play(old);
+        Plays(Primary);
+        var selected = Station(Other);
+        _player.Play(selected);
+        Plays(Other);
+        Assert.True(_engine.Streams[0].IsLeaving);
+
+        _player.Deselect(old);
+
+        Assert.True(_engine.Streams[0].IsStopped);
+        Assert.False(_engine.Streams[1].IsStopped);
+        Assert.Same(selected, _player.Station);
+        Assert.Equal(PlayerState.Playing, _player.State);
+    }
+
     // Lost connections
 
     [Fact]

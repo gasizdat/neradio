@@ -2,9 +2,10 @@ using System.Globalization;
 
 namespace Neradio.Core.Stations;
 
-// The user's groups and recent stations, and their names, logos and equalizer settings for stations, over
-// every station the app knows. It saves once for each change, and nothing else writes them. A change that
-// can't be saved is undone, and throws SaveFailedException. Every change comes on the UI's thread.
+// The user's groups, recent stations and stations added by their address, and their names, logos and
+// equalizer settings for stations, over every station the app knows. It saves once for each change, and
+// nothing else writes them. A change that can't be saved is undone, and throws SaveFailedException. Every
+// change comes on the UI's thread.
 public sealed class UserLibrary
 {
     private const string FileName = "library.json";
@@ -29,6 +30,8 @@ public sealed class UserLibrary
     private readonly HashSet<Station> _listed = [];
     private readonly List<Group> _groups = [];
     private Station[] _recent = [];
+    // Those the user added by their address, in that order, also while a list has them.
+    private readonly List<Station> _added = [];
 
     public UserLibrary(StationLibrary list, ListSources sources, IUserDataFolder folder, TimeProvider time)
     {
@@ -42,7 +45,8 @@ public sealed class UserLibrary
     // After each change, once it's saved, and after a first catalog is taken in.
     public event Action? Changed;
 
-    // When a first catalog is taken in, and when a list is added or removed, before Changed.
+    // When a first catalog is taken in, and when a list or a station of the user's own is added or removed,
+    // before Changed.
     public event Action? ListsChanged;
 
     // Favorites first, then the user's own, in their order. None until the stations are read.
@@ -69,26 +73,22 @@ public sealed class UserLibrary
     }
 
     // What Browse lists: the built-in list's stations, then each added list's in the lists' order, each
-    // station once, in the place of the first list that has it now. Then those shown only for the user's
-    // data, in the order they became known.
+    // station once, in the place of the first list that has it now. Then those the user added by their
+    // address, in that order, and those shown only for the rest of the user's data, in the order they
+    // became known.
     public async Task<Station[]> GetShownAsync()
     {
         await _loaded.Value.ConfigureAwait(false);
-        var listsStations = _sources.Entries
-            .Select(StationsOf)
-            .SelectMany(stations => stations);
-        var listed = _builtIn
-            .Concat(listsStations)
-            .Distinct();
-        var grouped = GroupedStations();
-        var kept = _known.Stations.Where(station => !_listed.Contains(station) && IsInUserData(station, grouped));
-        return listed
-            .Concat(kept)
-            .ToArray();
+        return Shown().ToArray();
     }
 
     public bool IsListed(Station station) => _listed.Contains(station);
 
+    // Whether the user added it by its address.
+    public bool IsAdded(Station station) => _added.Contains(station);
+
+    // Its page can still be reached, but it's in the app nowhere else.
+    public bool IsDeleted(Station station) => _known.IsForgotten(station);
 
     // The list's distinct stations, in its order, appended and matched alike.
     public Station[] StationsOf(ListEntry entry) => _lists.GetValueOrDefault(entry.Id, []);
@@ -100,9 +100,9 @@ public sealed class UserLibrary
     {
         if (!ListsStarterList)
             return;
-        var known = TakeIn(catalog);
-        var added = known.Except(_builtIn).ToArray();
-        _builtIn.AddRange(added);
+        var known = TakeInList(catalog);
+        var fresh = known.Except(_builtIn).ToArray();
+        _builtIn.AddRange(fresh);
         ListAgain();
         ListsStarterList = false;
         ListsChanged?.Invoke();
@@ -121,7 +121,7 @@ public sealed class UserLibrary
             return new ListAdded(ListResult.AlreadyThere, null, 0, 0);
         }
         var entry = _sources.Add(list);
-        var stations = TakeIn(list.Stations);
+        var stations = TakeInList(list.Stations);
         var knownCount = stations.Count(_listed.Contains);
         _lists[entry.Id] = stations;
         ListAgain();
@@ -131,9 +131,9 @@ public sealed class UserLibrary
     }
 
     // Its stations stay known until the app exits, so every station's index stays its own; those no
-    // other list has are no longer listed. Returns how many of those stay for the user's data, or null
-    // for a list already removed. A removal that can't be saved changes nothing, and throws
-    // SaveFailedException.
+    // other list has are no longer listed. Returns how many of those stay for the user's data, those they
+    // added by their address included, or null for a list already removed. A removal that can't be saved
+    // changes nothing, and throws SaveFailedException.
     public int? RemoveList(ListEntry entry)
     {
         if (!_sources.Remove(entry))
@@ -145,6 +145,66 @@ public sealed class UserLibrary
         Changed?.Invoke();
         var grouped = GroupedStations();
         return stations.Count(station => !_listed.Contains(station) && IsInUserData(station, grouped));
+    }
+
+    // A station that Browse lists with that address is only found, as the user's own from now on when no
+    // list has it. One that no longer shows comes back as its list had it, under the given name. Otherwise
+    // it's a new station. The name has more than spaces.
+    public (Station Station, bool WasThere) AddStation(Uri address, string name)
+    {
+        var trimmed = name.Trim();
+        if (WithAddress(Shown(), address) is { } shown)
+        {
+            if (!IsListed(shown) && !IsAdded(shown))
+                AddOwn(shown, shown.UserName);
+            return (shown, true);
+        }
+
+        var gone = _known.Stations.Where(station => !IsDeleted(station));
+        if (WithAddress(gone, address) is { } known)
+        {
+            AddOwn(known, trimmed);
+            return (known, false);
+        }
+
+        var added = new Station { Name = trimmed, PrimaryStream = address };
+        AddOwn(added, null);
+        return (added, false);
+    }
+
+    // One the user added by its address, out of its groups and the recent stations too. False when it's
+    // already deleted, as by a second press, or in a list since. A deletion that can't be saved changes
+    // nothing, and throws SaveFailedException. The player still has it: Player.Deselect.
+    public bool DeleteStation(Station station)
+    {
+        var index = _added.IndexOf(station);
+        if (index < 0 || IsListed(station))
+            return false;
+        var recent = _recent;
+        var places = GroupsOf(station)
+            .Select(group => (group.Members, At: group.Members.IndexOf(station)))
+            .ToArray();
+        var (name, logo, picture, equalizer) = (station.UserName, station.UserLogo, station.UserPicture, station.Equalizer);
+
+        _added.RemoveAt(index);
+        _recent = _recent.Where(other => other != station).ToArray();
+        foreach (var (members, at) in places)
+            members.RemoveAt(at);
+        (station.UserName, station.UserLogo, station.Equalizer) = (null, null, null);
+        Write(() =>
+        {
+            _added.Insert(index, station);
+            _recent = recent;
+            foreach (var (members, at) in places)
+                members.Insert(at, station);
+            (station.UserName, station.UserLogo, station.Equalizer) = (name, logo, equalizer);
+        });
+
+        _known.Forget(station);
+        DeletePicture(picture);
+        ListsChanged?.Invoke();
+        Changed?.Invoke();
+        return true;
     }
 
     // In the order the groups are listed.
@@ -295,8 +355,75 @@ public sealed class UserLibrary
             _lists[entry.Id] = TakeIn(stations);
         ListAgain();
         ListsStarterList = _list.IsStarterList;
-        var groups = Read();
+        var groups = Read(out var hasGainedId);
         _groups.AddRange(groups);
+        if (hasGainedId)
+            KeepIds();
+    }
+
+    private IEnumerable<Station> Shown()
+    {
+        var listsStations = _sources.Entries
+            .Select(StationsOf)
+            .SelectMany(stations => stations);
+        var grouped = GroupedStations();
+        var kept = _known.Stations.Where(station => !_listed.Contains(station) && IsInUserData(station, grouped));
+        return _builtIn
+            .Concat(listsStations)
+            .Concat(_added)
+            .Concat(kept)
+            .Distinct();
+    }
+
+    // The first whose primary stream it is, or else the first that has it at all.
+    private static Station? WithAddress(IEnumerable<Station> stations, Uri address)
+    {
+        var key = StreamUrl.Normalize(address);
+        var matching = stations
+            .Where(station => station.AlternateStreams.Prepend(station.PrimaryStream).Any(stream => StreamUrl.Normalize(stream) == key))
+            .ToArray();
+        return matching.FirstOrDefault(station => StreamUrl.Normalize(station.PrimaryStream) == key) ?? matching.FirstOrDefault();
+    }
+
+    // Written before a new one is known, as a station can't be taken back out.
+    private void AddOwn(Station station, string? userName)
+    {
+        var oldName = station.UserName;
+        station.UserName = userName;
+        _added.Add(station);
+        Write(() =>
+        {
+            _added.Remove(station);
+            station.UserName = oldName;
+        });
+        _known.Add(station);
+        ListsChanged?.Invoke();
+        Changed?.Invoke();
+    }
+
+    // A list's stations. The file is written when one of them gives a stored station its ID.
+    private Station[] TakeInList(IEnumerable<Station> stations)
+    {
+        var withoutId = Stored()
+            .Where(station => station.Id is null)
+            .ToArray();
+        var known = TakeIn(stations);
+        if (withoutId.Any(station => station.Id is not null))
+            KeepIds();
+        return known;
+    }
+
+    // Without its ID in the file, a station would be lost once its list gives it another address. A write
+    // that fails is tried again at the next start.
+    private void KeepIds()
+    {
+        try
+        {
+            Write(() => { });
+        }
+        catch (SaveFailedException)
+        {
+        }
     }
 
     // The known stations the given ones are, each once, in their order.
@@ -319,19 +446,34 @@ public sealed class UserLibrary
             .SelectMany(group => group.Members)
             .ToHashSet();
 
-    private static bool IsInUserData(Station station, HashSet<Station> grouped) => station.IsEdited || grouped.Contains(station);
+    private bool IsInUserData(Station station, HashSet<Station> grouped) => station.IsEdited || grouped.Contains(station) || IsAdded(station);
+
+    // Those library.json keeps a copy of.
+    private Station[] Stored()
+    {
+        var withUserData = _known.Stations.Where(station => station.HasUserData);
+        return _groups
+            .SelectMany(group => group.Members)
+            .Concat(_recent)
+            .Concat(_added)
+            .Concat(withUserData)
+            .Distinct()
+            .ToArray();
+    }
 
     // Favorites alone on a first run, and when the file is set aside.
-    private Group[] Read()
+    private Group[] Read(out bool hasGainedId)
     {
+        hasGainedId = false;
         bool isRead;
         Group[] groups;
         using (var json = _folder.OpenRead(FileName))
         {
             if (json is null)
                 return [new Group(null, null)];
-            isRead = UserLibraryFile.TryRead(json, _known, out groups, out var recent);
+            isRead = UserLibraryFile.TryRead(json, _known, out groups, out var recent, out var added, out hasGainedId);
             _recent = recent.Take(MaxRecent).ToArray();
+            _added.AddRange(added);
         }
 
         if (!isRead)
@@ -410,12 +552,19 @@ public sealed class UserLibrary
         }
     }
 
-    // When library.json can't be written, undoes the change and deletes the picture it stored. Once
-    // it's written, the change is saved, whatever a Changed handler does.
+    // Once it's written, the change is saved, whatever a Changed handler does.
     private void Save(Action undo, string? stored = null)
     {
+        Write(undo, stored);
+        Changed?.Invoke();
+    }
+
+    // When library.json can't be written, undoes the change and deletes the picture it stored.
+    private void Write(Action undo, string? stored = null)
+    {
+        var stations = Stored();
         var groups = _groups.ToArray();
-        var content = UserLibraryFile.Write(groups, _recent, _known.Stations);
+        var content = UserLibraryFile.Write(stations, groups, _recent, _added);
         try
         {
             _folder.WriteAtomically(FileName, content);
@@ -426,6 +575,5 @@ public sealed class UserLibrary
             DeletePicture(stored);
             throw new SaveFailedException(e);
         }
-        Changed?.Invoke();
     }
 }

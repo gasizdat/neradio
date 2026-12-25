@@ -381,6 +381,26 @@ public sealed class BrowseTests : ScreenContext
         Assert.Contains("No station matches “polka”.", browse.Markup);
     }
 
+    // The added station matches the search that found nothing.
+    [Fact]
+    public void AddAStationFromAnEmptySearch()
+    {
+        var app = RenderApp();
+        app.WaitForElement(".row");
+        app.Find("input[type=search]").Input("kitchen");
+
+        app.FindAll(".browse > .inline .btn").Single(button => button.TextContent == "Add a station").Click();
+        app.WaitForElement(".sheet[aria-label='Add a station']");
+        app.Find("#station-address").Input("https://kitchen.example/live");
+        app.Find("#new-station").Input("Kitchen Radio");
+        app.Find(".sheet .btn--primary").Click();
+
+        app.WaitForAssertion(() => Assert.Equal("Kitchen Radio", app.Find(".now-name").TextContent));
+        NavigateTo("");
+        app.WaitForAssertion(() => Assert.Equal("Kitchen Radio", Assert.Single(app.FindAll(".row .row-title > span")).TextContent));
+        Assert.Empty(app.FindAll(".browse > .inline .btn"));
+    }
+
     [Fact]
     public void SearchCleared()
     {
