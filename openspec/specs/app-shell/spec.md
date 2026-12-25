@@ -44,7 +44,7 @@ The desktop layout SHALL have a side bar, and a player bar along the bottom of t
 - **THEN** the side bar lists Favorites, then `Night drive`, and choosing `Night drive` opens its page, marked in the side bar
 
 ### Requirement: Back link on the desktop
-On the desktop layout, the station page and a group's page SHALL have a Back link to the screen the user came from.
+On the desktop layout, the station page, a group's page, Station lists and the Equalizer SHALL have a Back link to the screen the user came from.
 
 #### Scenario: Back from a station page
 - **WHEN** the app uses the desktop layout, and the user opened a station's page from a group's page and follows its Back link
@@ -135,7 +135,7 @@ Every screen SHALL show the player's current station, state, title and sleep tim
 - **THEN** Now playing shows the new title, and then Browse's player bar, or on a wide window the Now playing pane, shows it
 
 ### Requirement: Station logo
-Wherever a station's logo is shown, it SHALL be the user's picture for the station when it has one, the initials tile when the user chose it, and otherwise the logo from the station list. A tile with the station's initials SHALL replace a logo that's missing, that fails to load, or that is smaller than 48 px in width or height. The tile's color SHALL come from the station's ID, or its primary stream URL when it has no ID, so it's the same on every screen and after a restart.
+On the app's screens, a station's logo SHALL be the user's picture for the station when it has one, the initials tile when the user chose it, and otherwise the logo from the station list. A tile with the station's initials SHALL replace a logo that's missing, that fails to load, or that is smaller than 48 px in width or height. The tile's color SHALL come from the station's ID, or its primary stream URL when it has no ID, so it's the same on every screen and after a restart.
 
 #### Scenario: No logo
 - **WHEN** a station named `Jazz Lounge` has no logo
@@ -158,7 +158,7 @@ Wherever a station's logo is shown, it SHALL be the user's picture for the stati
 - **THEN** Browse, the player bar and Now playing show the user's picture
 
 ### Requirement: A logo shows its whole picture
-Wherever a station's or a group's logo shows a picture, the whole picture SHALL show in the logo's square spot, as large as fits, centred. A picture that isn't square SHALL leave the spot's background on the two sides it doesn't reach, and SHALL NOT be cropped or stretched. A square picture SHALL fill the spot. This SHALL hold for the user's pictures and for the logos from station lists.
+Wherever a station's or a group's logo shows a picture on the app's screens, the whole picture SHALL show in the logo's square spot, as large as fits, centred. A picture that isn't square SHALL leave the spot's background on the two sides it doesn't reach, and SHALL NOT be cropped or stretched. A square picture SHALL fill the spot. This SHALL hold for the user's pictures and for the logos from station lists.
 
 #### Scenario: Wide picture
 - **WHEN** the user gives a station a picture 600 by 400 px
@@ -170,7 +170,7 @@ Wherever a station's or a group's logo shows a picture, the whole picture SHALL 
 
 #### Scenario: Square picture
 - **WHEN** a station's logo from its station list is 256 by 256 px
-- **THEN** it fills each of the station's logo spots, as before
+- **THEN** it fills each of the station's logo spots
 
 #### Scenario: Every spot
 - **WHEN** a station with a wide picture shows in Browse, in the player bar, on Now playing and on its station page, and a group with a tall picture shows on the Groups screen and its page, in both layouts, and in the desktop layout's side bar
@@ -188,7 +188,7 @@ On Android, when the system ends the screens' renderer while the app is in the b
 - **THEN** the app shows the station as stopped
 
 ### Requirement: Phone layout with tabs
-The phone layout SHALL have a top bar with the screen's title, and a mini-player above the bottom of the screen on every screen except Now playing and the selected station's own page, which have the player's controls themselves. Tabs at the bottom SHALL link to Browse, Groups and Settings. Tapping the mini-player SHALL open Now playing. Now playing, the station page and a group's page SHALL have a Back button in the top bar, to the screen the user came from.
+The phone layout SHALL have a top bar with the screen's title, and a mini-player above the bottom of the screen on every screen except Now playing and the selected station's own page, which have the player's controls themselves. Tabs at the bottom SHALL link to Browse, Groups and Settings. Tapping the mini-player SHALL open Now playing. Now playing, the station page, a group's page, Station lists and the Equalizer SHALL have a Back button in the top bar, to the screen the user came from.
 
 #### Scenario: Tab bar
 - **WHEN** the app uses the phone layout and shows Browse
@@ -211,7 +211,7 @@ The phone layout SHALL have a top bar with the screen's title, and a mini-player
 - **THEN** Browse is shown, with its search, filter and scroll position as the user left them
 
 ### Requirement: Top bar's title
-In the phone layout, the top bar's title SHALL be the screen's name: `Browse`, `Groups` or `Settings`. On the station page and on Now playing it SHALL be the name the app shows for the station, and on a group's page the group's name, and each SHALL follow a rename at once. Before any station is selected, Now playing's title SHALL be `Now playing`.
+In the phone layout, the top bar's title SHALL be the screen's name: `Browse`, `Groups`, `Settings`, `Station lists` or `Equalizer`. On the station page and on Now playing it SHALL be the name the app shows for the station, and on a group's page the group's name, and each SHALL follow a rename at once. Before any station is selected, Now playing's title SHALL be `Now playing`.
 
 #### Scenario: Station page on the phone
 - **WHEN** the app uses the phone layout and the user opens the page of `Jazz Lounge` from Browse

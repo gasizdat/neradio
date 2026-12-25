@@ -6,7 +6,7 @@ Keeps what the user made, their groups and their names and logos for stations, a
 ## Requirements
 
 ### Requirement: Kept across restarts and updates
-The app SHALL keep the user's groups, their order, names and logos, the stations in each group and their order, and the user's names and logos for stations. They SHALL be the same after the app restarts and after it's updated to a newer version.
+The app SHALL keep the user's groups, their order, names and logos, the stations in each group and their order, and the user's names, logos and equalizer settings (equalizer) for stations. They SHALL be the same after the app restarts and after it's updated to a newer version.
 
 #### Scenario: Restart
 - **WHEN** the user has created `Night drive` with two stations, renamed one of them, and the app restarts
@@ -71,18 +71,18 @@ The copy of a picture SHALL be scaled down to at most 512 px on its longer side,
 - **THEN** the app keeps a copy 640 by 48 px, and shows it
 
 ### Requirement: Stations the user's data refers to
-The app SHALL keep its own copy of each station that's in a group or has the user's name or logo, with the values it last had in its list. When a list holds the same station (station-lists), the list's values SHALL be used, and the copy updated to them. A station that's in no list any more SHALL stay known to the app from its copy, and Browse SHALL list it after the list's stations.
+The app SHALL keep its own copy of each station that's in a group, has the user's name, logo or equalizer setting, or played recently (recent-stations). At each start, when a list holds the same station (station-lists), the list's values SHALL be used, and the copy SHALL take them at the next save. A station in no list any more SHALL stay known from its copy. Browse SHALL list it after the lists' stations for a group, a name or a logo, and not for an equalizer setting or a recent play alone.
 
 #### Scenario: Station leaves its list
-- **WHEN** a station in Favorites is no longer in the list the app ships with, after an update
-- **THEN** Favorites still holds it, it still plays, and Browse lists it after the list's stations
+- **WHEN** a station in Favorites is in no list any more, after an update of its list
+- **THEN** Favorites still holds it, it still plays, and Browse lists it after the lists' stations
 
 #### Scenario: List changes the station
 - **WHEN** a station in Favorites gets another logo in its list
 - **THEN** Favorites shows the list's new logo
 
 ### Requirement: Unreadable data isn't overwritten
-When the app can't read the user's stored data, or it's from a newer version of the app, the app SHALL start as on a first run, and SHALL keep the unreadable data aside rather than overwrite it.
+When the app can't read the user's stored groups, recent stations, and names, logos and equalizer settings for stations, which it stores together, or they're from a newer version of the app, it SHALL start with Favorites only, and empty, and with none of the rest. It SHALL keep the unreadable data aside rather than overwrite it. The stored catalog (station-catalog), the lists the user added (list-sources) and the settings (settings) SHALL NOT be affected.
 
 #### Scenario: Damaged data
 - **WHEN** the stored data isn't something the app can read

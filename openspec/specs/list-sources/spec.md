@@ -56,7 +56,7 @@ A file or download over 32 MB, or that unpacks to over 32 MB, SHALL add nothing,
 - **THEN** no list is added, and the app says that the list is too large
 
 ### Requirement: Known stations are skipped
-A station in an added list that the app already knows, by the station-lists matching rules, SHALL NOT be listed again. It SHALL keep the values of the list that had it first, and the user's own name and logo SHALL stay. Once a list is added, the app SHALL say how many of its stations are new and how many another list, the catalog or one the user added, already has. A station known only from the user's data counts as new.
+A station in an added list that the app already knows, by the station-lists matching rules, SHALL NOT be listed again. It SHALL keep its values until the next start, and then have those of the first list that has it. The user's own name and logo SHALL stay. Once a list is added, the app SHALL say how many of its stations are new and how many another list, the catalog or one the user added, already has. A station known only from the user's data counts as new.
 
 #### Scenario: Station already in the catalog
 - **WHEN** the user adds a list of 3 stations, and one of them has the ID of a catalog station
@@ -112,7 +112,7 @@ The built-in list's stations SHALL come first: the catalog's, or the starter lis
 - **THEN** S stays in Browse, in `club.json`'s place
 
 #### Scenario: List added while a removed list's station is shown
-- **WHEN** the user removed a list whose station A is in Favorites, and then adds `club.json`
+- **WHEN** the user removed a list whose station A is in Favorites and in no other list, and then adds `club.json`, which doesn't have A
 - **THEN** Browse lists `club.json`'s new stations before A
 
 ### Requirement: Lists that add nothing
@@ -157,7 +157,7 @@ Once a list is added, the app SHALL offer to make a group of its stations, named
 Each of the user's lists SHALL have a button that removes it. Its stations SHALL leave Browse at once, except those another list also has, and those the user's data refers to: in a group, or with the user's name or logo (user-library). Those SHALL stay, and still play. The catalog SHALL NOT be removable. A removal SHALL be a change that "Saved at each change" (user-library) covers, one that can't be saved included.
 
 #### Scenario: Remove a list
-- **WHEN** the user removes `kitchen.json`, whose station A is in Favorites and whose station B is in no group
+- **WHEN** the user removes `kitchen.json`, whose station A is in Favorites and whose station B is in no group and unchanged, and no other list has them
 - **THEN** B leaves Browse, and A stays in Favorites, still plays, and stays in Browse after the lists' stations
 
 #### Scenario: Station another list has
@@ -176,12 +176,12 @@ Each of the user's lists SHALL have a button that removes it. Its stations SHALL
 When a list is removed, the app SHALL say that it was removed and, when any of its stations stay for the user's data, how many.
 
 #### Scenario: Removal message
-- **WHEN** the user removes a list whose station A is in Favorites, whose station C they renamed, and whose station B is in no group and unchanged
+- **WHEN** the user removes a list whose station A is in Favorites, whose station C they renamed, and whose station B is in no group and unchanged, and no other list has them
 - **THEN** the app says that the list was removed, and that 2 of its stations stay
 - **AND** removing a list none of whose stations is grouped or changed says only that the list was removed
 
 ### Requirement: Station lists screen
-The Station lists screen SHALL list the catalog first, marked as built in, with how many stations it has. Then it SHALL list the user's lists in the order they were added, each with its name, where it comes from, how many stations it has, and its remove button. A list's name SHALL be its file's name, or the last part of its web address's path, or its host when the path has none.
+The Station lists screen SHALL list the catalog first, marked as built in, with how many stations the built-in list has. Then it SHALL list the user's lists in the order they were added, each with its name, where it comes from, how many stations it has, and its remove button. A list's name SHALL be its file's name, or the last part of its web address's path, or its host when the path has none.
 
 #### Scenario: Catalog and one list
 - **WHEN** the user added `https://example.org/lists/club.json` with 12 stations, and opens Station lists
@@ -189,4 +189,4 @@ The Station lists screen SHALL list the catalog first, marked as built in, with 
 
 #### Scenario: No lists of the user's
 - **WHEN** the user has added no list and opens Station lists
-- **THEN** it shows the catalog and the "Add a list" button only
+- **THEN** it shows the catalog and the button for "Add a list" only

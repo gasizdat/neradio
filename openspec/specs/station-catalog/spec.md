@@ -42,7 +42,7 @@ Each catalog station SHALL have a UUID that stays the same in later releases whi
 - **THEN** it has the same ID in both
 
 #### Scenario: Station moves to another URL
-- **WHEN** a station's stream URL changes from one release to the next, its old URL is gone from IPRD, and no other station of the last release whose URL is gone has its name and country
+- **WHEN** a station's stream URL changes from one release to the next, its old URL is gone from IPRD, and no other station of the last release whose URL is gone, and no other station with a new URL, has its name and country
 - **THEN** it keeps its ID
 
 #### Scenario: Two stations with one name
@@ -54,7 +54,7 @@ Each catalog station SHALL have a UUID that stays the same in later releases whi
 - **THEN** both get new IDs
 
 #### Scenario: Name match ignores letter case
-- **WHEN** a station's URL changes, its old URL is gone, and its name changes from `Radio X` to `RADIO X`
+- **WHEN** a station's URL changes, its old URL is gone, its name changes from `Radio X` to `RADIO X`, and no other station has that name
 - **THEN** it keeps its ID
 
 #### Scenario: New station
@@ -126,5 +126,5 @@ A catalog downloaded while the app lists its starter list SHALL take effect at o
 - **THEN** after the catalog takes effect, Favorites still holds the station, under the user's name
 
 #### Scenario: Favorite leaves the catalog
-- **WHEN** a station in Favorites and in the group `Night drive` isn't in a newer catalog, and the app restarts
-- **THEN** Favorites and `Night drive` still hold it, it plays from the stream URL it last had, and Browse lists it after the catalog's stations
+- **WHEN** a station in Favorites and in the group `Night drive` isn't in a newer catalog, nor in another list, and the app restarts
+- **THEN** Favorites and `Night drive` still hold it, it plays from the stream URL in the app's copy (user-library), and Browse lists it after the catalog's stations

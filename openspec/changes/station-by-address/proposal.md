@@ -30,8 +30,8 @@ These choices are proposed here for the owner's review:
 - **Only the title and the address are read** from a playlist file. The logos and genres that some
   `.m3u` files carry (`tvg-logo`, `group-title`) are left out.
 - **The address can't be edited.** The station is deleted and added again.
-- **A station of a removed list comes back as that list had it**, under the typed name, while the app still knows
-  it, as it does a recently played one.
+- **A station that Browse no longer lists comes back as its list had it**, under the typed name, while the app
+  still knows it, as it does a recently played one.
 - **An update that holds no stations is ignored**, for JSON lists too, as adding such a list is refused.
 - **"Delete station" is only on the station's own page**, not on Now playing or in the wide window's pane.
 
@@ -45,8 +45,8 @@ These choices are proposed here for the owner's review:
 ### Modified Capabilities
 
 - `list-sources`: "Adding a list from a file" reads the new formats too, the group made from a list is
-  named without their endings, removing a list keeps a station that the user added by its address, an update
-  without stations is ignored, and the Station lists screen has "Add a station".
+  named without their endings, removing a list keeps a station that the user added by its address, and counts it
+  in "Removal message", an update without stations is ignored, and the Station lists screen has "Add a station".
 - `browse`: "Search results" offers to add a station when nothing matches, and the user's own stations
   come last in Browse.
 - `station-lists`: "Station list document" leaves room for playlist files.

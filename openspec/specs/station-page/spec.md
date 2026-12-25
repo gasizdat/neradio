@@ -21,7 +21,7 @@ Tapping a station's row in Browse or on a group's page, outside its buttons, SHA
 - **THEN** the station plays, and its page doesn't open
 
 ### Requirement: What the station page shows
-The station page SHALL show the station's logo, large; the name the app shows; the star, a large play button, the sleep timer button (now-playing) and a "Name and logo" button; and what the station list says about it: its genres, country, language and bitrate, each only where the station has them. While the station is the selected one, the page SHALL also show its status and track title, as Now playing's status says (now-playing). For any other station it SHALL show neither.
+The station page SHALL show the station's logo, large; the name the app shows; the star, a large play button, the sleep timer button (now-playing) and a "Name and logo" button; and the genres, country, language and bitrate its list gives it, each only where it has them. While the station is the selected one, the page SHALL also show its status, track title, buffered audio and "Equalizer" button, as Now playing does (now-playing). For any other station it SHALL show none of these four.
 
 #### Scenario: Station with every detail
 - **WHEN** the user opens the page of a station with genres, a country, a language and a bitrate in its list
@@ -105,7 +105,7 @@ For a station with a setting of its own on the equalizer (equalizer), the page S
 - **THEN** the station keeps both its name and its logo, the app says that the change couldn't be saved, and the sheet stays open with `Glitch` and the picture
 
 ### Requirement: Groups on the station page
-The station page SHALL list the groups that contain the station, in the order the groups are listed, each with a button that removes the station from that group. An "Add to group" button SHALL open the "Add to group" sheet for the station. With no group containing it, the button SHALL read "Add to a group".
+The station page SHALL list the groups that contain the station, as "The groups that contain a station" (groups) says, each with a button that removes the station from that group. An "Add to group" button SHALL open the "Add to group" sheet for the station. With no group containing it, the button SHALL read "Add to a group".
 
 #### Scenario: Station in two groups
 - **WHEN** the user opens the page of a station that's in Favorites and in `Night drive`
@@ -143,18 +143,18 @@ The "Add to group" sheet SHALL list every group, in their order, each with its l
 - **THEN** no group is created, and the app says that the change couldn't be saved
 
 ### Requirement: No longer in a list note
-The page of a station that's in no list any more, and is known only from the user's data (user-library), SHALL say that the station is in none of the station lists any more, and, when the station is in a group, that it stays in its groups. The station SHALL still play, and stay in its groups. The page of a station that is in a list, the catalog or one the user added, SHALL NOT show the note.
+The page of a station that's in no list any more SHALL say that the station is in none of the station lists any more, and, when the station is in a group, that it stays in its groups. The station SHALL still play, and stay in its groups. The page of a station that is in a list, the catalog or one the user added, SHALL NOT show the note.
 
 #### Scenario: Station left the catalog
-- **WHEN** a station in Favorites is no longer in the catalog and the user opens its page
+- **WHEN** a station in Favorites is no longer in the catalog, nor in another list, and the user opens its page
 - **THEN** the page says that it's in none of the station lists any more, and its play button still plays it
 
 #### Scenario: Station of a removed list
-- **WHEN** the user removed a list, and opens the page of one of its stations that's in Favorites
+- **WHEN** the user removed a list, and opens the page of one of its stations that's in Favorites and in no other list
 - **THEN** the page says that it's in none of the station lists any more, and that it stays in its groups
 
 #### Scenario: Renamed station of a removed list, in no group
-- **WHEN** the user removed a list, and opens the page of one of its stations that they renamed and that's in no group
+- **WHEN** the user removed a list, and opens the page of one of its stations that they renamed and that's in no other list and in no group
 - **THEN** the page says that it's in none of the station lists any more, and doesn't mention groups
 
 #### Scenario: Station in the catalog

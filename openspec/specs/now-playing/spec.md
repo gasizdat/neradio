@@ -24,7 +24,7 @@ Now playing SHALL show the same status as the player bar's status line. When the
 - **THEN** Now playing says it's stopped, and that Play tunes in to the live broadcast
 
 #### Scenario: Unsupported format
-- **WHEN** playback stopped because no stream of the station can be played
+- **WHEN** playback stopped because no stream of the station is in a format the app can play
 - **THEN** Now playing says that the station's format isn't supported
 
 ### Requirement: Play and stop on Now playing
@@ -35,7 +35,7 @@ Now playing SHALL have a large button that plays the selected station when it's 
 - **THEN** playback stops, and then the station plays from its live broadcast
 
 ### Requirement: Setting the sleep timer from the screens
-Now playing and the player bar SHALL have a sleep timer button. It SHALL offer a choice of 15, 30, 45, 60 and 90 minutes. Choosing one SHALL set the sleep timer, also while no station plays.
+While a station is selected, Now playing and, in the desktop layout, the player bar SHALL have a sleep timer button. It SHALL offer a choice of 15, 30, 45, 60 and 90 minutes. Choosing one SHALL set the sleep timer, also while no station plays.
 
 #### Scenario: Set the timer
 - **WHEN** a station plays and the user chooses 30 minutes from the sleep timer button

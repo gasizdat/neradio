@@ -6,7 +6,7 @@ Defines how the app plays a radio station: the stream formats it plays, the trac
 ## Requirements
 
 ### Requirement: One station at a time
-One station SHALL be selected at a time, and apart from a switch between stations only the selected station SHALL be heard. Playing a station SHALL make it the selected station at once. The station that was selected SHALL stop at once when its connection has ended and nothing of it is heard, and otherwise SHALL play on as in "Crossfade between stations": until the new one is ready, or until the switch is cancelled.
+One station SHALL be selected at a time, and apart from a switch between stations only the selected station SHALL be heard. Playing a station SHALL make it the selected station at once. The station that was selected SHALL stop at once when nothing of it is heard, unless it rebuffers, and otherwise SHALL play on as in "Crossfade between stations": until the new one is ready, or until the switch is cancelled.
 
 #### Scenario: Playing another station
 - **WHEN** a station is playing and the user plays another one
@@ -32,7 +32,7 @@ Stopping SHALL disconnect from the stream and end any reconnecting. The station 
 - **THEN** the app makes no further connection attempts
 
 ### Requirement: Stream formats
-The app SHALL play streams in these formats: MP3; AAC, including HE-AAC; Ogg Vorbis; Opus in Ogg; and HLS with AAC audio.
+The app SHALL play streams in these formats: MP3; AAC, including HE-AAC; Ogg Vorbis; Opus in Ogg; and HLS with AAC audio, in MPEG-TS or packed-audio segments. HLS with segments in fragmented MP4 SHALL count as a format the app can't play, as "Unsupported formats" says.
 
 #### Scenario: MP3 stream
 - **WHEN** the user plays a station whose stream is MP3
@@ -55,7 +55,7 @@ The app SHALL play streams in these formats: MP3; AAC, including HE-AAC; Ogg Vor
 - **THEN** it plays
 
 #### Scenario: HLS stream
-- **WHEN** the user plays a station whose stream URL is an HLS playlist with AAC audio
+- **WHEN** the user plays a station whose stream URL is an HLS playlist with AAC audio in MPEG-TS segments
 - **THEN** it plays
 
 ### Requirement: Plain-http streams
@@ -139,7 +139,7 @@ While a station plays, the app SHALL show the track title the stream reports: IC
 
 #### Scenario: New title
 - **WHEN** an MP3 stream reports the title `Artist A - Song 1`, then `Artist B - Song 2`
-- **THEN** the app shows `Artist B - Song 2`, and that counts as one title change
+- **THEN** the app shows `Artist B - Song 2`, and each of the two titles counts as a title change
 
 #### Scenario: Title in an Ogg stream
 - **WHEN** an Ogg Vorbis stream starts a new track whose comments carry a new title
@@ -221,7 +221,7 @@ The app SHALL connect in rounds. A round tries each stream of the station that h
 The first round SHALL start at once, and each later one after a wait of 1, 2, 4, 8 and 16 seconds, in that order, then 30 seconds for every round after that. A lost connection SHALL NOT restart this sequence. It starts over only when the user plays a station, when a station plays again after an interruption, when the network changes, or once a connection has held for 60 seconds since its audio started, rebuffering included. The app SHALL keep reconnecting until playback stops.
 
 #### Scenario: Every stream keeps failing
-- **WHEN** a connection is lost and every round fails
+- **WHEN** a connection that has held for 60 seconds since its audio started is lost, and every round after it fails
 - **THEN** the rounds start at once, then after waits of 1, 2, 4, 8, 16, 30, 30 seconds, and so on
 
 #### Scenario: Long outage
@@ -241,7 +241,7 @@ The first round SHALL start at once, and each later one after a wait of 1, 2, 4,
 - **THEN** the first round starts at once
 
 ### Requirement: Network changes
-While a station plays or reconnects, and the device switches to another network or connects to one after having none, the app SHALL start the sequence in "Waits between rounds" over, with its first round at once. It SHALL drop the old connection, even if audio still arrives on it; abandon a round under way; and skip any wait in progress.
+While a station connects, plays or reconnects, and the device switches to another network or connects to one after having none, the app SHALL start the sequence in "Waits between rounds" over, with its first round at once. It SHALL drop the old connection, even if audio still arrives on it; abandon a round under way; and skip any wait in progress.
 
 #### Scenario: Wi-Fi to cellular
 - **WHEN** a station plays over Wi-Fi on a phone, and the phone switches to cellular
@@ -263,10 +263,10 @@ While it reconnects, the app SHALL keep playing the audio it has already buffere
 - **THEN** the station plays on without silence
 
 ### Requirement: No repeated audio after an HLS reconnect
-After an HLS stream reconnects, the station SHALL go on with the segment that follows the last one the app downloaded, so no audio plays twice. When the playlist no longer lists that segment, the station SHALL go on from the live broadcast.
+After an HLS stream reconnects, the station SHALL go on with the segment that follows the last one the app downloaded, so no audio plays twice. Segments of a connection whose audio never played SHALL NOT count. When no segment counts, or the playlist no longer lists the next one, the station SHALL go on from the live broadcast.
 
 #### Scenario: HLS reconnect
-- **WHEN** an HLS stream's connection is lost after the app downloaded its segment 100, and the playlist the app reconnects to lists segments 98 to 105
+- **WHEN** an HLS stream plays, and its connection is lost after the app downloaded its segment 100, and the playlist the app reconnects to lists segments 98 to 105
 - **THEN** the station goes on with segment 101, and nothing from segments 98 to 100 plays again
 
 #### Scenario: HLS reconnect after a long outage
@@ -346,7 +346,7 @@ On Android, when a phone call, or anything else that takes the audio for a while
 - **THEN** the station doesn't play when the call ends
 
 ### Requirement: Short prompts from other apps
-On Android, while another app plays a short prompt, such as a navigation instruction, the app SHALL lower its volume to the level chosen under "Music under prompts" (settings), and restore it after the prompt. A choice made during a prompt SHALL apply from the next one. On Windows nothing is required.
+On Android, while another app plays a short prompt, such as a navigation instruction, the app SHALL lower its volume to the level chosen under "Music under prompts" (settings), and restore it after the prompt, or once the user plays a station during it, unless that cancels a switch. A choice made during a prompt SHALL apply from the next one. On Windows nothing is required.
 
 #### Scenario: Navigation prompt
 - **WHEN** a navigation app speaks an instruction while a station plays on Android
@@ -383,7 +383,7 @@ On Android, when wired headphones are unplugged or a Bluetooth audio device disc
 - **THEN** the station keeps playing through the new default output device
 
 ### Requirement: Crossfade between stations
-When the user plays a station while another is audible, the old one SHALL play on, and keep downloading, until the new one has buffered enough to start. Then, with the crossfade setting (settings) on, the old one's connection SHALL close, and over 2 seconds the old one SHALL fade out and the new one fade in. With the setting off, the old one SHALL fall silent at once as the new one starts. A change of the setting SHALL apply from the next switch; a crossfade under way SHALL finish as it started.
+When the user plays a station while another is audible, the old one SHALL play on, and keep downloading, until the new one has buffered enough to start. Then, with the crossfade setting (settings) on, the old one's connection SHALL close, and over 2 seconds the old one SHALL fade out and the new one fade in. With the setting off, the old one SHALL fall silent at once as the new one starts. The setting SHALL be read when the new one is ready; a crossfade under way SHALL finish as it started.
 
 #### Scenario: Switch with no pause
 - **WHEN** a station plays and the user plays another one, which connects and buffers in 3 seconds
@@ -505,7 +505,7 @@ When the station's connection ends while it rebuffers, because the connection is
 - **THEN** the old one falls silent and doesn't play again, and the new one plays on
 
 ### Requirement: Rebuffering counts as playing
-While the selected station rebuffers, it SHALL count as playing for every other requirement: stopping it, the sleep timer, an interruption, a network change, a switch to another station, background playback, and the screens' play and stop buttons. The one exception is the waves around the play button (station-page), which show only while the station's state is Playing.
+While the selected station rebuffers, it SHALL count as playing for every other requirement: stopping it, the sleep timer, an interruption, a network change, a switch to another station, background playback, and the screens' play and stop buttons. The exceptions are the waves around the play button (station-page), which show only while the station's state is Playing, and the text that the status line (app-shell) and the system media controls show in place of the title.
 
 #### Scenario: Stop while rebuffering
 - **WHEN** a station rebuffers and the user presses its stop button in Browse
@@ -609,7 +609,7 @@ While the selected station connects, reconnects or rebuffers, the system media c
 
 #### Scenario: Call on Android
 - **WHEN** a phone call stops playback on Android
-- **THEN** the notification and the lock screen show `Waiting for the call or alarm to end` and the station's name, until the station plays again when the call ends
+- **THEN** the notification and the lock screen show `Waiting for the call or alarm to end` and the station's name until the call ends, and then `Connecting…` until the station plays again
 
 #### Scenario: Connecting, reconnecting and rebuffering on Windows
 - **WHEN** a station connects, reconnects or rebuffers on Windows
@@ -620,7 +620,7 @@ While the selected station connects, reconnects or rebuffers, the system media c
 - **THEN** the system media controls show its current track title, or the station's name when it reports none, and no longer the status
 
 ### Requirement: The new station's first round decides a switch
-In a switch between stations, the new station's first round SHALL decide the switch: the round started when the user plays it, or after a network change before it's ready. If no stream of it plays in that round, for any reason, the switch SHALL be cancelled: the new station stops, the old one is selected again and plays on, and the app SHALL say that the new station couldn't be reached. Playing the old station again before then SHALL cancel the switch with no message and no new connection.
+In a switch between stations, the new station's first round SHALL decide: the one started when the user plays it, or after a network change before it's ready. If no stream of it plays in that round, for any reason, the switch SHALL be cancelled: the new station stops, the old one is selected again and plays on, and the app SHALL say that the new one couldn't be reached. Playing the old one again before then SHALL cancel it too, with no message, and SHALL NOT count as the user playing a station.
 
 #### Scenario: New station answers an HTTP error
 - **WHEN** a station plays and the user plays another one, whose only stream answers 401
@@ -644,4 +644,4 @@ In a switch between stations, the new station's first round SHALL decide the swi
 
 #### Scenario: Plain Play of a station that can't be reached
 - **WHEN** nothing plays, and the user plays a station whose streams all fail to connect
-- **THEN** the app keeps reconnecting to it, as it does today
+- **THEN** the app keeps reconnecting to it

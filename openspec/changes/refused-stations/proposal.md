@@ -16,7 +16,8 @@ tell a station that's closed to them from a bad network.
 - A station that has played since the user pressed Play is never stopped for this, also after a call, so
   an evening's listening survives a server that refuses for a while.
 
-It changes how Q28 (reconnecting) ends for these stations only, and settles no open question.
+It narrows Feature 5 (restoring lost connections) and changes how Q28 (reconnecting) ends for these
+stations only. It settles no open question.
 
 These choices are proposed here for the owner's review:
 

@@ -20,7 +20,7 @@ When six rounds in a row, with no network change or interruption between them, e
 
 #### Scenario: Expired key
 - **WHEN** the user plays a station whose only stream answers 401 each time
-- **THEN** the app shows that it's reconnecting for six rounds, then playback stops, the app says that the station isn't available, and it doesn't retry
+- **THEN** the app shows that it's connecting, and after the first round that it's reconnecting; after six rounds playback stops, the app says that the station isn't available, and it doesn't retry
 
 #### Scenario: Refused for a moment
 - **WHEN** a station's only stream answers 403 in two rounds, and sends audio in the third
@@ -76,7 +76,7 @@ A stream that sends audio in a format the app can't play SHALL be skipped until 
 - **THEN** the app counts each attempt as a failed connection and keeps retrying, and the station plays after the user logs in
 
 ### Requirement: The new station's first round decides a switch
-In a switch between stations, the new station's first round SHALL decide: the one started when the user plays it, or after a network change before it's ready. If no stream of it plays in that round, for any reason, the switch SHALL be cancelled: the new station stops, the old one is selected again and plays on, and the app SHALL say that the new one couldn't be reached. Playing the old station again before then SHALL cancel the switch with no message and no new connection.
+In a switch between stations, the new station's first round SHALL decide: the one started when the user plays it, or after a network change before it's ready. If no stream of it plays in that round, for any reason, the switch SHALL be cancelled: the new station stops, the old one is selected again and plays on, and the app SHALL say that the new one couldn't be reached. Playing the old one again before then SHALL cancel it too, with no message, and SHALL NOT count as the user playing a station.
 
 #### Scenario: New station answers an HTTP error
 - **WHEN** a station plays and the user plays another one, whose only stream answers 401
@@ -100,10 +100,10 @@ In a switch between stations, the new station's first round SHALL decide: the on
 
 #### Scenario: Plain Play of a station that can't be reached
 - **WHEN** nothing plays, and the user plays a station whose streams all fail to connect, and not all by refusing (401 or 403)
-- **THEN** the app keeps reconnecting to it, as it does today
+- **THEN** the app keeps reconnecting to it
 
 ### Requirement: One station at a time
-One station SHALL be selected at a time, and apart from a switch between stations only the selected station SHALL be heard. Playing a station SHALL make it the selected station at once. The station that was selected SHALL stop at once when its connection has ended and nothing of it is heard, and otherwise SHALL play on as in "Crossfade between stations": until the new one is ready, or until the switch is cancelled.
+One station SHALL be selected at a time, and apart from a switch between stations only the selected station SHALL be heard. Playing a station SHALL make it the selected station at once. The station that was selected SHALL stop at once when nothing of it is heard, unless it rebuffers, and otherwise SHALL play on as in "Crossfade between stations": until the new one is ready, or until the switch is cancelled.
 
 #### Scenario: Playing another station
 - **WHEN** a station is playing and the user plays another one
@@ -144,7 +144,7 @@ The app SHALL download a playlist each time a round reaches it, and SHALL try th
 The first round SHALL start at once, and each later one after a wait of 1, 2, 4, 8 and 16 seconds, in that order, then 30 seconds for every round after that. A lost connection SHALL NOT restart this sequence. It starts over only when the user plays a station, when a station plays again after an interruption, when the network changes, or once a connection has held for 60 seconds since its audio started, rebuffering included. The app SHALL keep reconnecting until playback stops.
 
 #### Scenario: Every stream keeps failing
-- **WHEN** a connection is lost and every round fails
+- **WHEN** a connection that has held for 60 seconds since its audio started is lost, and every round after it fails
 - **THEN** the rounds start at once, then after waits of 1, 2, 4, 8, 16, 30, 30 seconds, and so on
 
 #### Scenario: Long outage

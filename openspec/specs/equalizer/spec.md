@@ -105,7 +105,7 @@ Each station SHALL play with its own setting, or the global one, from its first 
 - **THEN** it plays on with its own setting
 
 #### Scenario: Change while connecting
-- **WHEN** the user plays a station that takes seconds to connect, and chooses Rock as the global setting before it plays
+- **WHEN** the user plays a station with no setting of its own that takes seconds to connect, and chooses Rock as the global setting before it plays
 - **THEN** the station's first audio plays with Rock
 
 #### Scenario: Global change during a cancelled switch
@@ -143,4 +143,4 @@ On a station's setting, the Equalizer screen SHALL name the station, say whether
 
 #### Scenario: Link to the global setting
 - **WHEN** the user opens the Equalizer screen from Now playing, and follows "Edit the global setting"
-- **THEN** the global setting's screen opens, with no link back to a station's setting
+- **THEN** the global setting's screen opens, and apart from Back it has no link to a station's setting

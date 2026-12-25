@@ -72,7 +72,7 @@ A playlist file SHALL be read as UTF-8. One that isn't valid UTF-8 SHALL be read
 - **THEN** Browse lists `Радио Джаз` as before
 
 ### Requirement: Entries that are one station
-Entries of a playlist file that follow one another with the same title SHALL be one station: the first one's address is its primary stream, and the others' are its alternates, in the file's order. Titles SHALL be compared without regard to letter case and to a server's number. Entries without a title SHALL each be a station.
+Entries of a playlist file that follow one another with the same title SHALL be one station: the first one's address is its primary stream, and the others' are its alternates, in the file's order. Titles SHALL be compared without regard to letter case and to a server's number. Entries without a title SHALL each be a station. "Each station appears once per list" (station-lists) SHALL then apply, as to any list.
 
 #### Scenario: One station on four servers
 - **WHEN** a PLS file has four entries, titled `Groove Salad (#1): chilled beats` to `Groove Salad (#4): chilled beats`

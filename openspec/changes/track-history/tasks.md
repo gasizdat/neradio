@@ -8,7 +8,7 @@
   noted", "How much is kept", "History of a station that's gone" and "History that can't be saved or read", for a
   station whose list changes its addresses in two steps, and for one that only an equalizer setting keeps known.
   Once own stations (#145) are built, also for one in no group that isn't recent, which keeps its history, and for
-  deleting one. On the phone, time the write of 50 full histories.
+  "Deleted and added again". On the phone, time the write of 50 full histories.
 - [ ] 1.3 Clearing one station's, undone when the write fails. Verify with Core tests: the song that's on not
   coming back, "Clear that can't be saved" and "Clear while the saved history can't be opened".
 
@@ -25,4 +25,5 @@
 
 ## Workflow follow-up
 
-- Archive the change in the implementation PR, so `openspec/specs/` describes what's built.
+- Archive the change in the implementation PR, so `openspec/specs/` describes what's built. It goes after
+  `station-by-address`, as its spec refers to own-stations.

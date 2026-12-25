@@ -33,7 +33,7 @@ The user SHALL be able to give any station the app knows either a picture of the
 - **THEN** the station shows the initials tile, not the list's logo
 
 ### Requirement: The user's name and logo show everywhere
-Where a station has the user's name or logo, the app SHALL show it in place of the list's: in Browse, Now playing, the player bar, and the system media controls on Windows and Android. A change SHALL show at once, also on the station that's playing. The initials tile SHALL take its letters from the name the app shows. On Android, a change to the selected station's name or logo SHALL NOT bring back a media notification that the user dismissed.
+Where a station has the user's name or logo, the app SHALL show it in place of the list's: in Browse, Now playing, the player bar, and the system media controls on Windows and Android, which show no logo when it's the initials tile. A change SHALL show at once, also on the station that's playing. The initials tile SHALL take its letters from the name the app shows. On Android, a change to the selected station's name or logo SHALL NOT bring back a media notification that the user dismissed.
 
 #### Scenario: Renamed station in Browse
 - **WHEN** a station named `SomaFM n5MD` in its list is renamed `Glitch`
@@ -64,7 +64,7 @@ Where a station has the user's name or logo, the app SHALL show it in place of t
 - **THEN** the notification shows the new picture, and is posted once for the change
 
 ### Requirement: The user's changes are marked
-Where the app shows a station with the user's name or logo, the user SHALL be able to tell that they changed it. Its row in Browse SHALL carry an `Edited` tag. The station page, and so Now playing, SHALL show its `Renamed` and `Your logo` notes (station-page). The system media controls carry no mark.
+The user SHALL be able to tell a station whose name or logo they changed. Its rows in Browse, on a group's page and under "Recently played" (recent-stations) SHALL carry an `Edited` tag. The station page, and so Now playing, SHALL show its `Renamed` and `Your logo` notes (station-page). Elsewhere, as on the player bar and in the system media controls, there's no mark.
 
 #### Scenario: Renamed station's row
 - **WHEN** the user renamed a station `Glitch`

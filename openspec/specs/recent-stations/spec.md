@@ -41,10 +41,10 @@ The recent stations and their order SHALL be the same after the app restarts and
 - **THEN** the station plays, the recent stations are as they were, and the app shows no message
 
 ### Requirement: Being recent keeps no station in Browse
-Browse SHALL NOT list a station only because it played recently. "Stations the user's data refers to" (user-library) SHALL NOT count recent stations among the ones Browse lists after the lists' stations.
+Browse SHALL NOT list a station only because it played recently, as "Stations the user's data refers to" (user-library) says.
 
 #### Scenario: Recent station of a removed list
-- **WHEN** the user removes a list whose station played recently, and the station is in no group and has no name or logo of the user's
+- **WHEN** the user removes a list whose station played recently, and the station is in no other list and in no group, and has no name or logo of the user's
 - **THEN** Browse no longer lists the station, and "Recently played" still does
 
 ### Requirement: The last station is selected at start

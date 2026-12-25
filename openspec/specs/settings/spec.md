@@ -87,7 +87,7 @@ Settings SHALL have an "Equalizer" row that opens the Equalizer screen (equalize
 - **THEN** the global setting is Flat, and the user's groups and stations' own equalizer settings are as they were
 
 ### Requirement: Music under prompts
-On Android, Settings SHALL have "Music under prompts", which says how far the station is lowered while another app plays a short prompt (playback), with four choices, the chosen one marked: Not lowered, Half, A fifth and Silent. A fifth SHALL be chosen until the user chooses another. A choice SHALL apply from the next prompt. It SHALL be a setting under "Settings are kept", "Unreadable settings" and "A setting that can't be saved". On Windows, Settings SHALL NOT show it.
+On Android, Settings SHALL have "Music under prompts", which sets how far "Short prompts from other apps" (playback) lowers the station, with four choices, the chosen one marked: Not lowered, Half, A fifth and Silent. A fifth SHALL be chosen until the user chooses another. "Music under prompts" SHALL be a setting under "Settings are kept", "Unreadable settings" and "A setting that can't be saved". On Windows, Settings SHALL NOT show it.
 
 #### Scenario: A fifth by default
 - **WHEN** the user opens Settings on Android for the first time
