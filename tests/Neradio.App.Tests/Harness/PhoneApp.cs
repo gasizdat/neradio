@@ -22,6 +22,7 @@ internal sealed partial class PhoneApp : AppSession
 
     private Process? _logcat;
     private bool _isForwarded;
+    private bool _hasPrompted;
     // Where the WebView's page starts on the screen, in its pixels, and their size in CSS pixels.
     private (int Left, int Top, double Scale)? _webView;
 
@@ -135,6 +136,30 @@ internal sealed partial class PhoneApp : AppSession
         ReadUntilAsync<(string? Title, string? Text)?>(NotificationAsync, (title, text));
 
     public async Task<bool> HasNotificationAsync() => await NotificationAsync() is not null;
+
+    // A notification's sound, over once this returns. Android's own UI plays it, and asks for the audio
+    // as a navigation app does for an instruction: for a moment, with others lowered.
+    public async Task PromptAsync()
+    {
+        var volume = await Adb.ShellAsync("cmd media_session volume --stream 5 --get");
+        var doNotDisturb = await Adb.ShellAsync("settings get global zen_mode");
+        Assert.SkipWhen(volume.Contains("volume is 0") || doNotDisturb.Trim() != "0", "The phone's notifications are silent.");
+        var earlier = await Adb.ShellAsync("dumpsys audio");
+        var before = Prompts(earlier).ToArray();
+        _hasPrompted = true;
+        await Adb.ShellAsync("cmd notification post neradio-app-tests Prompt");
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(20);
+        while (true)
+        {
+            var audio = await Adb.ShellAsync("dumpsys audio");
+            var client = Prompts(audio).Except(before).FirstOrDefault();
+            if (client is not null && audio.Split('\n').Any(line => line.Contains("abandonAudioFocus()") && line.Contains($"clientId={client} ")))
+                return;
+            if (DateTime.UtcNow > deadline)
+                throw new TimeoutException(client is null ? "The notification asked for no audio." : "The notification's sound didn't end.");
+            await Task.Delay(250);
+        }
+    }
 
     // Android's photo picker shows the newest picture first: the one just put in the tests' own folder
     // of the phone's pictures, which the run takes away again.
@@ -286,6 +311,9 @@ internal sealed partial class PhoneApp : AppSession
     protected override async Task CleanUpAsync()
     {
         await RunAsAsync($"rm -rf {TestFolder}");
+        // The shell can post a notification but not take it back: stopping the package it posts as does.
+        if (_hasPrompted)
+            await Adb.ShellAsync("am force-stop com.android.shell");
         await Adb.ScriptAsync($"""
             content delete --uri content://media/external/images/media --where "relative_path='Pictures/{Path.GetFileName(PictureFolder)}/'"
             rm -rf {PictureFolder}
@@ -318,6 +346,10 @@ internal sealed partial class PhoneApp : AppSession
         var next = sessions.IndexOf("package=", at + 1, StringComparison.Ordinal);
         return next < 0 ? sessions[at..] : sessions[at..next];
     }
+
+    // The clients that asked for the audio as a notification's sound does, in the audio service's dump.
+    private static IEnumerable<string> Prompts(string audio) =>
+        PromptPattern().Matches(audio).Select(prompt => prompt.Groups["client"].Value);
 
     // From the app's record of its notification up to the next record, so a match in it can't be
     // another app's. The dump also lists notifications that are gone, but not as records.
@@ -497,6 +529,10 @@ internal sealed partial class PhoneApp : AppSession
 
     [GeneratedRegex(@"_data=(?<path>[^\r\n]+)")]
     private static partial Regex DataPattern();
+
+    // Its req=3 is AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK.
+    [GeneratedRegex(@"requestAudioFocus\(\) .*clientId=(?<client>\S+) callingPack=com\.android\.systemui req=3 ")]
+    private static partial Regex PromptPattern();
 
     [GeneratedRegex(@"metadata: size=(?<size>\d+), description=(?<title>[^,\n]*), (?<artist>[^,\n]*),")]
     private static partial Regex MetadataPattern();
