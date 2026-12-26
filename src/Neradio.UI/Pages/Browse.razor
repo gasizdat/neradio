@@ -47,6 +47,7 @@
         else if (matching.Length == 0)
         {
             <p class="hint">No station matches “@Filter.Query.Trim()”.</p>
+            <div class="inline"><button class="btn" @onclick="() => _isAdding = true"><Icon Name="plus" />Add a station</button></div>
         }
         else
         {
@@ -59,6 +60,11 @@
                 </Virtualize>
             </div>
         }
+    }
+    @* Outside the empty search, which the added station can end before the sheet has opened its page. *@
+    @if (_isAdding)
+    {
+        <AddStationSheet Close="() => _isAdding = false" />
     }
 </div>
 
@@ -84,6 +90,7 @@
     // While the head has scrolled away, and while its drop-down is open.
     private bool _isCompact;
     private bool _isOpen;
+    private bool _isAdding;
     private DotNetObjectReference<Browse>? _self;
     private bool _isDisposed;
 

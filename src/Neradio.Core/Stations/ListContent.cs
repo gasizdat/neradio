@@ -9,8 +9,8 @@ public enum ListReading
     TooLarge,
 }
 
-// A list the user adds: station-list JSON, plain or gzipped, capped before and after unpacking. The
-// catalog has no cap.
+// A list the user adds: station-list JSON or a playlist file, plain or gzipped, capped before and after
+// unpacking. The catalog has no cap.
 public static class ListContent
 {
     public const int MaxSize = 32 * 1024 * 1024;
@@ -34,28 +34,30 @@ public static class ListContent
         }
     }
 
-    // Gzip is told by its first two bytes, not by a file's name.
-    public static async Task<(ListReading Reading, Station[] Stations)> ReadAsync(byte[] bytes)
+    // Gzip is told by its first two bytes, not by a file's name. The code page is for a playlist file that
+    // isn't UTF-8.
+    public static async Task<(ListReading Reading, Station[] Stations)> ReadAsync(byte[] bytes, int codePage)
     {
-        var json = bytes;
+        var content = bytes;
         if (bytes is [0x1f, 0x8b, ..])
         {
             using var packed = new MemoryStream(bytes);
             using var gzip = new GZipStream(packed, CompressionMode.Decompress);
             try
             {
-                json = await ReadCappedAsync(gzip, CancellationToken.None).ConfigureAwait(false);
+                content = await ReadCappedAsync(gzip, CancellationToken.None).ConfigureAwait(false);
             }
             // What GZipStream throws for data that isn't gzip after all.
             catch (InvalidDataException)
             {
                 return (ListReading.NotAList, []);
             }
-            if (json is null)
+            if (content is null)
                 return (ListReading.TooLarge, []);
         }
 
-        using var stream = new MemoryStream(json);
-        return StationListReader.TryRead(stream, out var stations) ? (ListReading.Read, stations) : (ListReading.NotAList, []);
+        using var json = new MemoryStream(content);
+        var isRead = StationListReader.TryRead(json, out var stations) || PlaylistFileReader.TryRead(content, codePage, out stations);
+        return isRead ? (ListReading.Read, stations) : (ListReading.NotAList, []);
     }
 }

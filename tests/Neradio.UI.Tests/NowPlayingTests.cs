@@ -47,6 +47,19 @@ public sealed class NowPlayingTests : ScreenContext
     }
 
     [Fact]
+    public void OwnStationHasNoDelete()
+    {
+        Load();
+        var (kitchen, _) = Library.AddStation(Stream, "Kitchen Radio");
+        Play(kitchen);
+
+        var now = Render<NowPlaying>();
+
+        Assert.Equal("Kitchen Radio", now.Find(".now-name").TextContent);
+        Assert.DoesNotContain("Delete station", now.Markup);
+    }
+
+    [Fact]
     public void NothingSelected()
     {
         var now = Render<NowPlaying>();

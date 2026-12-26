@@ -41,10 +41,10 @@ public abstract class ScreenContext : BunitContext
         Services.AddSingleton<IPicturePicker>(Picker);
         Services.AddSingleton<IListFilePicker>(ListPicker);
         Services.AddSingleton(new DeviceAudio(LowersForPrompts: true));
-        JSInterop.SetupVoid("history.back");
+        JSInterop.SetupVoid("history.back").SetVoidResult();
         // Answered: Browse watches its head once its scroll position is back.
         JSInterop.SetupVoid("neradio.restoreBrowseScroll").SetVoidResult();
-        JSInterop.SetupVoid("neradio.scrollToTop");
+        JSInterop.SetupVoid("neradio.scrollToTop").SetVoidResult();
         JSInterop.SetupVoid("neradio.watchBrowse", _ => true).SetVoidResult();
         JSInterop.SetupVoid("neradio.showFirstMatch").SetVoidResult();
         // A window narrower than 1280 px; a test of the pane sets its answer, and calls the shell as the

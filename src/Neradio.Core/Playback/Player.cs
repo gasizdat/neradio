@@ -105,6 +105,9 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         Session? session;
         lock (_gate)
         {
+            // A press that came in as it was deleted. Deselect stops one that got here before it.
+            if (library.IsDeleted(station))
+                return;
             if (_held?.Session.Station == station)
             {
                 runs = [_session!.Run];
@@ -144,6 +147,32 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         foreach (var run in runs)
             run?.Cancel();
         if (changed)
+            StateChanged?.Invoke();
+    }
+
+    // For a station that's deleted. The selected one stops as by the user's stop, and none is selected. The
+    // one switched from falls silent, and the switch ends: the selected station goes on with nothing to go
+    // back to.
+    public void Deselect(Station station)
+    {
+        CancellationTokenSource?[] runs;
+        bool isSelected;
+        lock (_gate)
+        {
+            isSelected = Station == station;
+            if (isSelected)
+            {
+                EndSleepTimer();
+                runs = End();
+                State = PlayerState.Stopped;
+                Station = null;
+            }
+            else
+                runs = [EndSwitchFrom(station)];
+        }
+        foreach (var run in runs)
+            run?.Cancel();
+        if (isSelected)
             StateChanged?.Invoke();
     }
 
@@ -426,6 +455,19 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         _audible = connection;
         _held = null;
         return held.Session.Run;
+    }
+
+    // Under the lock, when the station switched from is this one, held or fading out. Returns its run, to
+    // cancel, while it's held.
+    private CancellationTokenSource? EndSwitchFrom(Station station)
+    {
+        if (_leaving?.Station != station)
+            return null;
+        var held = _held;
+        _held = null;
+        _leaving.Audio?.Dispose();
+        _leaving = null;
+        return held?.Session.Run;
     }
 
     // A stop or a network change has ended the run, though its token may not be cancelled yet.

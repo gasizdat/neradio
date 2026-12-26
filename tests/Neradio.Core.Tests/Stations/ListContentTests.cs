@@ -18,7 +18,7 @@ public sealed class ListContentTests
     {
         var bytes = Encoding.UTF8.GetBytes(Kitchen);
 
-        var (reading, stations) = await ListContent.ReadAsync(bytes);
+        var (reading, stations) = await ListContent.ReadAsync(bytes, 1252);
 
         Assert.Equal(ListReading.Read, reading);
         Assert.Equal(["One", "Two", "Three"], stations.Select(station => station.Name));
@@ -29,10 +29,35 @@ public sealed class ListContentTests
     {
         var bytes = Gzip.Pack(Kitchen);
 
-        var (reading, stations) = await ListContent.ReadAsync(bytes);
+        var (reading, stations) = await ListContent.ReadAsync(bytes, 1252);
 
         Assert.Equal(ListReading.Read, reading);
         Assert.Equal(3, stations.Length);
+    }
+
+    // Both reach the JSON reader, not the playlist one.
+    [Theory]
+    [InlineData("\uFEFF")]
+    [InlineData("\r\n\r\n")]
+    public async Task JsonListAfterAByteOrderMarkOrABlankLine(string start)
+    {
+        var bytes = Encoding.UTF8.GetBytes(start + Kitchen);
+
+        var (reading, stations) = await ListContent.ReadAsync(bytes, 1252);
+
+        Assert.Equal(ListReading.Read, reading);
+        Assert.Equal(["One", "Two", "Three"], stations.Select(station => station.Name));
+    }
+
+    [Fact]
+    public async Task GzippedPlaylist()
+    {
+        var bytes = Gzip.Pack("#EXTM3U\n#EXTINF:-1,Jazz Lounge\nhttps://a.example/live");
+
+        var (reading, stations) = await ListContent.ReadAsync(bytes, 1252);
+
+        Assert.Equal(ListReading.Read, reading);
+        Assert.Equal("Jazz Lounge", Assert.Single(stations).Name);
     }
 
     // A PNG's header, and gzip's first two bytes before data that isn't gzip.
@@ -41,7 +66,7 @@ public sealed class ListContentTests
     [InlineData(new byte[] { 0x1f, 0x8b, 0xff, 0xff, 0xff, 0xff })]
     public async Task FileThatIsntAList(byte[] bytes)
     {
-        var (reading, stations) = await ListContent.ReadAsync(bytes);
+        var (reading, stations) = await ListContent.ReadAsync(bytes, 1252);
 
         Assert.Equal(ListReading.NotAList, reading);
         Assert.Empty(stations);
@@ -74,7 +99,7 @@ public sealed class ListContentTests
     {
         var bytes = PackedList(ListContent.MaxSize + 1024 * 1024);
 
-        var (reading, stations) = await ListContent.ReadAsync(bytes);
+        var (reading, stations) = await ListContent.ReadAsync(bytes, 1252);
 
         Assert.Equal(ListReading.TooLarge, reading);
         Assert.Empty(stations);

@@ -159,7 +159,8 @@ internal abstract class AppSession : IAsyncDisposable
         Page.EvaluateAsync<bool>($"!!{Find}({Js(selector)}, {Js(text)})");
 
     // Windows' session follows the app's a moment later, and a logo comes from the network.
-    public Task WaitForMediaControlsAsync(MediaInfo expected) => ReadUntilAsync(MediaControlsAsync, expected);
+    // Null once they show nothing of the app's.
+    public Task WaitForMediaControlsAsync(MediaInfo? expected) => ReadUntilAsync(MediaControlsAsync, expected);
 
     // The text of each shown element the selector matches.
     public Task<string[]> TextsAsync(string selector) =>

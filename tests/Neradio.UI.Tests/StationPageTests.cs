@@ -111,6 +111,93 @@ public sealed class StationPageTests : ScreenContext
     }
 
     [Fact]
+    public void StationTheUserAddedByItsAddress()
+    {
+        AddOwn();
+
+        var page = RenderPage("Kitchen Radio");
+
+        Assert.Empty(page.FindAll(".tag--warn"));
+        Assert.Single(DeleteButtons(page));
+    }
+
+    // Deleting an own station
+
+    [Fact]
+    public async Task DeleteAnOwnStation()
+    {
+        var station = AddOwn();
+        Library.Add(Library.Groups.First(), station);
+        Play(station);
+        var page = RenderPage("Kitchen Radio");
+
+        DeleteButtons(page).Single().Click();
+
+        Assert.Equal("Deleted Kitchen Radio.", Messages.Text);
+        Assert.DoesNotContain(station, await Library.GetShownAsync());
+        Assert.Empty(Library.Groups.First().Stations);
+        Assert.Null(Player.Station);
+        Assert.Equal(PlayerState.Stopped, Player.State);
+        JSInterop.VerifyInvoke("history.back", 1);
+        page.WaitForAssertion(() => AssertSaysDeleted(page));
+    }
+
+    [Fact]
+    public async Task DeleteThatCantBeSaved()
+    {
+        var station = AddOwn();
+        Library.Add(Library.Groups.First(), station);
+        Play(station);
+        var page = RenderPage("Kitchen Radio");
+        Folder.FailWritesTo = "library.json";
+
+        DeleteButtons(page).Single().Click();
+
+        Assert.Equal("The change couldn't be saved.", Messages.Text);
+        Assert.Contains(station, await Library.GetShownAsync());
+        Assert.Equal([station], Library.Groups.First().Stations);
+        Assert.Equal(PlayerState.Playing, Player.State);
+        JSInterop.VerifyNotInvoke("history.back");
+        Assert.Equal("Kitchen Radio", page.Find(".now-name").TextContent);
+    }
+
+    [Fact]
+    public void NoDeleteForACatalogsStation()
+    {
+        var page = RenderPage("Plain Station");
+
+        Assert.Empty(DeleteButtons(page));
+    }
+
+    // The button goes as the list comes in, with the page open.
+    [Fact]
+    public void NoDeleteOnceAListHasTheStation()
+    {
+        AddOwn();
+        var page = RenderPage("Kitchen Radio");
+
+        AddList("""{"name": "Kitchen One", "streams": ["https://k1.example/live"]}""");
+
+        page.WaitForAssertion(() => Assert.Empty(DeleteButtons(page)));
+    }
+
+    [Fact]
+    public void BackToADeletedStationsPage()
+    {
+        var station = AddOwn();
+        var app = RenderApp(Routes.OfStation(IndexOf("Kitchen Radio")));
+        app.WaitForAssertion(() => Assert.Equal("Kitchen Radio", app.Find(".topbar h1").TextContent));
+        NavigateTo("");
+        app.WaitForElement(".row");
+        Library.DeleteStation(station);
+
+        NavigateTo(Routes.OfStation(IndexOf("Kitchen Radio")));
+
+        app.WaitForAssertion(() => AssertSaysDeleted(app));
+        Assert.Equal("Station", app.Find(".topbar h1").TextContent);
+    }
+
+    [Fact]
     public void StationWithOnlyAName()
     {
         var page = RenderPage("Plain Station");
@@ -651,6 +738,22 @@ public sealed class StationPageTests : ScreenContext
 
         Assert.Equal("https://a.example/logo.png", page.Find(".sheet .logo img").GetAttribute("src"));
         Assert.Equal(Messages.PictureUnreadable, Messages.Text);
+    }
+
+    private Station AddOwn()
+    {
+        Load();
+        return Library.AddStation(new Uri("https://k1.example/live"), "Kitchen Radio").Station;
+    }
+
+    private static IEnumerable<AngleSharp.Dom.IElement> DeleteButtons(IRenderedComponent<StationPage> page) =>
+        page.FindAll(".now-controls .btn").Where(button => button.TextContent == "Delete station");
+
+    private static void AssertSaysDeleted<T>(IRenderedComponent<T> screen)
+        where T : Microsoft.AspNetCore.Components.IComponent
+    {
+        Assert.Equal("This station was deleted.", screen.Find(".page .hint").TextContent);
+        Assert.Empty(screen.FindAll(".page .star, .page .play-btn, .page .now"));
     }
 
     private ListEntry AddList(params string[] entries)

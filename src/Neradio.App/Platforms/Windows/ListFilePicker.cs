@@ -9,7 +9,7 @@ internal sealed class ListFilePicker : IListFilePicker
 {
     public async Task<(string Name, Stream Content)?> PickAsync()
     {
-        // No type filter: a list is .json or .json.gz, and the reader tells them apart.
+        // No type filter: a list has one of several endings, and the reader goes by the content.
         var file = await FilePicker.Default.PickAsync();
         if (file is null)
             return null;

@@ -26,9 +26,9 @@ HLS included, and passes the bytes to the audio engine. BASS decodes and mixes t
 Windows' own decoder handles AAC. The reasons are in the playback design,
 `openspec/changes/archive/2026-11-28-playback/design.md`.
 
-**The user's data is one file the core owns.** The user's groups and recent stations, and their own
-names, logos and equalizer settings for stations, are kept in `library.json` in the app's data
-folder, with their pictures beside it in `logos/`. The core reads and writes them through a
+**The user's data is one file the core owns.** The user's groups and recent stations, the stations
+they added by their address, and their own names, logos and equalizer settings for stations, are kept
+in `library.json` in the app's data folder, with their pictures beside it in `logos/`. The core reads and writes them through a
 data-folder interface that each app implements, and merges the stored stations with the list's, so
 the screens see one set of stations. The reasons are in the groups design,
 `openspec/changes/archive/2026-11-29-groups/design.md`.

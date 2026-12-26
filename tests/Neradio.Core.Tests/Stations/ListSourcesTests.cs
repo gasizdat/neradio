@@ -500,6 +500,103 @@ public sealed class ListSourcesTests
         Assert.Equal(_time.GetUtcNow(), entry.Checked);
     }
 
+    [Theory]
+    [InlineData("""{"version": 1, "stations": []}""")]
+    [InlineData("[playlist]\nnumberofentries=0\n")]
+    public async Task UpdateWithoutStations(string update)
+    {
+        var old = await AddFromUrlAsync(etag: "\"v1\"");
+        _time.Advance(TimeSpan.FromHours(25));
+        var sources = await StartAsync();
+        _http.Text(ListUrl, update);
+
+        await CheckAsync(sources);
+
+        var entry = Assert.Single(sources.Entries);
+        Assert.Equal(old.File, entry.File);
+        Assert.Equal("\"v1\"", entry.ETag);
+        Assert.Equal(_time.GetUtcNow(), entry.Checked);
+        var stations = await StationsAtStartAsync();
+        Assert.Equal(["One", "Two", "Three"], stations.Select(station => station.Name));
+    }
+
+    // Playlist files
+
+    [Fact]
+    public async Task PlsFromAWebAddress()
+    {
+        var url = new Uri("https://example.org/kitchen.pls");
+        _http.Text(url, "[playlist]\nFile1=https://a.example/live\nTitle1=One\n", "audio/x-scpls");
+        var sources = await StartAsync();
+        var preparation = await sources.PrepareUrlAsync(url.AbsoluteUri);
+        sources.Add(preparation.List!);
+        Assert.Empty((await StartAsync()).Due());
+
+        _time.Advance(TimeSpan.FromHours(25));
+        _http.Text(url, "[playlist]\nFile1=https://a.example/live\nTitle1=One\nFile2=https://b.example/live\nTitle2=Two\n", "audio/x-scpls");
+        await CheckAsync(await StartAsync());
+
+        var stations = await StationsAtStartAsync();
+        Assert.Equal(["One", "Two"], stations.Select(station => station.Name));
+    }
+
+    [Fact]
+    public async Task M3uReadAtTheNextStart()
+    {
+        var sources = await StartAsync();
+        sources.Add((await PrepareFileAsync(sources, "radio.txt", "#EXTM3U\n#EXTINF:-1,One\nhttps://a.example/live")).List!);
+
+        var stations = await StationsAtStartAsync();
+
+        Assert.Equal("One", Assert.Single(stations).Name);
+    }
+
+    [Fact]
+    public async Task PlaylistOfMusicFiles()
+    {
+        var sources = await StartAsync();
+
+        var preparation = await PrepareFileAsync(sources, "music.m3u", "#EXTM3U\nD:\\Music\\song.mp3");
+
+        Assert.Equal(ListResult.NoStations, preparation.Result);
+        Assert.Empty(_folder.Files);
+    }
+
+    [Fact]
+    public async Task DevicesLanguageChangedSince()
+    {
+        _http.Bytes(ListUrl, Windows1251("Радио Джаз"), "audio/x-mpegurl");
+        using (new DeviceLanguage("ru-RU"))
+        {
+            var sources = await StartAsync();
+            var preparation = await sources.PrepareUrlAsync(ListUrl.AbsoluteUri);
+            sources.Add(preparation.List!);
+        }
+
+        using var _ = new DeviceLanguage("en-US");
+        var atStart = await StationsAtStartAsync();
+        Assert.Equal("Радио Джаз", Assert.Single(atStart).Name);
+
+        _time.Advance(TimeSpan.FromHours(25));
+        _http.Bytes(ListUrl, Windows1251("Радио Блюз"), "audio/x-mpegurl");
+        await CheckAsync(await StartAsync());
+        var updated = await StationsAtStartAsync();
+        Assert.Equal("Радио Блюз", Assert.Single(updated).Name);
+    }
+
+    // From before the app noted it.
+    [Fact]
+    public async Task IndexWithoutACodePageTakesTheDevices()
+    {
+        _folder.Files["lists/copy"] = Windows1251("Радио Джаз");
+        _folder.Put("lists.json", """{"version": 1, "lists": [{"id": "9a1d4c2e-7b3f-4e8a-8c5d-1f2e3a4b5c6d", "name": "jazz.m3u", "file": "copy"}]}""");
+        using var _ = new DeviceLanguage("ru-RU");
+
+        var stations = await StationsAtStartAsync();
+
+        Assert.Equal("Радио Джаз", Assert.Single(stations).Name);
+    }
+
     [Fact]
     public async Task SecondStartInADayChecksNothing()
     {
@@ -618,10 +715,15 @@ public sealed class ListSourcesTests
     [InlineData("kitchen.json", "kitchen")]
     [InlineData("club.json.gz", "club")]
     [InlineData("Club.JSON", "Club")]
+    [InlineData("kitchen.pls", "kitchen")]
+    [InlineData("kitchen.M3U", "kitchen")]
+    [InlineData("kitchen.m3u8", "kitchen")]
+    [InlineData("kitchen.m3u.gz", "kitchen")]
+    [InlineData("kitchen.gz", "kitchen")]
     [InlineData("example.org", "example.org")]
     public void GroupName(string name, string groupName)
     {
-        var entry = new ListEntry(Guid.NewGuid(), name, null, "f", null, null);
+        var entry = new ListEntry(Guid.NewGuid(), name, null, "f", null, null, null);
 
         Assert.Equal(groupName, entry.GroupName);
     }
@@ -631,6 +733,20 @@ public sealed class ListSourcesTests
         var sources = new ListSources(new HttpClient(_http), _folder, _time);
         await sources.LoadAsync();
         return sources;
+    }
+
+    // Of the one list, as the next start reads it.
+    private async Task<Station[]> StationsAtStartAsync()
+    {
+        var sources = new ListSources(new HttpClient(_http), _folder, _time);
+        var read = await sources.LoadAsync();
+        return Assert.Single(read).Stations;
+    }
+
+    private static byte[] Windows1251(string title)
+    {
+        var encoding = CodePagesEncodingProvider.Instance.GetEncoding(1251)!;
+        return encoding.GetBytes($"#EXTM3U\n#EXTINF:-1,{title}\nhttps://a.example/live");
     }
 
     // Adds the list at ListUrl, as a start before this one did.

@@ -5,6 +5,7 @@ public sealed class KnownStations
     private readonly List<Station> _stations = [];
     private readonly Dictionary<Guid, Station> _byId = [];
     private readonly Dictionary<string, List<Station>> _byStream = new(StringComparer.Ordinal);
+    private readonly HashSet<Station> _forgotten = [];
 
     public IEnumerable<Station> Stations => _stations;
 
@@ -25,6 +26,18 @@ public sealed class KnownStations
         }
         return match;
     }
+
+    // It keeps its place among the stations, but none matches it from now on.
+    public void Forget(Station station)
+    {
+        _forgotten.Add(station);
+        if (station.Id is { } id)
+            _byId.Remove(id);
+        foreach (var key in StreamKeys(station))
+            _byStream[key].Remove(station);
+    }
+
+    public bool IsForgotten(Station station) => _forgotten.Contains(station);
 
     private Station? Find(Station station)
     {
