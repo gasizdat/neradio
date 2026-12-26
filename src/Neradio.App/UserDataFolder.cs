@@ -7,9 +7,9 @@ namespace Neradio.App;
 internal sealed class UserDataFolder : IUserDataFolder
 {
 #if DEBUG
-    private readonly string _root = DebugLaunch.Argument("--data") ?? FileSystem.AppDataDirectory;
+    public string Root { get; } = DebugLaunch.Argument("--data") ?? FileSystem.AppDataDirectory;
 #else
-    private readonly string _root = FileSystem.AppDataDirectory;
+    public string Root { get; } = FileSystem.AppDataDirectory;
 #endif
 
     // Open to a delete, so the library can delete a picture that a media control is reading.
@@ -71,5 +71,5 @@ internal sealed class UserDataFolder : IUserDataFolder
             .ToArray();
     }
 
-    private string PathOf(string name) => Path.Combine(_root, name);
+    private string PathOf(string name) => Path.Combine(Root, name);
 }

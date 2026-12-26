@@ -17,14 +17,21 @@ internal sealed class WindowsApp : AppSession
     private const int OkButton = 1;
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "neradio-app-tests", Guid.NewGuid().ToString("N"));
+    private readonly List<Process> _others = [];
     private Process? _process;
     private CancellationTokenSource? _listening;
 
     public override Platform Platform => Platform.Windows;
 
+    public bool IsInFront => Native.GetForegroundWindow() == _process!.MainWindowHandle;
+
+    public bool IsMaximized => Native.IsZoomed(_process!.MainWindowHandle);
+
     private string DataFolder => Path.Combine(_folder, "data");
 
     private string StationList => Path.Combine(_folder, "stations.json");
+
+    private string Link => Path.Combine(_folder, "link");
 
     public override Task<byte[]?> ReadDataAsync(string name)
     {
@@ -63,6 +70,59 @@ internal sealed class WindowsApp : AppSession
         Native.ShowWindow(window, Native.Restore);
         Native.SetForegroundWindow(window);
         return Task.CompletedTask;
+    }
+
+    public void Maximize() => Native.ShowWindow(_process!.MainWindowHandle, Native.ShowMaximized);
+
+    // The app's file in another folder: a link to the build's, as the whole build takes hundreds of megabytes.
+    // A junction, which needs no rights.
+    public async Task<string> LinkAsync()
+    {
+        var build = Path.GetDirectoryName(AppTarget.WindowsApp)!;
+        using var command = Process.Start(new ProcessStartInfo("cmd", $"/c mklink /J \"{Link}\" \"{build}\"") { CreateNoWindow = true })!;
+        await command.WaitForExitAsync();
+        return Path.Combine(Link, "Neradio.App.exe");
+    }
+
+    // The user starts the app again from the desktop, on the same data: this one comes to the front, and the
+    // new one ends. Explorer starts it, as Windows lets only what the user is using, and what that starts,
+    // take the front.
+    public async Task StartAgainAsync(string path)
+    {
+        await UnfocusAsync();
+        await ReadUntilAsync(() => Task.FromResult(IsInFront), false);
+        var before = Running().Select(process => process.Id).ToArray();
+        IEnumerable<Process> Started() => Running().Where(process => !before.Contains(process.Id));
+        StartFromDesktop(path);
+        try
+        {
+            await ReadUntilAsync(() => Task.FromResult(IsInFront), true);
+            await ReadUntilAsync(() => Task.FromResult(Started().Count()), 0);
+        }
+        finally
+        {
+            foreach (var process in Started())
+                process.Kill(entireProcessTree: true);
+        }
+    }
+
+    // A further app, on data of its own that all of these share. No DevTools port, which this one has.
+    public Process StartOther()
+    {
+        const string checkedState = "catalog.state.json";
+        var folder = Path.Combine(_folder, "other");
+        var data = Path.Combine(folder, "data");
+        if (!Directory.Exists(data))
+        {
+            Directory.CreateDirectory(data);
+            File.Copy(Path.Combine(DataFolder, checkedState), Path.Combine(data, checkedState));
+        }
+        var webView = Path.Combine(folder, "webview");
+        var process = Start(data, webView, "");
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        _others.Add(process);
+        return process;
     }
 
     // The window sized so the page is that many CSS pixels wide.
@@ -180,18 +240,8 @@ internal sealed class WindowsApp : AppSession
 
     protected override async Task StartAsync()
     {
-        var start = new ProcessStartInfo(AppTarget.WindowsApp)
-        {
-            UseShellExecute = false,
-            // All three, or an app left running would hold the test host's own, and dotnet test with it.
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            ArgumentList = { "--data", DataFolder, "--stations", StationList },
-        };
-        start.Environment["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = $"--remote-debugging-port={DevToolsPort}";
-        start.Environment["WEBVIEW2_USER_DATA_FOLDER"] = Path.Combine(_folder, "webview");
-        _process = Process.Start(start)!;
+        var webView = Path.Combine(_folder, "webview");
+        _process = Start(DataFolder, webView, $"--remote-debugging-port={DevToolsPort}");
         _process.OutputDataReceived += (_, line) =>
         {
             if (line.Data is { } text)
@@ -212,6 +262,12 @@ internal sealed class WindowsApp : AppSession
 
     protected override async Task StopAsync()
     {
+        foreach (var other in _others)
+        {
+            other.Kill(entireProcessTree: true);
+            other.Dispose();
+        }
+        _others.Clear();
         if (_process is null)
             return;
         await ClosePageAsync();
@@ -223,9 +279,12 @@ internal sealed class WindowsApp : AppSession
         _process = null;
     }
 
-    // The WebView's own processes let go of its profile a moment after the app exits.
+    // The WebView's own processes let go of its profile a moment after the app exits. The link goes first, as
+    // .NET 10 can't delete a folder that holds a junction.
     protected override async Task CleanUpAsync()
     {
+        if (Directory.Exists(Link))
+            Directory.Delete(Link);
         for (var attempt = 0; ; attempt++)
         {
             try
@@ -239,6 +298,12 @@ internal sealed class WindowsApp : AppSession
             }
         }
     }
+
+    // The debug build's, also those started through a link to it, and not the user's own app.
+    private static IEnumerable<Process> Running() =>
+        Process
+            .GetProcessesByName("Neradio.App")
+            .Where(process => process.MainModule?.FileName is { } path && (path == AppTarget.WindowsApp || path.Contains("neradio-app-tests")));
 
     // A copy of the app the user plays at the same time would have a session too, which the tests must
     // neither read nor press.
@@ -304,6 +369,36 @@ internal sealed class WindowsApp : AppSession
         return 0;
     }
 
+    private Process Start(string data, string webView, string browserArguments)
+    {
+        var start = new ProcessStartInfo(AppTarget.WindowsApp)
+        {
+            UseShellExecute = false,
+            // All three, or an app left running would hold the test host's own, and dotnet test with it.
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            ArgumentList = { "--data", data, "--stations", StationList },
+        };
+        start.Environment["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = browserArguments;
+        start.Environment["WEBVIEW2_USER_DATA_FOLDER"] = webView;
+        return Process.Start(start)!;
+    }
+
+    // Through the desktop's own window, or it would be this process that starts the app.
+    private void StartFromDesktop(string path)
+    {
+        const int desktopWindow = 8;
+        const int needDispatch = 1;
+        const int showNormal = 1;
+        var type = Type.GetTypeFromProgID("Shell.Application")!;
+        dynamic shell = Activator.CreateInstance(type)!;
+        dynamic windows = shell.Windows();
+        var handle = 0;
+        dynamic desktop = windows.FindWindowSW(0, null, desktopWindow, ref handle, needDispatch);
+        desktop.Document.Application.ShellExecute(path, $"--data \"{DataFolder}\"", Path.GetDirectoryName(path), "open", showNormal);
+    }
+
     private async Task<string> PutAsync(string folderName, string fileName, byte[] content)
     {
         var folder = Path.Combine(_folder, folderName);
@@ -339,6 +434,7 @@ internal sealed class WindowsApp : AppSession
     {
         public const int SetText = 0x000C;
         public const int Click = 0x00F5;
+        public const int ShowMaximized = 3;
         public const int Minimize = 6;
         public const int Restore = 9;
         public const byte PlayPauseKey = 0xB3;
@@ -366,6 +462,12 @@ internal sealed class WindowsApp : AppSession
 
         [DllImport("user32.dll")]
         public static extern bool SetForegroundWindow(nint window);
+
+        [DllImport("user32.dll")]
+        public static extern nint GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        public static extern bool IsZoomed(nint window);
 
         [DllImport("user32.dll")]
         public static extern nint GetShellWindow();

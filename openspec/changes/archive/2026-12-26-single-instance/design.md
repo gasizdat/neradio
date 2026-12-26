@@ -60,12 +60,18 @@ started, so it passes this on with `AllowSetForegroundWindow` before it sets the
 program in the background can't, and then Windows should flash the first one's taskbar button instead, which
 wasn't tried.
 
+Windows' `ForegroundLockTimeout` sets how long after the user's last input it holds to this: 200 seconds by default,
+and 0, which is never, on the PC the trial and the app tests ran on. So the app tests pass without the call too. With
+200 seconds set for a check by hand, the first copy came to the front 3 times out of 3 with the call, and 0 out of 3
+without it.
+
 ## Risks / Trade-offs
 
 - [A second start that comes as the first copy is closing is lost, and nothing opens] → The app exits about
   160 ms after its window is told to close, also while it plays or connects, and a new start takes about 250 ms
   to reach the check. So in the trial only a start made before the window closed was lost, and the user starts the
-  app again. These are the debug build's times: the release build's are checked by hand.
+  app again. These are the debug build's times. The release build opened 20 times out of 20 when it was started
+  again right after closing.
 - [A first copy that hangs keeps the app from opening until it's ended] → Its window says that it doesn't
   respond. Opening a second copy beside it would risk the data.
 - [A first copy run as administrator may refuse its event to a second one that isn't] → Not tried. The second one
