@@ -105,6 +105,9 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         Session? session;
         lock (_gate)
         {
+            // A press that came in as it was deleted. Deselect stops one that got here before it.
+            if (library.IsDeleted(station))
+                return;
             if (_held?.Session.Station == station)
             {
                 runs = [_session!.Run];

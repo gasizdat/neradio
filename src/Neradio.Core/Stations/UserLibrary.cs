@@ -259,9 +259,12 @@ public sealed class UserLibrary
         DeletePicture(group.Picture);
     }
 
-    // A station from another list is added as the known station it is.
+    // A station from another list is added as the known station it is. One deleted as the press came in
+    // isn't: known again, it would be listed twice.
     public void Add(Group group, Station station)
     {
+        if (IsDeleted(station))
+            return;
         var known = _known.Add(station);
         if (group.Members.Contains(known))
             return;

@@ -512,6 +512,24 @@ public sealed class ListsPageTests : ScreenContext
         Assert.Equal(2, (await Library.GetStationsAsync()).Length);
     }
 
+    // Without the router, the sheet stays, as it does in the app until the script has opened the page.
+    [Fact]
+    public void SecondPressOnAddOpensThePageOnce()
+    {
+        var opened = 0;
+        Services.GetRequiredService<NavigationManager>().LocationChanged += (_, _) => opened++;
+        var page = Render<ListsPage>();
+        page.FindAll(".inline .btn")[1].Click();
+        page.Find("#station-address").Input("https://k1.example/live");
+        page.Find("#new-station").Input("Kitchen Radio");
+
+        page.Find(".sheet .btn--primary").Click();
+        page.Find(".sheet .btn--primary").Click();
+
+        Assert.Equal(1, opened);
+        Assert.Null(Messages.Text);
+    }
+
     [Fact]
     public void StationSheetClosed()
     {

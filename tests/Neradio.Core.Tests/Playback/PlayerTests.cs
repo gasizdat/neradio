@@ -1034,6 +1034,23 @@ public sealed class PlayerTests
         Assert.Equal(PlayerState.Playing, _player.State);
     }
 
+    // A press on Play that comes in as the station is deleted.
+    [Fact]
+    public async Task PlayOfADeletedStation()
+    {
+        await _library.GetStationsAsync();
+        var (station, _) = _library.AddStation(Primary, "Station");
+        _library.DeleteStation(station);
+        _player.Deselect(station);
+
+        _player.Play(station);
+
+        Assert.Null(_player.Station);
+        Assert.Equal(PlayerState.Stopped, _player.State);
+        Assert.Empty(_stateChanges);
+        Assert.Empty(_http.Requests);
+    }
+
     // Lost connections
 
     [Fact]

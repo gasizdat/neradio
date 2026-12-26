@@ -2481,6 +2481,22 @@ public sealed class UserLibraryTests
         Assert.Equal(writes, _folder.Writes);
     }
 
+    // A press on the star that comes in as the station is deleted. Listed twice, it would break Browse.
+    [Fact]
+    public async Task DeletedStationIsntAddedToAGroup()
+    {
+        var library = await StartAsync();
+        var (station, _) = library.AddStation(Kitchen, "Kitchen Radio");
+        library.DeleteStation(station);
+        var writes = _folder.Writes;
+
+        library.Add(library.Groups.First(), station);
+
+        Assert.Empty(library.Groups.First().Stations);
+        Assert.Equal(4, (await library.GetStationsAsync()).Length);
+        Assert.Equal(writes, _folder.Writes);
+    }
+
     // A press on its page as a list with the station comes in.
     [Fact]
     public async Task StationAListHasIsntDeleted()
