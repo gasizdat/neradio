@@ -44,7 +44,7 @@ any way, Android's Back included, drops it, and that's what Cancel does. "Cancel
 `history.back`, as "Delete station" does, and a second press of either does nothing.
 
 `Shell.Parse` splits an address in two, and so would take `favorites/order` for a group's key: it gets a case for
-the new screen, in the Groups section, with the title `Reorder` and a Back button. The desktop layout has no
+the new screen, in the Groups section, with a Back button and the title `<group's name> - Sort`. The desktop layout has no
 Back link on it, as "Cancel" is that.
 
 *Alternative:* a mode of the group's page. Back would then leave the page, or need an entry in the history made by

@@ -24,7 +24,7 @@ The phone layout SHALL have a top bar with the screen's title, and a mini-player
 - **THEN** Browse is shown, with its search, filter and scroll position as the user left them
 
 ### Requirement: Top bar's title
-In the phone layout, the top bar's title SHALL be the screen's name: `Browse`, `Groups`, `Reorder`, `Settings`, `Station lists` or `Equalizer`. On the station page and on Now playing it SHALL be the name the app shows for the station, and on a group's page the group's name, and each SHALL follow a rename at once. Before any station is selected, Now playing's title SHALL be `Now playing`.
+In the phone layout, the top bar's title SHALL be the screen's name: `Browse`, `Groups`, `Settings`, `Station lists` or `Equalizer`. On the station page and on Now playing it SHALL be the name the app shows for the station, on a group's page the group's name, and on its Reorder screen that name followed by ` - Sort`, and each SHALL follow a rename at once. Before any station is selected, Now playing's title SHALL be `Now playing`.
 
 #### Scenario: Station page on the phone
 - **WHEN** the app uses the phone layout and the user opens the page of `Jazz Lounge` from Browse
@@ -44,4 +44,4 @@ In the phone layout, the top bar's title SHALL be the screen's name: `Browse`, `
 
 #### Scenario: Reorder screen's title
 - **WHEN** the app uses the phone layout and the user presses "Reorder" on the page of `Night drive`
-- **THEN** the top bar's title is `Reorder`, with a Back button, and the tab bar marks Groups
+- **THEN** the top bar's title is `Night drive - Sort`, with a Back button, and the tab bar marks Groups
