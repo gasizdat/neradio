@@ -209,6 +209,34 @@ public sealed class ReorderPageTests : ScreenContext
         Assert.Empty(page.FindAll(".order-moves"));
     }
 
+    // A list that changes under a drag
+
+    [Fact]
+    public async Task SortedUnderADrag()
+    {
+        var page = RenderPage(NightDrive("Coast", "Bremen", "Alfa FM"));
+        await page.InvokeAsync(() => page.Instance.Grabbed(0));
+        Press(page, "Name, A–Z");
+
+        await page.InvokeAsync(() => page.Instance.Dragged(0));
+
+        Assert.Equal(["Coast", "Alfa FM", "Bremen"], Names(page));
+    }
+
+    [Fact]
+    public async Task DraggedStationLeavesTheGroup()
+    {
+        var night = NightDrive("Coast", "Bremen", "Alfa FM");
+        var page = RenderPage(night);
+        await page.InvokeAsync(() => page.Instance.Grabbed(2));
+        Library.Remove(night, Known("Alfa FM"));
+        page.WaitForAssertion(() => Assert.Equal(2, Names(page).Length));
+
+        await page.InvokeAsync(() => page.Instance.Dragged(0));
+
+        Assert.Equal(["Coast", "Bremen"], Names(page));
+    }
+
     // Sort, Done and Cancel
 
     [Theory]
@@ -238,7 +266,7 @@ public sealed class ReorderPageTests : ScreenContext
         var page = RenderPage(NightDrive("Bremen", "Coast", "Alfa FM"));
         Press(page, "Name, A–Z");
 
-        page.InvokeAsync(() => page.Instance.Dragged(2, 0));
+        Drag(page, 2, 0);
 
         page.WaitForAssertion(() => Assert.Equal(["Coast", "Alfa FM", "Bremen"], Names(page)));
         Pick(page, "Coast");
@@ -266,7 +294,7 @@ public sealed class ReorderPageTests : ScreenContext
     {
         var night = NightDrive("Coast", "Bremen", "Alfa FM");
         var page = RenderPage(night);
-        page.InvokeAsync(() => page.Instance.Dragged(0, 1));
+        Drag(page, 0, 2);
         Press(page, "Name, A–Z");
 
         Press(page, "Cancel");
@@ -319,6 +347,14 @@ public sealed class ReorderPageTests : ScreenContext
         page.Find($"button[aria-label='Move {name}']");
 
     private static void Pick(IRenderedComponent<ReorderPage> page, string name) => PickButton(page, name).Click();
+
+    // As the script does: takes the station at a place, and lets it go above the row of the gap's.
+    private static void Drag(IRenderedComponent<ReorderPage> page, int place, int gap) =>
+        page.InvokeAsync(() =>
+        {
+            page.Instance.Grabbed(place);
+            page.Instance.Dragged(gap);
+        });
 
     // A button of the bar, opening "Sort" first for one of its choices.
     private static void Press(IRenderedComponent<ReorderPage> page, string text)

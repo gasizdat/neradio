@@ -64,6 +64,8 @@
     // How near the list's top or bottom a drag scrolls it, in px, and the fastest it does, in px a second.
     const EdgeZone = 64;
     const EdgeSpeed = 900;
+    // How far a pointer goes before the list scrolls for it, in px: a press near an edge alone moves nothing.
+    const DragSlop = 8;
 
     // The gap between the drawn rows that's nearest the pointer, as the place of the row under it, and
     // where to draw the line that shows it.
@@ -73,8 +75,12 @@
             const box = row.getBoundingClientRect();
             return y < box.top + box.height / 2;
         });
-        const edge = next ? next.getBoundingClientRect().top : rows[rows.length - 1].getBoundingClientRect().bottom;
-        const gap = next ? Number(next.dataset.place) : Number(rows[rows.length - 1].dataset.place) + 1;
+        const last = rows.at(-1);
+        // The group can lose all its stations under a drag.
+        if (!last)
+            return { gap: 0, line: top };
+        const edge = next ? next.getBoundingClientRect().top : last.getBoundingClientRect().bottom;
+        const gap = next ? Number(next.dataset.place) : Number(last.dataset.place) + 1;
         return { gap, line: Math.min(Math.max(edge, top), bottom) };
     };
 
@@ -83,6 +89,12 @@
         top: order.bar.getBoundingClientRect().bottom,
         bottom: order.main.getBoundingClientRect().bottom,
     });
+
+    // The room under the bar where it is now, for "Sort"'s choices.
+    const fitSort = () => {
+        const { top, bottom } = listArea();
+        order.bar.style.setProperty('--room', `${bottom - top}px`);
+    };
 
     const drawDrag = () => {
         const { top, bottom } = listArea();
@@ -104,7 +116,8 @@
         const above = Math.min(1, Math.max(0, top + EdgeZone - drag.y) / EdgeZone);
         const below = Math.min(1, Math.max(0, drag.y - (bottom - EdgeZone)) / EdgeZone);
         // Kept apart from scrollTop, which the browser rounds to whole device pixels.
-        drag.owed += (below - above) * EdgeSpeed * passed;
+        const speed = drag.isMoved ? (below - above) * EdgeSpeed : 0;
+        drag.owed += speed * passed;
         const whole = Math.trunc(drag.owed);
         drag.owed -= whole;
         order.main.scrollTop += whole;
@@ -122,17 +135,18 @@
         ended.line.remove();
         for (const [type, listener] of Object.entries(dragListeners))
             ended.main.removeEventListener(type, listener);
-        const to = ended.gap > ended.from ? ended.gap - 1 : ended.gap;
-        if (isDropped && ended.list.isConnected && to !== ended.from)
-            order.page.invokeMethodAsync('Dragged', ended.from, to);
+        if (isDropped && ended.list.isConnected)
+            order.page.invokeMethodAsync('Dragged', ended.gap);
     };
 
     // .main captures the pointer, not the handle: the dragged row leaves the page as the list scrolls,
     // and a capture of its own with it.
     const dragListeners = {
         pointermove: event => {
-            if (event.pointerId === drag.pointer)
-                drag.y = event.clientY;
+            if (event.pointerId !== drag.pointer)
+                return;
+            drag.y = event.clientY;
+            drag.isMoved ||= Math.abs(drag.y - drag.startY) > DragSlop;
         },
         pointerup: event => {
             if (event.pointerId !== drag.pointer)
@@ -153,7 +167,8 @@
 
     document.addEventListener('pointerdown', event => {
         const handle = event.target instanceof Element && event.target.closest('.drag-handle');
-        if (!handle || drag || event.button !== 0)
+        // The bar isn't watched yet as the screen first shows.
+        if (!handle || !order?.bar.isConnected || drag || event.button !== 0)
             return;
         event.preventDefault();
         const row = handle.closest('.row');
@@ -174,29 +189,30 @@
             main.addEventListener(type, listener);
         const from = Number(row.dataset.place);
         const list = row.closest('.list');
-        drag = { pointer: event.pointerId, main, list, copy, line, from, gap: from, y: event.clientY, grabbed: event.clientY - box.top, owed: 0 };
+        drag = { pointer: event.pointerId, main, list, copy, line, gap: from, y: event.clientY, startY: event.clientY, isMoved: false, grabbed: event.clientY - box.top, owed: 0 };
+        // By its place as it's taken: the page knows the station from then on, as the list may change.
+        order.page.invokeMethodAsync('Grabbed', from);
         drawDrag();
         drag.frame = requestAnimationFrame(stepDrag);
     });
 
     window.neradio = {
-        // Once the Reorder screen's bar shows. Keeps the bar's height in the CSS, and takes the page to
-        // tell of a drag.
+        // Once the Reorder screen's bar shows. Keeps the bar's height and the room under it in the CSS, and
+        // takes the page to tell of a drag.
         watchOrder: page => {
             order?.sizes.disconnect();
             const main = document.querySelector('.main');
             const bar = main.querySelector('.order-bar');
-            const sizes = new ResizeObserver(() => main.style.setProperty('--bar', `${bar.offsetHeight}px`));
+            const sizes = new ResizeObserver(() => {
+                main.style.setProperty('--bar', `${bar.offsetHeight}px`);
+                fitSort();
+            });
+            sizes.observe(main);
             sizes.observe(bar);
             order = { page, main, bar, sizes };
         },
-        // As "Sort" opens its choices: the room under the bar where it is now, which is lower before the
-        // list has scrolled it to the top.
-        fitSort: () => {
-            const { bar } = order;
-            const { top, bottom } = listArea();
-            bar.style.setProperty('--room', `${bottom - top}px`);
-        },
+        // As "Sort" opens its choices too, as the bar is lower before the list has scrolled it to the top.
+        fitSort,
         // Scrolls the list, if it must, so the row of that place shows under the bar. Virtualize may
         // have taken the row out of the page, so it goes to about its place first, by the height of a
         // row that's drawn.

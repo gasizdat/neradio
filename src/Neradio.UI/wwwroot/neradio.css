@@ -612,10 +612,10 @@ p { margin: 0; }
 .reorder .row { min-height: 65px; }
 .row-body { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .row[data-picked] { background: var(--accent-soft); }
-.pick-btn[aria-pressed="true"] { color: var(--accent); }
 /* A touch on the handle drags, and one anywhere else on the row scrolls. */
 .drag-handle { display: grid; place-items: center; width: 40px; height: 48px; flex: none; color: var(--muted); cursor: grab; touch-action: none; user-select: none; }
-.drag-copy {
+/* Over the row's rules: the drop line after it would take its bottom border. */
+.row.drag-copy {
   position: fixed;
   z-index: 40;
   padding: 10px 8px;

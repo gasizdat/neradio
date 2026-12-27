@@ -69,6 +69,7 @@ public sealed class ReorderTests
         await PointerAsync(app, "DOWN", handle.X, handle.Y);
         await PointerAsync(app, "MOVE", handle.X, target.Y + 20);
         await app.WaitForAsync(".drag-copy");
+        Assert.True(await app.Page.EvaluateAsync<bool>("getComputedStyle(document.querySelector('.drag-copy')).borderBottomWidth !== '0px'"));
         if (app is PhoneApp phone)
             await phone.TouchAsync("CANCEL", handle.X, target.Y + 20);
         else
@@ -88,6 +89,51 @@ public sealed class ReorderTests
         await PointerAsync(app, "UP", handle.X, target.Y + 20);
 
         Assert.Equal(library, await app.ReadDataAsync("library.json"));
+    }
+
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task PressAtTheEdgeMovesNothing(Platform platform)
+    {
+        await using var app = await StartAsync(platform, LongNames());
+        await OpenReorderAsync(app);
+        var library = await app.ReadDataAsync("library.json");
+        var name = await ScrollARowToTheBottomEdgeAsync(app);
+        var handle = await HandleAsync(app, name);
+        var scrolled = await app.Page.EvaluateAsync<double>("document.querySelector('.main').scrollTop");
+
+        await PointerAsync(app, "DOWN", handle.X, handle.Y);
+        await app.WaitForAsync(".drag-copy");
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        Assert.Equal(scrolled, await app.Page.EvaluateAsync<double>("document.querySelector('.main').scrollTop"));
+        await PointerAsync(app, "UP", handle.X, handle.Y);
+        await app.WaitGoneAsync(".drag-copy");
+
+        await app.ClickAsync(".order-tools .btn", "Done");
+        await app.WaitForAsync(".group-head h1", Group);
+        Assert.Equal(library, await app.ReadDataAsync("library.json"));
+    }
+
+    // A station picked while "Sort" is open makes the bar taller, and the room under it less.
+    [Theory]
+    [MemberData(nameof(AppTarget.Platforms), MemberType = typeof(AppTarget))]
+    public async Task SortChoicesFollowTheBar(Platform platform)
+    {
+        await using var app = await StartAsync(platform, "Alfa", "Bravo");
+        await OpenReorderAsync(app);
+        await app.ClickAsync(".order-sort");
+        await app.WaitForAsync(".sort-panel");
+
+        await app.ClickAsync("button[aria-label='Move Bravo']");
+        await app.WaitForAsync(".order-moves");
+
+        await app.Page.WaitAsync("""
+            (() => {
+                const bar = document.querySelector('.order-bar');
+                const room = document.querySelector('.main').getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom;
+                return Math.abs(parseFloat(bar.style.getPropertyValue('--room')) - room) < 1;
+            })()
+            """, what: "the choices to fit under the bar");
     }
 
     [Fact]
@@ -224,7 +270,11 @@ public sealed class ReorderTests
     // The app with a group of stations of its own, in that order.
     private static Task<AppSession> StartAsync(Platform platform, params string[] names)
     {
-        var stations = names.Select((name, at) => TestStations.Entry(name, TestStreams.Shared.Url($"/tone.mp3?reorder={at}"), null, "news"));
+        var stations = names.Select((name, at) =>
+        {
+            var url = TestStreams.Shared.Url($"/tone.mp3?reorder={at}");
+            return TestStations.Entry(name, url, null, "news");
+        });
         var members = Enumerable.Range(0, names.Length);
         var groups = new[] { new { id = Guid.NewGuid().ToString("D"), name = Group, stations = members } };
         var library = new { version = 1, stations, favorites = new { stations = Array.Empty<int>() }, groups };
@@ -240,8 +290,29 @@ public sealed class ReorderTests
         await app.WaitForAsync(".reorder .row");
     }
 
-    private static Task WaitForOrderAsync(AppSession app, params string[] names) =>
-        app.Page.WaitAsync($"[...document.querySelectorAll('.list .row .row-title span')].map(e => e.textContent.trim()).join('|') === {JsonSerializer.Serialize(string.Join('|', names))}", what: $"the order {string.Join(", ", names)}");
+    private static Task WaitForOrderAsync(AppSession app, params string[] names)
+    {
+        var joined = string.Join('|', names);
+        var expected = JsonSerializer.Serialize(joined);
+        var listed = string.Join(", ", names);
+        return app.Page.WaitAsync($"[...document.querySelectorAll('.list .row .row-title span')].map(e => e.textContent.trim()).join('|') === {expected}", what: $"the order {listed}");
+    }
+
+    // Scrolls the first row whose handle is below that edge up to it, and returns its station's name.
+    private static Task<string> ScrollARowToTheBottomEdgeAsync(AppSession app) =>
+        app.Page.EvaluateAsync<string>("""
+            (() => {
+                const main = document.querySelector('.main');
+                const edge = main.getBoundingClientRect().bottom - 20;
+                const centre = row => {
+                    const box = row.querySelector('.drag-handle').getBoundingClientRect();
+                    return box.y + box.height / 2;
+                };
+                const row = [...document.querySelectorAll('.list .row')].find(row => centre(row) > edge);
+                main.scrollTop += centre(row) - edge;
+                return row.querySelector('.row-title span').textContent.trim();
+            })()
+            """);
 
     private static string Row(string name) =>
         $"[...document.querySelectorAll('.list .row')].find(row => row.querySelector('.row-title span').textContent.trim() === {JsonSerializer.Serialize(name)})";

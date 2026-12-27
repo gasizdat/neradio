@@ -20,7 +20,7 @@
                     <button class="btn btn--quiet" @onclick="LeaveAsync">Cancel</button>
                     <button class="btn btn--primary" @onclick="() => DoneAsync(group)">Done</button>
                 </div>
-                @if (_picked is not null && picked >= 0)
+                @if (_picked is not null)
                 {
                     <div class="order-picked">
                         <div class="order-picked-head">
@@ -28,10 +28,10 @@
                             <span class="readout order-place">@place</span>
                         </div>
                         <div class="order-moves">
-                            <button class="btn" disabled="@(picked == 0)" @onclick="() => MoveAsync(picked, 0)">Top</button>
-                            <button class="btn" disabled="@(picked == 0)" @onclick="() => MoveAsync(picked, picked - 1)">Up</button>
-                            <button class="btn" disabled="@(picked == last)" @onclick="() => MoveAsync(picked, picked + 1)">Down</button>
-                            <button class="btn" disabled="@(picked == last)" @onclick="() => MoveAsync(picked, last)">Bottom</button>
+                            <button class="btn" disabled="@(picked == 0)" @onclick="() => MoveAsync(-_order.Length)">Top</button>
+                            <button class="btn" disabled="@(picked == 0)" @onclick="() => MoveAsync(-1)">Up</button>
+                            <button class="btn" disabled="@(picked == last)" @onclick="() => MoveAsync(1)">Down</button>
+                            <button class="btn" disabled="@(picked == last)" @onclick="() => MoveAsync(_order.Length)">Bottom</button>
                         </div>
                     </div>
                 }
@@ -95,6 +95,7 @@
     private bool _isLoaded;
     private Station[] _order = [];
     private Station? _picked;
+    private Station? _dragged;
     private bool _isSorting;
     private bool _isLeaving;
     private bool _isWatched;
@@ -124,6 +125,7 @@
         var group = Routes.FindGroup(Library.Groups, Key);
         _order = group?.Stations.ToArray() ?? [];
         _picked = null;
+        _dragged = null;
         _isSorting = false;
         _isLeaving = false;
         _isWatched = false;
@@ -144,10 +146,19 @@
         await JS.InvokeVoidAsync("neradio.watchOrder", _self);
     }
 
-    // The script's, as the user lets a dragged station go.
+    // The script's, as the user takes a station by its handle.
     [JSInvokable]
-    public void Dragged(int from, int to)
+    public void Grabbed(int place) => _dragged = _order[place];
+
+    // The script's, as the user lets it go, above the row of that place. The list may have changed since it
+    // was taken, and the station may have left it.
+    [JSInvokable]
+    public void Dragged(int gap)
     {
+        var from = Array.IndexOf(_order, _dragged);
+        if (from < 0)
+            return;
+        var to = gap > from ? gap - 1 : gap;
         _order = Moved(from, to);
         StateHasChanged();
     }
@@ -179,8 +190,13 @@
 
     private void Pick(Station station) => _picked = station == _picked ? null : station;
 
-    private async Task MoveAsync(int from, int to)
+    // From where the picked station is now: a second press can come before the first one's render.
+    private async Task MoveAsync(int by)
     {
+        var from = Array.IndexOf(_order, _picked);
+        if (from < 0)
+            return;
+        var to = Math.Clamp(from + by, 0, _order.Length - 1);
         _order = Moved(from, to);
         await JS.InvokeVoidAsync("neradio.showPlace", to);
     }

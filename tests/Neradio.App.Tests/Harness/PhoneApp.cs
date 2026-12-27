@@ -263,6 +263,7 @@ internal sealed partial class PhoneApp : AppSession
         var (_, atTo) = await OnScreenAsync(x, toY);
         await Adb.ShellAsync($"input swipe {atX} {atFrom} {atX} {atTo} 400");
     }
+
     // As an update does: the build installed again over itself, which keeps the app's files.
     public async Task InstallOverAsync()
     {
@@ -436,6 +437,7 @@ internal sealed partial class PhoneApp : AppSession
         var (left, top, scale) = _webView ??= await FindWebViewAsync();
         return (left + (int)(x * scale), top + (int)(y * scale));
     }
+
     private async Task<(int Left, int Top, double Scale)> FindWebViewAsync()
     {
         await Adb.ShellAsync("uiautomator dump /data/local/tmp/neradio-ui.xml");
