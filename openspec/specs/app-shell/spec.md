@@ -188,7 +188,7 @@ On Android, when the system ends the screens' renderer while the app is in the b
 - **THEN** the app shows the station as stopped
 
 ### Requirement: Phone layout with tabs
-The phone layout SHALL have a top bar with the screen's title, and a mini-player above the bottom of the screen on every screen except Now playing and the selected station's own page, which have the player's controls themselves. Tabs at the bottom SHALL link to Browse, Groups and Settings. Tapping the mini-player SHALL open Now playing. Now playing, the station page, a group's page, Station lists and the Equalizer SHALL have a Back button in the top bar, to the screen the user came from.
+The phone layout SHALL have a top bar with the screen's title, and a mini-player above the bottom of the screen on every screen except Now playing and the selected station's own page, which have the player's controls themselves. Tabs at the bottom SHALL link to Browse, Groups and Settings. Tapping the mini-player SHALL open Now playing. A screen without a tab of its own SHALL have a Back button in the top bar, to the screen the user came from.
 
 #### Scenario: Tab bar
 - **WHEN** the app uses the phone layout and shows Browse
@@ -211,7 +211,7 @@ The phone layout SHALL have a top bar with the screen's title, and a mini-player
 - **THEN** Browse is shown, with its search, filter and scroll position as the user left them
 
 ### Requirement: Top bar's title
-In the phone layout, the top bar's title SHALL be the screen's name: `Browse`, `Groups`, `Settings`, `Station lists` or `Equalizer`. On the station page and on Now playing it SHALL be the name the app shows for the station, and on a group's page the group's name, and each SHALL follow a rename at once. Before any station is selected, Now playing's title SHALL be `Now playing`.
+In the phone layout, the top bar's title SHALL be the screen's name: `Browse`, `Groups`, `Settings`, `Station lists` or `Equalizer`. On the station page and on Now playing it SHALL be the name the app shows for the station, on a group's page the group's name, and on its Reorder screen that name followed by ` - Reorder`, and each SHALL follow a rename at once. Before any station is selected, Now playing's title SHALL be `Now playing`.
 
 #### Scenario: Station page on the phone
 - **WHEN** the app uses the phone layout and the user opens the page of `Jazz Lounge` from Browse
@@ -228,6 +228,10 @@ In the phone layout, the top bar's title SHALL be the screen's name: `Browse`, `
 #### Scenario: Renamed while its page is shown
 - **WHEN** the app uses the phone layout, shows the page of `Night drive`, and the user renames the group `Late drive`
 - **THEN** the top bar's title is `Late drive`
+
+#### Scenario: Reorder screen's title
+- **WHEN** the app uses the phone layout and the user presses "Reorder" on the page of `Night drive`
+- **THEN** the top bar's title is `Night drive - Reorder`, with a Back button, and the tab bar marks Groups
 
 ### Requirement: Short messages
 After a change the user made that needs a word, such as one that couldn't be saved or a deleted group, the app SHALL show a short message over the screen, without blocking it, for a few seconds.

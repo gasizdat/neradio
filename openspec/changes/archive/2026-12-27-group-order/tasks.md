@@ -27,7 +27,7 @@
 - [x] 3.1 App tests on Windows and the phone: "Controls of a long group", "To the bottom of a long group", "Picked
   station out of view", "Android's Back", a sort by name with accents and mixed case, kept over a restart, and
   screenshots of the screen in both layouts and with a larger system font.
-- [ ] 3.2 By hand on the phone: dragging with a real finger, with Android's gestures on, and the four moves with
+- [x] 3.2 By hand on the phone: dragging with a real finger, with Android's gestures on, and the four moves with
   TalkBack.
 - [x] 3.3 `dotnet build Neradio.slnx`, the `dotnet format` check, the full suite, and the app tests on both
   platforms.
