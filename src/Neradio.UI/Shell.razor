@@ -18,7 +18,7 @@
     var section = screen switch
     {
         "station" => "browse",
-        "group" => "groups",
+        "group" or "reorder" => "groups",
         "lists" or "equalizer" => "settings",
         "station-equalizer" => "now",
         _ => screen,
@@ -43,7 +43,7 @@
         }
     </nav>
     <header class="topbar">
-        @if (screen is "now" or "station" or "group" or "lists" or "equalizer" or "station-equalizer")
+        @if (screen is "now" or "station" or "group" or "reorder" or "lists" or "equalizer" or "station-equalizer")
         {
             <button class="icon-btn" aria-label="Back" @onclick="BackAsync"><Icon Name="back" /></button>
         }
@@ -115,12 +115,13 @@
     private static (string Screen, string? Key) Parse(string path)
     {
         var route = path.Split('?')[0];
-        return route.Split('/', 2) switch
+        return route.Split('/') switch
         {
             ["now"] => ("now", null),
             ["now", "equalizer"] => ("station-equalizer", null),
             ["groups"] => ("groups", null),
             ["groups", var key] => ("group", key),
+            ["groups", var key, "order"] => ("reorder", key),
             ["stations", var index] => ("station", index),
             ["settings"] => ("settings", null),
             ["settings", "lists"] => ("lists", null),
@@ -143,6 +144,7 @@
         "equalizer" or "station-equalizer" => "Equalizer",
         "station" => StationAt(key) is { } station && !Library.IsDeleted(station) ? station.DisplayName : "Station",
         "group" => Routes.FindGroup(Library.Groups, key!)?.Name ?? "Group",
+        "reorder" => Routes.FindGroup(Library.Groups, key!) is { } group ? $"{group.Name} - Reorder" : "Group",
         _ => "Browse",
     };
 

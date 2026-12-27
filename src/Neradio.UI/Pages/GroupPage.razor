@@ -27,6 +27,10 @@
                     <div class="inline">
                         <button class="btn" @onclick="Open"><Icon Name="edit" />Name and logo</button>
                         <button class="btn" @onclick="() => ExportAsync(group)">Export</button>
+                        @if (group.Stations.Skip(1).Any())
+                        {
+                            <a class="btn" href="@Routes.OfReorder(group)">Reorder</a>
+                        }
                     </div>
                 </div>
             </div>

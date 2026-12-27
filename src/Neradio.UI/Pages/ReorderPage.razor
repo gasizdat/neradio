@@ -1,0 +1,231 @@
+@* The new order lives here alone until "Done", so leaving the page in any other way drops it. *@
+@page "/groups/{Key}/order"
+@inherits PlayerView
+@inject IJSRuntime JS
+@inject Messages Messages
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+
+<div class="page reorder">
+    @if (_isLoaded)
+    {
+        @if (Routes.FindGroup(Library.Groups, Key) is { } group)
+        {
+            var picked = _picked is null ? -1 : Array.IndexOf(_order, _picked);
+            var last = _order.Length - 1;
+            var place = picked < 0 ? "" : $"{picked + 1} of {_order.Length}";
+            <div class="page-head"><h1>@group.Name</h1></div>
+            <div class="order-bar">
+                <div class="order-tools">
+                    <button class="btn order-sort" aria-expanded="@(_isSorting ? "true" : "false")" @onclick="ToggleSortAsync">Sort<Icon Name="@(_isSorting ? "up" : "down")" /></button>
+                    <button class="btn btn--quiet" @onclick="LeaveAsync">Cancel</button>
+                    <button class="btn btn--primary" @onclick="() => DoneAsync(group)">Done</button>
+                </div>
+                @if (_picked is not null)
+                {
+                    <div class="order-picked">
+                        <div class="order-picked-head">
+                            <span class="order-picked-name">@_picked.DisplayName</span>
+                            <span class="readout order-place">@place</span>
+                        </div>
+                        <div class="order-moves">
+                            <button class="btn" disabled="@(picked == 0)" @onclick="() => MoveAsync(-_order.Length)">Top</button>
+                            <button class="btn" disabled="@(picked == 0)" @onclick="() => MoveAsync(-1)">Up</button>
+                            <button class="btn" disabled="@(picked == last)" @onclick="() => MoveAsync(1)">Down</button>
+                            <button class="btn" disabled="@(picked == last)" @onclick="() => MoveAsync(_order.Length)">Bottom</button>
+                        </div>
+                    </div>
+                }
+                @* Always there, as the shell's status is. *@
+                <div class="sr-only" role="status">@place</div>
+                @if (_isSorting)
+                {
+                    <div class="sort-panel" role="group" aria-label="Sort by">
+                        @foreach (var (label, key, isDescending) in Sorts)
+                        {
+                            <button class="btn" @onclick="() => SortAsync(key, isDescending)">@label</button>
+                        }
+                    </div>
+                }
+            </div>
+            <div class="list">
+                <Virtualize Items="_order" ItemSize="RowHeight" OverscanCount="10" Context="station">
+                    @{
+                        var details = StationLook.Details(station);
+                    }
+                    <div class="row" @key="station" data-place="@Array.IndexOf(_order, station)" data-picked="@(station == _picked ? "" : null)">
+                        <span class="row-body">
+                            <Logo Station="station" />
+                            <span class="row-main">
+                                <span class="row-title"><span>@station.DisplayName</span></span>
+                                @if (details.Length > 0)
+                                {
+                                    <span class="row-meta">@details</span>
+                                }
+                            </span>
+                        </span>
+                        <span class="row-actions">
+                            <button class="icon-btn pick-btn" aria-pressed="@(station == _picked ? "true" : "false")" aria-label="Move @station.DisplayName" @onclick="() => Pick(station)"><Icon Name="move" /></button>
+                            <span class="drag-handle" aria-hidden="true"><Icon Name="grip" /></span>
+                        </span>
+                    </div>
+                </Virtualize>
+            </div>
+        }
+        else
+        {
+            <p class="hint">This group was deleted.</p>
+        }
+    }
+</div>
+
+@code {
+    // Browse's, as the rows are as high.
+    private const float RowHeight = 65;
+
+    private static readonly (string Label, SortKey Key, bool IsDescending)[] Sorts =
+    [
+        ("Name, A–Z", SortKey.Name, false),
+        ("Name, Z–A", SortKey.Name, true),
+        ("Country, A–Z", SortKey.Country, false),
+        ("Country, Z–A", SortKey.Country, true),
+        ("Genre, A–Z", SortKey.Genre, false),
+        ("Genre, Z–A", SortKey.Genre, true),
+    ];
+
+    private bool _isLoaded;
+    private Station[] _order = [];
+    private Station? _picked;
+    private Station? _dragged;
+    private bool _isSorting;
+    private bool _isLeaving;
+    private bool _isWatched;
+    private bool _isDisposed;
+    private string? _shownKey;
+    private DotNetObjectReference<ReorderPage>? _self;
+
+    // "favorites" for Favorites, and the ID of any other group.
+    [Parameter]
+    public string Key { get; set; } = "";
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Library.Changed += FollowGroup;
+    }
+
+    // Blazor keeps the page for another group's, as through the history, which starts afresh.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Key == _shownKey)
+            return;
+        var isAnotherGroup = _shownKey is not null;
+        _shownKey = Key;
+        _isLoaded = false;
+        await Library.GetStationsAsync();
+        var group = Routes.FindGroup(Library.Groups, Key);
+        _order = group?.Stations.ToArray() ?? [];
+        _picked = null;
+        _dragged = null;
+        _isSorting = false;
+        _isLeaving = false;
+        _isWatched = false;
+        _isLoaded = true;
+        if (isAnotherGroup)
+            await JS.InvokeVoidAsync("neradio.scrollToTop");
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await JS.InvokeVoidAsync("neradio.scrollToTop");
+        // The user may have left the screen in the meantime, and its bar with it.
+        if (_isDisposed || _isWatched || !_isLoaded || Routes.FindGroup(Library.Groups, Key) is null)
+            return;
+        _isWatched = true;
+        _self ??= DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("neradio.watchOrder", _self);
+    }
+
+    // The script's, as the user takes a station by its handle.
+    [JSInvokable]
+    public void Grabbed(int place) => _dragged = _order[place];
+
+    // The script's, as the user lets it go, above the row of that place. The list may have changed since it
+    // was taken, and the station may have left it.
+    [JSInvokable]
+    public void Dragged(int gap)
+    {
+        var from = Array.IndexOf(_order, _dragged);
+        if (from < 0)
+            return;
+        var to = gap > from ? gap - 1 : gap;
+        _order = Moved(from, to);
+        StateHasChanged();
+    }
+
+    public override void Dispose()
+    {
+        base.Dispose();
+        Library.Changed -= FollowGroup;
+        _self?.Dispose();
+        _isDisposed = true;
+    }
+
+    private Station[] Moved(int from, int to)
+    {
+        var rest = _order.Where((_, at) => at != from).ToArray();
+        return [.. rest[..to], _order[from], .. rest[to..]];
+    }
+
+    // As "Done" would save it, so what shows is what's saved.
+    private void FollowGroup() => _ = InvokeAsync(() =>
+    {
+        if (Routes.FindGroup(Library.Groups, Key) is not { } group)
+            return;
+        _order = group.InOrder(_order);
+        if (!_order.Contains(_picked))
+            _picked = null;
+        StateHasChanged();
+    });
+
+    private void Pick(Station station) => _picked = station == _picked ? null : station;
+
+    // From where the picked station is now: a second press can come before the first one's render.
+    private async Task MoveAsync(int by)
+    {
+        var from = Array.IndexOf(_order, _picked);
+        if (from < 0)
+            return;
+        var to = Math.Clamp(from + by, 0, _order.Length - 1);
+        _order = Moved(from, to);
+        await JS.InvokeVoidAsync("neradio.showPlace", to);
+    }
+
+    private async Task ToggleSortAsync()
+    {
+        await JS.InvokeVoidAsync("neradio.fitSort");
+        _isSorting = !_isSorting;
+    }
+
+    private async Task SortAsync(SortKey key, bool isDescending)
+    {
+        _order = StationOrder.Sort(_order, key, isDescending);
+        _isSorting = false;
+        await JS.InvokeVoidAsync("neradio.scrollToTop");
+    }
+
+    private async Task DoneAsync(Group group)
+    {
+        if (_isLeaving || !Messages.Save(() => Library.Reorder(group, _order)))
+            return;
+        await LeaveAsync();
+    }
+
+    private async Task LeaveAsync()
+    {
+        if (_isLeaving)
+            return;
+        _isLeaving = true;
+        await JS.InvokeVoidAsync("history.back");
+    }
+}

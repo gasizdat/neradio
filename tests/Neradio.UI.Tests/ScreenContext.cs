@@ -47,6 +47,9 @@ public abstract class ScreenContext : BunitContext
         JSInterop.SetupVoid("neradio.scrollToTop").SetVoidResult();
         JSInterop.SetupVoid("neradio.watchBrowse", _ => true).SetVoidResult();
         JSInterop.SetupVoid("neradio.showFirstMatch").SetVoidResult();
+        JSInterop.SetupVoid("neradio.watchOrder", _ => true).SetVoidResult();
+        JSInterop.SetupVoid("neradio.showPlace", _ => true).SetVoidResult();
+        JSInterop.SetupVoid("neradio.fitSort").SetVoidResult();
         // A window narrower than 1280 px; a test of the pane sets its answer, and calls the shell as the
         // script does when the width crosses it.
         WatchWide = JSInterop.Setup<bool>("neradio.watchWide", _ => true);

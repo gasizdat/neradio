@@ -516,6 +516,111 @@ public sealed class UserLibraryTests
     }
 
     [Fact]
+    public async Task NewOrder()
+    {
+        var library = await StartAsync();
+        var (a, b, c) = await StationsAsync(library);
+        var night = library.CreateGroup("Night drive", a, b, c)!;
+        var sunday = library.CreateGroup("Sunday mornings", a, b)!;
+        var writes = _folder.Writes;
+
+        library.Reorder(night, [c, a, b]);
+
+        Assert.Equal([c, a, b], night.Stations);
+        Assert.Equal([a, b], sunday.Stations);
+        Assert.Equal(writes + 1, _folder.Writes);
+        var restarted = await StartAsync();
+        var stored = restarted.Groups.Single(group => group.Name == "Night drive");
+        Assert.Equal([c.Name, a.Name, b.Name], stored.Stations.Select(station => station.Name));
+    }
+
+    [Fact]
+    public async Task StationAddedMeanwhile()
+    {
+        var library = await StartAsync();
+        var (a, b, c) = await StationsAsync(library);
+        var night = library.CreateGroup("Night drive", a, b)!;
+        library.Add(night, c);
+
+        library.Reorder(night, [b, a]);
+
+        Assert.Equal([b, a, c], night.Stations);
+    }
+
+    [Fact]
+    public async Task StationRemovedMeanwhile()
+    {
+        var library = await StartAsync();
+        var (a, b, c) = await StationsAsync(library);
+        var night = library.CreateGroup("Night drive", a, b, c)!;
+        library.Remove(night, b);
+
+        library.Reorder(night, [c, b, a]);
+
+        Assert.Equal([c, a], night.Stations);
+    }
+
+    [Fact]
+    public async Task AddToAGroupInTheUsersOwnOrder()
+    {
+        var library = await StartAsync();
+        var (a, b, c) = await StationsAsync(library);
+        var night = library.CreateGroup("Night drive", a, b)!;
+        library.Reorder(night, [b, a]);
+
+        library.Add(night, c);
+
+        Assert.Equal([b, a, c], night.Stations);
+    }
+
+    [Fact]
+    public async Task OrderThatCantBeSaved()
+    {
+        var library = await StartAsync();
+        var (a, b, c) = await StationsAsync(library);
+        var night = library.CreateGroup("Night drive", a, b, c)!;
+        var changes = 0;
+        library.Changed += () => changes++;
+        _folder.FailNextWrite = true;
+
+        Assert.Throws<SaveFailedException>(() => library.Reorder(night, [c, b, a]));
+
+        Assert.Equal([a, b, c], night.Stations);
+        Assert.Equal(0, changes);
+    }
+
+    [Fact]
+    public async Task SameOrderWritesNothing()
+    {
+        var library = await StartAsync();
+        var (a, b, _) = await StationsAsync(library);
+        var night = library.CreateGroup("Night drive", a, b)!;
+        var writes = _folder.Writes;
+        var changes = 0;
+        library.Changed += () => changes++;
+
+        library.Reorder(night, [a, b]);
+
+        Assert.Equal(writes, _folder.Writes);
+        Assert.Equal(0, changes);
+    }
+
+    [Fact]
+    public async Task ExportFollowsTheNewOrder()
+    {
+        var library = await StartAsync();
+        var (a, b, c) = await StationsAsync(library);
+        var night = library.CreateGroup("Night drive", a, b, c)!;
+
+        library.Reorder(night, [c, a, b]);
+
+        var content = StationListWriter.Write(night.Stations);
+        using var written = new MemoryStream(content);
+        Assert.True(StationListReader.TryRead(written, out var exported));
+        Assert.Equal([c.Name, a.Name, b.Name], exported.Select(station => station.Name));
+    }
+
+    [Fact]
     public async Task GroupStationGainsAnId()
     {
         _folder.Put("library.json", $$"""

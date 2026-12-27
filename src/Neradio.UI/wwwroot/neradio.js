@@ -58,7 +58,187 @@
         watched.browse.invokeMethodAsync('ListScrolled');
     };
 
+    // The Reorder screen's: the page to tell of a drag, its bar, and the drag under way.
+    let order = null;
+    let drag = null;
+    // How near the list's top or bottom a drag scrolls it, in px, and the fastest it does, in px a second.
+    const EdgeZone = 64;
+    const EdgeSpeed = 900;
+    // How far a pointer goes before the list scrolls for it, in px: a press near an edge alone moves nothing.
+    const DragSlop = 8;
+
+    // The gap between the drawn rows that's nearest the pointer, as the place of the row under it, and
+    // where to draw the line that shows it.
+    const findGap = (main, top, bottom, y) => {
+        const rows = [...main.querySelectorAll('.reorder .row')];
+        const next = rows.find(row => {
+            const box = row.getBoundingClientRect();
+            return y < box.top + box.height / 2;
+        });
+        const last = rows.at(-1);
+        // The group can lose all its stations under a drag.
+        if (!last)
+            return { gap: 0, line: top };
+        const edge = next ? next.getBoundingClientRect().top : last.getBoundingClientRect().bottom;
+        const gap = next ? Number(next.dataset.place) : Number(last.dataset.place) + 1;
+        return { gap, line: Math.min(Math.max(edge, top), bottom) };
+    };
+
+    // The list's part under the bar, where rows show and a drag can go.
+    const listArea = () => ({
+        top: order.bar.getBoundingClientRect().bottom,
+        bottom: order.main.getBoundingClientRect().bottom,
+    });
+
+    // The room under the bar where it is now, for "Sort"'s choices.
+    const fitSort = () => {
+        const { top, bottom } = listArea();
+        order.bar.style.setProperty('--room', `${bottom - top}px`);
+    };
+
+    const drawDrag = () => {
+        const { top, bottom } = listArea();
+        const y = Math.min(Math.max(drag.y, top + 1), bottom - 1);
+        const { gap, line } = findGap(order.main, top, bottom, y);
+        drag.gap = gap;
+        drag.line.style.top = `${line}px`;
+        drag.copy.style.top = `${drag.y - drag.grabbed}px`;
+    };
+
+    // Each frame, as the list scrolls under a pointer that's held still. By the time passed, not by the
+    // frame, so it scrolls as fast on every screen.
+    const stepDrag = time => {
+        if (!drag.list.isConnected)
+            return endDrag(false);
+        const passed = Math.min(time - (drag.time ?? time), 100) / 1000;
+        drag.time = time;
+        const { top, bottom } = listArea();
+        const above = Math.min(1, Math.max(0, top + EdgeZone - drag.y) / EdgeZone);
+        const below = Math.min(1, Math.max(0, drag.y - (bottom - EdgeZone)) / EdgeZone);
+        // Kept apart from scrollTop, which the browser rounds to whole device pixels.
+        const speed = drag.isMoved ? (below - above) * EdgeSpeed : 0;
+        drag.owed += speed * passed;
+        const whole = Math.trunc(drag.owed);
+        drag.owed -= whole;
+        order.main.scrollTop += whole;
+        drawDrag();
+        drag.frame = requestAnimationFrame(stepDrag);
+    };
+
+    const endDrag = isDropped => {
+        const ended = drag;
+        if (isDropped && ended.list.isConnected)
+            drawDrag();
+        drag = null;
+        cancelAnimationFrame(ended.frame);
+        ended.copy.remove();
+        ended.line.remove();
+        for (const [type, listener] of Object.entries(dragListeners))
+            ended.main.removeEventListener(type, listener);
+        if (isDropped && ended.list.isConnected)
+            order.page.invokeMethodAsync('Dragged', ended.gap);
+    };
+
+    // .main captures the pointer, not the handle: the dragged row leaves the page as the list scrolls,
+    // and a capture of its own with it.
+    const dragListeners = {
+        pointermove: event => {
+            if (event.pointerId !== drag.pointer)
+                return;
+            drag.y = event.clientY;
+            drag.isMoved ||= Math.abs(drag.y - drag.startY) > DragSlop;
+        },
+        pointerup: event => {
+            if (event.pointerId !== drag.pointer)
+                return;
+            drag.y = event.clientY;
+            endDrag(true);
+        },
+        pointercancel: event => {
+            if (event.pointerId === drag.pointer)
+                endDrag(false);
+        },
+        // Not the handle's, which bubbles here as .main takes its capture over.
+        lostpointercapture: event => {
+            if (event.pointerId === drag.pointer && event.target === drag.main)
+                endDrag(false);
+        },
+    };
+
+    document.addEventListener('pointerdown', event => {
+        const handle = event.target instanceof Element && event.target.closest('.drag-handle');
+        // The bar isn't watched yet as the screen first shows.
+        if (!handle || !order?.bar.isConnected || drag || event.button !== 0)
+            return;
+        event.preventDefault();
+        const row = handle.closest('.row');
+        const box = row.getBoundingClientRect();
+        const copy = row.cloneNode(true);
+        copy.classList.add('drag-copy');
+        copy.style.left = `${box.left - 8}px`;
+        copy.style.width = `${box.width + 16}px`;
+        const line = document.createElement('div');
+        line.className = 'drop-line';
+        line.style.left = `${box.left}px`;
+        line.style.width = `${box.width}px`;
+        // Not in .main, whose children are Blazor's.
+        document.body.append(copy, line);
+        const { main } = order;
+        main.setPointerCapture(event.pointerId);
+        for (const [type, listener] of Object.entries(dragListeners))
+            main.addEventListener(type, listener);
+        const from = Number(row.dataset.place);
+        const list = row.closest('.list');
+        drag = { pointer: event.pointerId, main, list, copy, line, gap: from, y: event.clientY, startY: event.clientY, isMoved: false, grabbed: event.clientY - box.top, owed: 0 };
+        // By its place as it's taken: the page knows the station from then on, as the list may change.
+        order.page.invokeMethodAsync('Grabbed', from);
+        drawDrag();
+        drag.frame = requestAnimationFrame(stepDrag);
+    });
+
     window.neradio = {
+        // Once the Reorder screen's bar shows. Keeps the bar's height and the room under it in the CSS, and
+        // takes the page to tell of a drag.
+        watchOrder: page => {
+            order?.sizes.disconnect();
+            const main = document.querySelector('.main');
+            const bar = main.querySelector('.order-bar');
+            const sizes = new ResizeObserver(() => {
+                main.style.setProperty('--bar', `${bar.offsetHeight}px`);
+                fitSort();
+            });
+            sizes.observe(main);
+            sizes.observe(bar);
+            order = { page, main, bar, sizes };
+        },
+        // As "Sort" opens its choices too, as the bar is lower before the list has scrolled it to the top.
+        fitSort,
+        // Scrolls the list, if it must, so the row of that place shows under the bar. Virtualize may
+        // have taken the row out of the page, so it goes to about its place first, by the height of a
+        // row that's drawn.
+        showPlace: place => {
+            const { main, bar } = order;
+            const show = tries => {
+                const top = bar.getBoundingClientRect().bottom;
+                const row = main.querySelector(`.reorder .row[data-place="${place}"]`);
+                if (row) {
+                    const box = row.getBoundingClientRect();
+                    const bottom = main.getBoundingClientRect().bottom;
+                    if (box.top < top)
+                        main.scrollTop += box.top - top;
+                    else if (box.bottom > bottom)
+                        main.scrollTop += box.bottom - bottom;
+                    return;
+                }
+                const drawn = main.querySelector('.reorder .row');
+                if (!drawn || tries === 0)
+                    return;
+                const away = place - Number(drawn.dataset.place);
+                main.scrollTop += drawn.getBoundingClientRect().top - top + away * drawn.offsetHeight;
+                setTimeout(() => show(tries - 1), 50);
+            };
+            show(20);
+        },
         restoreBrowseScroll: () => {
             document.querySelector('.main').scrollTop = browseTop;
         },
