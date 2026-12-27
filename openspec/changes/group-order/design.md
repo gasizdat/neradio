@@ -20,7 +20,8 @@ scrolls near its edges.
 | Frames with no row in the middle of the list | 0 | 0 | 0 |
 
 With the mouse held near an edge for the same 4 seconds, the list scrolled 2.4 times as far up as down. The cause
-isn't known yet.
+wasn't found. The built screen, which scrolls by the time passed, doesn't show it: on Windows it did 877 px a
+second down and 871 up.
 
 The touches came from `adb shell input motionevent`, and the mouse from the WebView's DevTools, so a real finger is
 still to be checked by hand.

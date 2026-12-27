@@ -247,6 +247,22 @@ internal sealed partial class PhoneApp : AppSession
         await Adb.ShellAsync($"input tap {x} {y}");
     }
 
+    // A finger on the screen, at a point of the page in CSS pixels: "DOWN", "MOVE", "UP" or "CANCEL".
+    public async Task TouchAsync(string action, double x, double y)
+    {
+        if (action == "DOWN")
+            await WakeAsync();
+        var (atX, atY) = await OnScreenAsync(x, y);
+        await Adb.ShellAsync($"input motionevent {action} {atX} {atY}");
+    }
+
+    public async Task SwipeAsync(double x, double fromY, double toY)
+    {
+        await WakeAsync();
+        var (atX, atFrom) = await OnScreenAsync(x, fromY);
+        var (_, atTo) = await OnScreenAsync(x, toY);
+        await Adb.ShellAsync($"input swipe {atX} {atFrom} {atX} {atTo} 400");
+    }
     // As an update does: the build installed again over itself, which keeps the app's files.
     public async Task InstallOverAsync()
     {
@@ -415,6 +431,11 @@ internal sealed partial class PhoneApp : AppSession
         Assert.SkipWhen(window.Contains("isKeyguardShowing=true"), "The phone is locked, and this test needs real taps.");
     }
 
+    private async Task<(int X, int Y)> OnScreenAsync(double x, double y)
+    {
+        var (left, top, scale) = _webView ??= await FindWebViewAsync();
+        return (left + (int)(x * scale), top + (int)(y * scale));
+    }
     private async Task<(int Left, int Top, double Scale)> FindWebViewAsync()
     {
         await Adb.ShellAsync("uiautomator dump /data/local/tmp/neradio-ui.xml");

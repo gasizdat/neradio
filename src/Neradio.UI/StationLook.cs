@@ -43,8 +43,7 @@ public static partial class StationLook
     // Its genres and country, where it has them.
     public static string Details(Station station)
     {
-        var genres = string.Join(", ", station.Genres);
-        string?[] parts = [genres, station.Country];
+        string?[] parts = [station.GenreText, station.Country];
         var present = parts.Where(part => !string.IsNullOrEmpty(part));
         return string.Join(" · ", present);
     }
@@ -52,11 +51,10 @@ public static partial class StationLook
     // What the station list says about the station, only where it has it.
     public static (string Term, string Value)[] Facts(Station station)
     {
-        var genres = string.Join(", ", station.Genres);
         var bitrate = station.Bitrate is { } kbps ? $"{kbps} kbps" : "";
         (string Term, string Value)[] facts =
         [
-            ("Genre", genres),
+            ("Genre", station.GenreText),
             ("Country", station.Country ?? ""),
             ("Language", station.Language ?? ""),
             ("Bitrate", bitrate),

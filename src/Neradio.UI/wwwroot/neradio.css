@@ -566,6 +566,67 @@ p { margin: 0; }
 .station-head-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .station-head h1 { overflow-wrap: anywhere; }
 
+/* ---------- The Reorder screen ---------- */
+
+/* Its tools and the picked station's moves stay above the list, as Browse's search bar does. */
+.order-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -8px calc(-1 * var(--gutter-r)) -8px calc(-1 * var(--gutter-l));
+  padding: 8px var(--gutter-r) 8px var(--gutter-l);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.order-tools { display: flex; align-items: center; gap: 8px; }
+.order-sort { margin-right: auto; }
+.order-picked { display: flex; flex-direction: column; gap: 6px; }
+.order-picked-head { display: flex; align-items: baseline; gap: 8px; }
+.order-picked-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.order-moves { display: flex; flex-wrap: wrap; gap: 8px; }
+.order-moves .btn { flex: 1; padding: 0 8px; }
+.order-moves .btn:disabled { opacity: 0.4; border-color: var(--line); cursor: default; }
+/* Over the list, and no taller than the room under the bar, which the script keeps in --room. */
+.sort-panel {
+  position: absolute;
+  top: 100%;
+  left: var(--gutter-l);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: var(--room, none);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 8px 24px var(--overlay);
+}
+/* The bar's height, which the script keeps in --bar, so a row focused with Tab isn't under it. Not while
+   the bar has the focus, as for Browse's. */
+.main:has(> .reorder):not(:has(.order-bar:focus-within)) { scroll-padding-top: var(--bar, 0px); }
+.reorder .row { min-height: 65px; }
+.row-body { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.row[data-picked] { background: var(--accent-soft); }
+.pick-btn[aria-pressed="true"] { color: var(--accent); }
+/* A touch on the handle drags, and one anywhere else on the row scrolls. */
+.drag-handle { display: grid; place-items: center; width: 40px; height: 48px; flex: none; color: var(--muted); cursor: grab; touch-action: none; user-select: none; }
+.drag-copy {
+  position: fixed;
+  z-index: 40;
+  padding: 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px var(--overlay);
+  pointer-events: none;
+}
+.drop-line { position: fixed; z-index: 39; height: 3px; margin-top: -2px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+
 /* ---------- Groups ---------- */
 
 .group-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
@@ -670,7 +731,8 @@ p { margin: 0; }
   .topbar, .tabs { display: none; }
   /* On the left, the side bar keeps a phone's cutout clear. */
   .page { padding-left: 32px; padding-right: max(32px, env(safe-area-inset-right, 0px)); padding-block: 28px 40px; }
-  .search-bar { margin-inline: -32px; padding-inline: 32px; }
+  .search-bar, .order-bar { margin-inline: -32px; padding-inline: 32px; }
+  .sort-panel { left: 32px; }
   .filters-panel { padding-inline: 32px; }
   .player .logo { --size: 48px; }
   .player-inner {

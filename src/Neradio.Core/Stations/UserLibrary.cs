@@ -281,6 +281,17 @@ public sealed class UserLibrary
         Save(() => group.Members.Insert(index, station));
     }
 
+    // As Group.InOrder places them, in one write. The order the group already has writes nothing.
+    public void Reorder(Group group, IEnumerable<Station> stations)
+    {
+        var old = group.Members.ToArray();
+        var ordered = group.InOrder(stations);
+        if (ordered.SequenceEqual(old))
+            return;
+        SetMembers(group, ordered);
+        Save(() => SetMembers(group, old));
+    }
+
     // A name that's empty after trimming resets it. The logo is the user's logo to keep: null for the
     // list's, InitialsTile, or their picture; a picture, as PNG, takes its place.
     public void Edit(Station station, string name, string? logo, byte[]? picture)
@@ -514,6 +525,12 @@ public sealed class UserLibrary
             .Where(name => !named.Contains(name));
         foreach (var name in unnamed)
             DeletePicture(name);
+    }
+
+    private static void SetMembers(Group group, Station[] members)
+    {
+        group.Members.Clear();
+        group.Members.AddRange(members);
     }
 
     private void SetRecent(Station[] recent)

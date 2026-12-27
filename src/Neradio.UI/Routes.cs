@@ -12,6 +12,8 @@ public static class Routes
     // By its ID, so a deleted group's page finds none, rather than the group after it.
     public static string OfGroup(Group group) => $"groups/{Key(group)}";
 
+    public static string OfReorder(Group group) => $"{OfGroup(group)}/order";
+
     public static Group? FindGroup(IEnumerable<Group> groups, string key) =>
         groups.FirstOrDefault(group => Key(group) == key);
 

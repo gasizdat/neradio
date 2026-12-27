@@ -22,6 +22,14 @@ public sealed class Group
 
     public IEnumerable<Station> Stations => Members;
 
+    // The group's stations in the given order: those it has that aren't given follow in their own order,
+    // and a given one it doesn't have is left out.
+    public Station[] InOrder(IEnumerable<Station> stations) =>
+        stations
+            .Intersect(Members)
+            .Union(Members)
+            .ToArray();
+
     internal string? GivenName { get; set; }
     internal List<Station> Members { get; } = [];
 }
