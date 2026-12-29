@@ -97,6 +97,38 @@ public sealed class TrackHistoryTests
     }
 
     [Fact]
+    public async Task SameTitleAfterTheClockIsSetBack()
+    {
+        await StartAsync();
+        await PlayAsync("A");
+        Reports("Song A");
+        SetClockBack(TimeSpan.FromDays(2));
+        await StartAsync();
+
+        var station = await PlayAsync("A");
+        Reports("Song A");
+
+        Assert.Equal(["Song A", "Song A"], TitlesOf(station));
+    }
+
+    [Fact]
+    public async Task NewestTitleStaysFirstAfterTheClockIsSetBack()
+    {
+        await StartAsync();
+        await PlayAsync("A");
+        Reports("Old song");
+        SetClockBack(TimeSpan.FromDays(1));
+        await StartAsync();
+        await PlayAsync("A");
+        Reports("New song");
+
+        await StartAsync();
+
+        var station = await StationAsync("A");
+        Assert.Equal(["New song", "Old song"], TitlesOf(station));
+    }
+
+    [Fact]
     public async Task StationThatSendsNoTitles()
     {
         await StartAsync();
@@ -560,4 +592,7 @@ public sealed class TrackHistoryTests
     private string[] TitlesOf(Station station) => _history!.Of(station).Select(heard => heard.Title).ToArray();
 
     private void Advance(TimeSpan time) => _time.Advance(time);
+
+    // As a correction of the device's clock does.
+    private void SetClockBack(TimeSpan time) => _time.AdjustTime(_time.GetUtcNow() - time);
 }

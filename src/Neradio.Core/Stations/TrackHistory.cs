@@ -86,11 +86,12 @@ public sealed class TrackHistory(Player player, UserLibrary library, IUserDataFo
     private History Find(History history) =>
         library.Match(history.Station) is { } known ? new History(known, history.Titles, true) : history;
 
-    // Those of one station become one, by time, in the first one's place.
+    // Those of one station become one, by time, in the first one's place. One alone keeps its order, as the
+    // clock may have been set back between two titles.
     private static History[] Merged(IEnumerable<History> histories) =>
         histories
             .GroupBy(history => history.Station)
-            .Select(same => new History(
+            .Select(same => same.Count() == 1 ? same.First() : new History(
                 same.Key,
                 same.SelectMany(history => history.Titles).OrderByDescending(heard => heard.At).Take(MaxTitles).ToArray(),
                 same.First().IsKnown))
@@ -110,7 +111,7 @@ public sealed class TrackHistory(Player player, UserLibrary library, IUserDataFo
         if (library.IsDeleted(station))
             return;
         var titles = Of(station);
-        if (titles is [var newest, ..] && newest.Title == title && at - newest.At < SameTitle)
+        if (titles is [var newest, ..] && newest.Title == title && (at - newest.At).Duration() < SameTitle)
             return;
         var heard = new HeardTitle(at, title);
         var history = new History(station, titles.Prepend(heard).Take(MaxTitles).ToArray(), true);
