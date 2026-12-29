@@ -28,7 +28,9 @@ media notification; keeping the position over a restart.
 - `Hold` remembers the old station's place, and `TakeBack` returns to it, unless `PlayPrevious` or `PlayNext`
   took the station back: then the place is the one they moved to, as the old station can be at both.
 - The first round's failure also drops the new station, when the taken-back state isn't `Reconnecting`.
-- `Deselect` drops the station, and `Select` takes the earlier stations too.
+- `Deselect` drops the station. When it was the selected one, the position is after the one before it, so the next
+  station played comes there.
+- `Select` takes the earlier stations too, and puts them in front also when a station is selected already.
 
 `Player.Previous` and `Player.Next` read the neighbours under the lock, and `PlayPrevious` and `PlayNext` move
 the position and play in one step. Every change raises `StateChanged`, which the screens follow already.
@@ -56,6 +58,9 @@ named `next` already.
 
 On a page at `stations/{index}`, a press also navigates to the selected station's index, replacing the entry in
 the history. `Shell` follows the player's `StateChanged` for the title of Now playing.
+
+The Equalizer screen needs no change: it keeps the station it was opened for. A test pins that, as these are the
+first buttons beside it that select another station.
 
 ### Clear
 

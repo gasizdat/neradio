@@ -30,7 +30,9 @@ These choices are proposed here for the owner's review:
 - **While playback is stopped, a press plays the station,** rather than only selecting it.
 - **The phone's mini-player has only Previous.** Now playing, one tap away, has both.
 - **On the selected station's own page, the page follows** to the station that Previous or Next plays. If it
-  stayed, the buttons would go from under the user's finger, and a quick second press would hit Play.
+  stayed, the buttons would go from under the user's finger, and a quick second press would hit Play. When that
+  station then can't be reached, its page stays open while the old one plays on.
+- **Playing another station after going back drops the ones ahead for good,** also when it can't be reached.
 - **"Clear" under "Recently played" clears these too,** all but the selected station. A deleted station goes
   from them.
 - **The system media controls, media keys and headset buttons are left out** at first.

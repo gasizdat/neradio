@@ -18,7 +18,7 @@
   before", "Page of another station", "Label", no buttons before any station is selected, and "Clear that can't
   be saved" on Groups.
 - [ ] 2.2 The page that follows, and the phone's top bar on Now playing. Verify with bUnit tests: each scenario
-  of "The screen after Previous and Next".
+  of "The screen after Previous and Next", the Equalizer's included.
 
 ## 3. Verification
 

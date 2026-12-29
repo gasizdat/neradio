@@ -53,7 +53,7 @@ When the user goes back to the old station of a switch before the new one is rea
 - **THEN** A plays on, Previous goes to what it went to before, and Next plays B
 
 #### Scenario: Past the old station's own place
-- **WHEN** the user plays D, A, B and A, and presses Previous three times while B still connects
+- **WHEN** D, A, B and A have played, and the user presses Previous three times, the second time while B still connects
 - **THEN** A plays on after the second press, and D is selected after the third
 
 ### Requirement: Station that can't be reached
@@ -80,7 +80,7 @@ When a switch is cancelled because the new station couldn't be reached, the old 
 - **THEN** Previous is disabled, and Next plays C
 
 ### Requirement: Played stations after a restart
-When the app starts, the played stations SHALL be the recent ones (recent-stations), the one played longest ago first, with the last one selected and none ahead. A station the user plays before then SHALL come after them.
+When the app starts, the played stations SHALL be the recent ones (recent-stations), the one played longest ago first, with the last one selected and none ahead. A station the user plays before then SHALL come after them, or, when it's the last one itself, SHALL NOT be there twice in a row.
 
 #### Scenario: Previous after a restart
 - **WHEN** `Radio Bremen` played, then `Jazz Lounge`, the app restarts, and the user presses Previous
@@ -89,6 +89,10 @@ When the app starts, the played stations SHALL be the recent ones (recent-statio
 #### Scenario: Played as the app starts
 - **WHEN** the user plays `Night Radio` before the app has selected the last station, `Jazz Lounge`
 - **THEN** Previous plays `Jazz Lounge`
+
+#### Scenario: Last station played as the app starts
+- **WHEN** `Radio Bremen` played, then `Jazz Lounge`, the app restarts, and the user plays `Jazz Lounge` from its row before the app has selected it
+- **THEN** Previous plays `Radio Bremen`
 
 ### Requirement: Clearing and deleting played stations
 "Clear" under "Recently played" (recent-stations) SHALL drop all the played stations but the selected one, unless the clearing can't be saved. Deleting a station that the user added (own-stations) SHALL drop it everywhere it is, and two places of one station that this brings side by side SHALL become one.
@@ -108,6 +112,10 @@ When the app starts, the played stations SHALL be the recent ones (recent-statio
 #### Scenario: Deleted station
 - **WHEN** the user plays A, `Kitchen Radio` and B, and deletes `Kitchen Radio`
 - **THEN** Previous plays A
+
+#### Scenario: Selected station deleted
+- **WHEN** the user plays A, B, `Kitchen Radio` and C, presses Previous, deletes `Kitchen Radio`, and plays D
+- **THEN** Previous plays B, and Next is disabled
 
 ### Requirement: Where the two buttons are
 While a station is selected, Previous and Next SHALL be on either side of the play button on Now playing, on the selected station's own page, in the pane beside other screens (app-shell), and in the desktop layout's player bar. The phone layout's mini-player SHALL have only Previous. The page of a station that isn't selected SHALL have neither. No other screen, a group's page included, SHALL have a pair of its own.
@@ -141,3 +149,7 @@ On Now playing, the station that Previous or Next plays SHALL be shown at once, 
 #### Scenario: Station's page when the switch is cancelled
 - **WHEN** the user presses Previous on the page of C, and B can't be reached
 - **THEN** the page of B stays, without the two buttons, and the player bar, the mini-player or the pane shows C
+
+#### Scenario: Beside a station's Equalizer screen
+- **WHEN** the Equalizer screen for B is open, the user presses Previous in the player bar, so A plays, and then moves a band
+- **THEN** the screen still names B, as "Equalizer screen" (equalizer) says, B's own setting has the change, and A's setting is as it was
