@@ -80,11 +80,15 @@ When the app starts, it SHALL delete the history of a station it no longer knows
 - **THEN** the pages of the lists' stations still show their histories
 
 ### Requirement: History of a deleted station
-Deleting a station that the user added by its address (own-stations) SHALL delete its history at once.
+Deleting a station that the user added by its address (own-stations) SHALL delete its history at once. While the saved history can't be opened, as "History that can't be saved or read" says, only the titles noted since the app started SHALL go: the saved ones stay in the file, and show again after a restart if the user has added the address again by then.
 
 #### Scenario: Deleted and added again
 - **WHEN** a station the user added by its address has a history, and the user deletes it and adds its address again
 - **THEN** its page lists no history, also after a restart
+
+#### Scenario: Deleted while the saved history can't be opened
+- **WHEN** another program held the history file open as the app started, and the user deletes a station that they added and that has a saved history, adds its address again, and the app restarts
+- **THEN** its page lists the saved titles again, and "Clear" deletes them
 
 ### Requirement: History that can't be saved or read
 When a title can't be saved, the app SHALL go on noting titles, and SHALL say nothing, as the user changed nothing. When the app can't read the saved history, or it's from a newer version of the app, the app SHALL start with an empty one and keep the saved one aside. When the file can't be opened, the app SHALL NOT write over it until it restarts.
