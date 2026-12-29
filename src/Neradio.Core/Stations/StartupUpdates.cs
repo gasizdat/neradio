@@ -1,14 +1,16 @@
 namespace Neradio.Core.Stations;
 
-// The work at start, off the UI's thread: the last station first, as the checks after it can take minutes.
-// Then the catalog's check, and its take-in, before the lists', one list at a time, so a list that never
-// answers can't hold up a first catalog. Each change runs on the UI's thread.
-public sealed class StartupUpdates(UserLibrary library, RecentStations recent, CatalogUpdater updater, ListSources sources, IUiThread ui)
+// The work at start, off the UI's thread: the last station and the track history first, as the checks
+// after them can take minutes. Then the catalog's check, and its take-in, before the lists', one list at
+// a time, so a list that never answers can't hold up a first catalog. Each change runs on the UI's thread.
+public sealed class StartupUpdates(
+    UserLibrary library, RecentStations recent, TrackHistory history, CatalogUpdater updater, ListSources sources, IUiThread ui)
 {
     public async Task RunAsync(CancellationToken cancellation)
     {
         await library.GetStationsAsync().ConfigureAwait(false);
         await ui.RunAsync(recent.Start).ConfigureAwait(false);
+        await history.StartAsync().ConfigureAwait(false);
         var catalog = await updater.UpdateAsync(cancellation).ConfigureAwait(false);
         if (catalog is not null)
             await ui.RunAsync(() => library.TakeInCatalog(catalog)).ConfigureAwait(false);

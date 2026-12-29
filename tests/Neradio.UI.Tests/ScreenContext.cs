@@ -32,6 +32,8 @@ public abstract class ScreenContext : BunitContext
         Services.AddSingleton<IUserDataFolder>(Folder);
         Services.AddSingleton(_ => new ListSources(client, Folder, Time));
         Services.AddSingleton<UserLibrary>();
+        Services.AddSingleton<IUiThread, InlineUiThread>();
+        Services.AddSingleton<TrackHistory>();
         Services.AddSingleton(services =>
         {
             var list = services.GetRequiredService<StationLibrary>();
@@ -91,6 +93,14 @@ public abstract class ScreenContext : BunitContext
     {
         var stations = Library.GetStationsAsync().GetAwaiter().GetResult();
         return Array.FindIndex(stations, station => station.Name == name);
+    }
+
+    // As the app does once the library has loaded.
+    protected void FollowTitles()
+    {
+        Load();
+        var history = Services.GetRequiredService<TrackHistory>();
+        history.StartAsync().GetAwaiter().GetResult();
     }
 
     // Before a test changes the library itself, as the screens wait for the load too.

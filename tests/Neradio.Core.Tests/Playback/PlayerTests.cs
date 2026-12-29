@@ -26,6 +26,8 @@ public sealed class PlayerTests
     private readonly Player _player;
     private readonly DateTimeOffset _start;
     private readonly List<string> _titleChanges = [];
+    // Each title change's station, in step with _titleChanges.
+    private readonly List<Station> _titleStations = [];
     private readonly List<PlayerState> _stateChanges = [];
     private readonly List<Station> _cancelledSwitches = [];
 
@@ -38,7 +40,11 @@ public sealed class PlayerTests
         var list = new StationLibrary(new ListFile("""{"version": 1, "stations": []}"""), _folder);
         _library = new UserLibrary(list, new ListSources(client, _folder, _time), _folder, _time);
         _player = new Player(client, _clock, _engine, _settings, _library);
-        _player.TitleChanged += _titleChanges.Add;
+        _player.TitleChanged += (station, title) =>
+        {
+            _titleStations.Add(station);
+            _titleChanges.Add(title);
+        };
         _player.StateChanged += () => _stateChanges.Add(_player.State);
         _player.SwitchCancelled += _cancelledSwitches.Add;
         _start = _time.GetUtcNow();
@@ -387,6 +393,43 @@ public sealed class PlayerTests
         Assert.Same(first, _player.Station);
         Assert.Equal("Artist B - Song 2", _player.Title);
         Assert.Equal(["Artist A - Song 1"], _titleChanges);
+    }
+
+    [Fact]
+    public void EachTitleAroundASwitchComesWithItsStation()
+    {
+        var first = PlayIcy();
+        SendIcy("Artist A - Song 1");
+        Decode();
+        _http.Stream(Other, metaInt: 4);
+        var second = Station(Other);
+        _player.Play(second);
+        SendIcy("Artist B - Song 2", Other);
+        _engine.Streams[^1].Play();
+        Decode();
+
+        Assert.Equal(["Artist A - Song 1", "Artist B - Song 2"], _titleChanges);
+        Assert.Equal([first, second], _titleStations);
+    }
+
+    [Fact]
+    public void TitleAfterACancelledSwitchComesWithTheOldStation()
+    {
+        var first = PlayIcy();
+        SendIcy("Artist A - Song 1");
+        Decode();
+        _http.Hang(Other);
+        _player.Play(Station(Other));
+        Advance(5);
+        SendIcy();
+        Advance(5);
+        Assert.Same(first, _player.Station);
+
+        SendIcy("Artist B - Song 2");
+        Decode();
+
+        Assert.Equal(["Artist A - Song 1", "Artist B - Song 2"], _titleChanges);
+        Assert.Equal([first, first], _titleStations);
     }
 
     // What ends a crossfade

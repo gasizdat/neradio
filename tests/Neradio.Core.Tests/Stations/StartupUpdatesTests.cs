@@ -41,6 +41,7 @@ public sealed class StartupUpdatesTests
 
         var running = updates.RunAsync(CancellationToken.None);
         await SelectLastStationAsync();
+        await FollowTitlesAsync();
         await _ui.WaitForStepAsync();
         Assert.True(library.ListsStarterList);
         _ui.RunNext();
@@ -55,7 +56,7 @@ public sealed class StartupUpdatesTests
         await running;
 
         Assert.NotEqual(index, _folder.Text("lists.json"));
-        Assert.Equal(4, _ui.Ran);
+        Assert.Equal(5, _ui.Ran);
     }
 
     [Fact]
@@ -69,6 +70,7 @@ public sealed class StartupUpdatesTests
 
         var running = updates.RunAsync(CancellationToken.None);
         await SelectLastStationAsync();
+        await FollowTitlesAsync();
         await _ui.WaitForStepAsync();
         _ui.RunNext();
         await _ui.WaitForStepAsync();
@@ -179,12 +181,20 @@ public sealed class StartupUpdatesTests
         await library.GetStationsAsync();
         _player = new Player(client, _time, new FakeEngine(), new Settings(_folder), library);
         var recent = new RecentStations(_player, library, _ui);
-        var updates = new StartupUpdates(library, recent, updater, _sources, _ui);
+        var history = new TrackHistory(_player, library, _folder, _time, _ui);
+        var updates = new StartupUpdates(library, recent, history, updater, _sources, _ui);
         return (library, updates);
     }
 
     // The first step.
     private async Task SelectLastStationAsync()
+    {
+        await _ui.WaitForStepAsync();
+        _ui.RunNext();
+    }
+
+    // The second.
+    private async Task FollowTitlesAsync()
     {
         await _ui.WaitForStepAsync();
         _ui.RunNext();

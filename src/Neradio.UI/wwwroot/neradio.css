@@ -505,6 +505,12 @@ p { margin: 0; }
    Virtualize measures, as it draws only the rows on screen. */
 .browse .row { min-height: 65px; }
 
+/* One column for the times, as wide as the widest, which may have its date. */
+.list.history { display: grid; grid-template-columns: max-content minmax(0, 1fr); }
+.history .row { grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: 8px 0; }
+.history-time { font-family: var(--font-readout); font-variant-numeric: tabular-nums; color: var(--muted); font-size: var(--step--1); }
+/* A title shows whole, over as many lines as it takes. */
+.history .row-title span { white-space: normal; overflow-wrap: anywhere; }
 .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
 .facts dt { color: var(--muted); font-size: var(--step--1); }
 .facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }

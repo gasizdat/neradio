@@ -3,10 +3,12 @@
 @inherits PlayerView
 @inject Settings Settings
 @inject Messages Messages
+@inject TrackHistory History
 @inject IJSRuntime JS
 
 @{
     var facts = StationLook.Facts(Station);
+    var heard = History.Of(Station);
 }
 <div class="now">
     <div class="now-art"><Logo Station="Station" /></div>
@@ -92,6 +94,29 @@
                 </dl>
             </div>
         }
+        @if (heard.Length > 0)
+        {
+            <div class="section">
+                <div class="section-head">
+                    <h2>Heard on this station</h2>
+                    <button class="btn btn--quiet" @onclick="ClearHistory">Clear</button>
+                </div>
+                <p class="hint">Titles the station reported while you listened. Past tracks can’t be played again.</p>
+                <div class="list history">
+                    @foreach (var (at, title) in heard.Take(IsAllShown ? heard.Length : ShownTitles))
+                    {
+                        <div class="row">
+                            <span class="history-time">@When(at)</span>
+                            <span class="row-main"><span class="row-title"><span>@title</span></span></span>
+                        </div>
+                    }
+                </div>
+                @if (!IsAllShown && heard.Length > ShownTitles)
+                {
+                    <button class="btn btn--quiet" @onclick="ShowAll">Show all @heard.Length</button>
+                }
+            </div>
+        }
     </div>
 </div>
 @if (_isEditing)
@@ -100,7 +125,13 @@
 }
 
 @code {
+    private const int ShownTitles = 10;
+
     private bool _isEditing;
+    // The station all of whose titles were asked for: another one starts with the newest again.
+    private Station? _allShownFor;
+
+    private bool IsAllShown => _allShownFor == Station;
 
     [Parameter, EditorRequired]
     public Station Station { get; set; } = null!;
@@ -111,6 +142,34 @@
 
     // While it shows the buffer, which drains and fills with no change to the player's state.
     protected override bool Ticks => Station == Player.Station && Player.Buffered is not null;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        History.Changed += ShowHeard;
+    }
+
+    public override void Dispose()
+    {
+        History.Changed -= ShowHeard;
+        base.Dispose();
+    }
+
+    // In the device's zone and format, with the date for any day but today.
+    private string When(DateTimeOffset at)
+    {
+        var zone = Time.LocalTimeZone;
+        var local = TimeZoneInfo.ConvertTime(at, zone);
+        var now = Time.GetUtcNow();
+        var today = TimeZoneInfo.ConvertTime(now, zone).Date;
+        return local.Date == today ? local.ToString("t") : local.ToString("g");
+    }
+
+    private void ShowHeard() => _ = InvokeAsync(StateHasChanged);
+
+    private void ShowAll() => _allShownFor = Station;
+
+    private void ClearHistory() => Messages.Save(() => History.Clear(Station));
 
     private void ResetName() => Messages.Save(() => Library.ResetName(Station));
 

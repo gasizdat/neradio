@@ -84,6 +84,15 @@ public sealed class UserLibrary
 
     public bool IsListed(Station station) => _listed.Contains(station);
 
+    // The known station it is, or null, and then it isn't made known. For what's stored of a station
+    // beside library.json.
+    public Station? Match(Station station) => _known.Match(station);
+
+    // Whether a station that matches none is gone for good, rather than missing from this start: once
+    // the stations are read.
+    public bool MayForgetStations() =>
+        !ListsStarterList && _sources.IsEveryListRead && !_sources.IsIndexSetAside() && !IsAnyFileSetAside();
+
     // Whether the user added it by its address.
     public bool IsAdded(Station station) => _added.Contains(station);
 

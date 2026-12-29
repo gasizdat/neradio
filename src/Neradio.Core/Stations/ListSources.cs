@@ -84,6 +84,16 @@ public sealed class ListSources
     // In the order they were added. None until LoadAsync has completed.
     public IEnumerable<ListEntry> Entries => _entries;
 
+    // False once loaded when a list's copy couldn't be read at this start.
+    public bool IsEveryListRead => _entries.All(entry => _hashes.ContainsKey(entry.Id));
+
+    public bool IsIndexSetAside() =>
+        _folder
+            .List("")
+            .Any(name => name != IndexName
+                && name.StartsWith(SetAsidePrefix, StringComparison.Ordinal)
+                && name.EndsWith(SetAsideSuffix, StringComparison.Ordinal));
+
     // Once, at start: the lists whose copies the reader accepts, in index order, each with its
     // stations. A list whose copy can't be read is skipped for this start, and kept.
     public async Task<(ListEntry Entry, Station[] Stations)[]> LoadAsync()
@@ -408,12 +418,7 @@ public sealed class ListSources
     // its copies stay, so restoring it brings its lists back.
     private void Sweep(ListEntry[] entries)
     {
-        var isAnySetAside = _folder
-            .List("")
-            .Any(name => name != IndexName
-                && name.StartsWith(SetAsidePrefix, StringComparison.Ordinal)
-                && name.EndsWith(SetAsideSuffix, StringComparison.Ordinal));
-        if (isAnySetAside)
+        if (IsIndexSetAside())
             return;
         var named = entries
             .Select(entry => entry.File)
