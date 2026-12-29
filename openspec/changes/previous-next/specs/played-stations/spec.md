@@ -1,0 +1,143 @@
+## Purpose
+Remembers the order in which stations were played, and lets the user go back and forward in it with one pair of buttons.
+
+## ADDED Requirements
+
+### Requirement: Order of the played stations
+The app SHALL keep the stations in the order the user played them while it runs, from the moment each is played, heard or not. A station played again later SHALL be there again. Playing the selected station again, as after a stop, SHALL add nothing, and neither SHALL a station that plays again after an interruption. Playing another station after going back SHALL drop the stations ahead.
+
+#### Scenario: Played twice
+- **WHEN** the user plays A, then B, then A, and presses Previous twice
+- **THEN** B plays, and then A
+
+#### Scenario: Stopped and played again
+- **WHEN** the user plays A, then B, stops B and plays it again, and presses Previous
+- **THEN** A plays
+
+#### Scenario: Another station after going back
+- **WHEN** the user plays A, B and C, presses Previous, so B plays, and then plays D
+- **THEN** Next is disabled, and Previous plays B
+
+### Requirement: Previous and Next
+Previous SHALL play the station played before the selected one, and Next the one after it. Neither SHALL add to the played stations or change their order. Each SHALL be disabled when there's no station to go to. They SHALL play the station also while playback is stopped or interrupted, and otherwise do as playing it from its row does: the switch, the sleep timer and "Recently played" (recent-stations) follow their own requirements.
+
+#### Scenario: Back and forward
+- **WHEN** the user plays A, B and C, and presses Previous twice and then Next twice
+- **THEN** B, A, B and C are selected in turn, and at C Next is disabled
+
+#### Scenario: Two quick presses
+- **WHEN** C plays after A and B, and the user presses Previous, and again while B still connects
+- **THEN** A is selected, and C plays on until A is ready
+
+#### Scenario: While stopped
+- **WHEN** the user plays A, then B, stops playback and presses Previous
+- **THEN** A plays
+
+#### Scenario: Nothing before
+- **WHEN** the first station ever is played
+- **THEN** both buttons are shown disabled
+
+#### Scenario: Recently played
+- **WHEN** the user plays A, B and C, presses Previous, and B is heard
+- **THEN** "Recently played" lists B, C and A, and another Previous still plays A
+
+### Requirement: Going back during a switch
+When the user goes back to the old station of a switch before the new one is ready, by Previous, by Next or by playing it from anywhere else, the switch SHALL be cancelled as "The new station's first round decides a switch" (playback) says. After Previous or Next, the user SHALL be at the place they lead to. Otherwise the old station SHALL be at its own place among the played stations again, with those played after it ahead of it.
+
+#### Scenario: Wrong station pressed
+- **WHEN** A plays, the user plays B, and presses Previous while B still connects
+- **THEN** A plays on with no gap and no message, and Next plays B
+
+#### Scenario: Old station's own row
+- **WHEN** A plays, the user plays B, and presses the play button on A's row while B still connects
+- **THEN** A plays on, Previous goes to what it went to before, and Next plays B
+
+#### Scenario: Past the old station's own place
+- **WHEN** the user plays D, A, B and A, and presses Previous three times while B still connects
+- **THEN** A plays on after the second press, and D is selected after the third
+
+### Requirement: Station that can't be reached
+When a switch is cancelled because the new station couldn't be reached, the old station SHALL be at its own place among the played stations again. The new one SHALL be dropped from them, everywhere it is, unless the old one is reconnecting itself by then. Two places of one station that this brings side by side SHALL become one. A station that the app goes on reconnecting to SHALL NOT be dropped.
+
+#### Scenario: Past a station that's gone
+- **WHEN** the user plays A, B and C, presses Previous, B can't be reached, so C plays on, and the user presses Previous again
+- **THEN** A plays
+
+#### Scenario: New station that can't be reached
+- **WHEN** the user plays A, then B, then D, which can't be reached
+- **THEN** B plays on, Previous plays A, and Next is disabled
+
+#### Scenario: Offline
+- **WHEN** C plays after A and B, the device goes offline, and the user presses Previous while C still plays from its buffer, so that B's first round fails and C is selected again, reconnecting
+- **THEN** once the device is online again, Previous plays B
+
+#### Scenario: Nothing to go back to
+- **WHEN** the user plays A, then B, stops playback, and presses Previous, and A can't be reached
+- **THEN** the app keeps reconnecting to A, and Next plays B
+
+#### Scenario: Same station on both sides
+- **WHEN** the user plays A, B, A and C, goes back to the second A, presses Previous, and B can't be reached
+- **THEN** Previous is disabled, and Next plays C
+
+### Requirement: Played stations after a restart
+When the app starts, the played stations SHALL be the recent ones (recent-stations), the one played longest ago first, with the last one selected and none ahead. A station the user plays before then SHALL come after them.
+
+#### Scenario: Previous after a restart
+- **WHEN** `Radio Bremen` played, then `Jazz Lounge`, the app restarts, and the user presses Previous
+- **THEN** `Radio Bremen` plays, and Next then plays `Jazz Lounge`
+
+#### Scenario: Played as the app starts
+- **WHEN** the user plays `Night Radio` before the app has selected the last station, `Jazz Lounge`
+- **THEN** Previous plays `Jazz Lounge`
+
+### Requirement: Clearing and deleting played stations
+"Clear" under "Recently played" (recent-stations) SHALL drop all the played stations but the selected one, unless the clearing can't be saved. Deleting a station that the user added (own-stations) SHALL drop it everywhere it is, and two places of one station that this brings side by side SHALL become one.
+
+#### Scenario: Clear
+- **WHEN** A and B have played, B is selected, and the user presses "Clear" under "Recently played"
+- **THEN** B stays selected, and both buttons are disabled
+
+#### Scenario: Clear that can't be saved
+- **WHEN** A and B have played, and the user presses "Clear" while the device's storage is full
+- **THEN** Previous still plays A
+
+#### Scenario: Clear during a switch
+- **WHEN** A plays, the user plays B, presses "Clear" while B still connects, and B can't be reached
+- **THEN** A plays on, and both buttons are disabled
+
+#### Scenario: Deleted station
+- **WHEN** the user plays A, `Kitchen Radio` and B, and deletes `Kitchen Radio`
+- **THEN** Previous plays A
+
+### Requirement: Where the two buttons are
+While a station is selected, Previous and Next SHALL be on either side of the play button on Now playing, on the selected station's own page, in the pane beside other screens (app-shell), and in the desktop layout's player bar. The phone layout's mini-player SHALL have only Previous. The page of a station that isn't selected SHALL have neither. No other screen, a group's page included, SHALL have a pair of its own.
+
+#### Scenario: Page of another station
+- **WHEN** `Jazz Lounge` plays, and the user opens the page of `Night Radio`
+- **THEN** that page has neither button, and the player bar, the mini-player or the pane has them for `Jazz Lounge`
+
+#### Scenario: Mini-player
+- **WHEN** the app uses the phone layout, a station plays with the sleep timer running, and Browse is shown on a phone 360 px wide
+- **THEN** the mini-player shows Previous, the time left and the play button, with the station's name beside them, and no Next
+
+### Requirement: Labels of the two buttons
+Each button's label SHALL name the station it leads to, by the name the app shows, also for a screen reader.
+
+#### Scenario: Label
+- **WHEN** the user has renamed A to `Glitch`, and plays A, then B
+- **THEN** the label of Previous names `Glitch`, and that of Next, which is disabled, names no station
+
+### Requirement: The screen after Previous and Next
+On Now playing, the station that Previous or Next plays SHALL be shown at once, its name in the phone's top bar included. On the selected station's own page, pressing either SHALL replace the page with that station's own, and Back SHALL go to the screen the user came from. On any other screen, the screen SHALL stay as it is.
+
+#### Scenario: On Now playing on the phone
+- **WHEN** the phone shows Now playing for B, and the user presses Previous
+- **THEN** the page and the top bar name A
+
+#### Scenario: Twice on the station's own page
+- **WHEN** the user plays A, B and C, opens the page of C from Browse, and presses Previous twice, then Back
+- **THEN** the page of B is shown, then that of A, and then Browse
+
+#### Scenario: Station's page when the switch is cancelled
+- **WHEN** the user presses Previous on the page of C, and B can't be reached
+- **THEN** the page of B stays, without the two buttons, and the player bar, the mini-player or the pane shows C
