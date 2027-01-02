@@ -7,9 +7,9 @@
   station playing again after an interruption adds nothing.
 - [ ] 1.2 Back to the old station of a switch, skipping, and another station that can't be reached. Verify with
   Core tests: each scenario of "Going back during a switch", "Skipping stations that can't be reached", "End of
-  the skipping", "Nothing to go back to" and "Another station that can't be reached"; a third station played
-  during the switch; a station that's there twice and fails, tried once for each press; skipping that comes to
-  the old station's own place; and the network changing during a skip.
+  the skipping", "Nothing to go back to", "Another station that can't be reached" and "Old station whose place was
+  dropped"; a station that's there twice and fails, tried once for each press; skipping that comes to the old
+  station's own place; and the network changing during a skip, after which a failed round ends the skipping.
 - [ ] 1.3 The recent stations at start, clearing, and a deleted station. Verify with Core tests: each scenario
   of "Played stations after a restart" and "Clearing and deleting played stations", and one that deletes the
   selected station and then plays another.

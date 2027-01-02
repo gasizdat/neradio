@@ -107,6 +107,17 @@ When the user plays a station in any other way than by Previous or Next, and the
 #### Scenario: Played before
 - **WHEN** the user plays A, then B, then plays A from its row, and A can't be reached
 - **THEN** B plays on, Previous leads to A, and Next is disabled
+### Requirement: Old station whose place was dropped
+When the old station of a switch is selected again, and its own place was dropped since the switch began, it SHALL be put at the end of the played stations. After "Clear" it SHALL be the only one.
+
+#### Scenario: Third station that can't be reached
+- **WHEN** the user plays A, B and C, presses Previous, plays D from its row while B still connects, and D can't be reached
+- **THEN** C plays on, Previous leads to B, and Next is disabled
+
+#### Scenario: Old station's row after a third station
+- **WHEN** the user plays A, B and C, presses Previous, plays D from its row while B still connects, and then plays C from its row while D still connects
+- **THEN** C plays on, Previous leads to D, and Next is disabled
+
 ### Requirement: Played stations after a restart
 When the app starts, the played stations SHALL be the recent ones (recent-stations), the one played longest ago first, with the last one selected and none ahead. A station the user plays before then SHALL come after them, or, when it's the last one itself, SHALL NOT be there twice in a row.
 

@@ -43,7 +43,8 @@ after the change. Two quick presses, or a press just as a switch is cancelled, w
 
 `PlayPrevious` and `PlayNext` leave their direction, and the stations that have failed since the press, with the
 switch. `Play` leaves none, but notes the place it added. Playing the selected station again changes neither, and
-neither does a network change, which only starts the round over.
+neither does a network change. That one drops the held station's connection, though, so if the round it starts over
+fails too, the old station is taken back and nothing more is skipped.
 
 When a first round fails with a direction, `CancelSwitch` moves to the next place to try and starts it, under the
 lock that checked that the run hasn't ended. The old station stays held, as it does when the user plays a third
@@ -60,8 +61,9 @@ and together with skipping, one press while offline could empty the whole order.
 
 ### A place that's gone
 
-Deleting a station while one is held moves its place, so the place is moved with it. When "Clear" took it, the
-old station comes back as the only one.
+Deleting a station while one is held moves its place, so the place is moved with it. Playing a third station after
+Previous drops what's ahead, and the held station's place can be there: then it comes back at the end. When
+"Clear" took the place, it comes back as the only one.
 
 ### No limit on the order
 
