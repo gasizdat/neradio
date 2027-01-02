@@ -12,6 +12,8 @@ and didn't like it, has to find the last one again (#176).
 - **They follow what was played,** not the list on screen. Playing another station after going back drops the
   ones ahead, as a browser's history does.
 - **Going back while a new station still connects** cancels the switch, and the old one plays on with no gap.
+- **A station that can't be reached is skipped.** The app goes on in the same direction by itself, while the old
+  station plays on. When none can be reached, the old one just stays.
 - **After a restart** the played stations come from "Recently played", with the last one selected.
 
 It extends no use case of the user story: it's a user's request. It settles no open question. Playlists (UC5,
@@ -22,16 +24,17 @@ These choices are proposed here for the owner's review:
 
 - **A station counts as played once it's pressed,** not once it's heard. Otherwise two quick presses of Previous
   from C would never get to A.
-- **A station that can't be reached is dropped** when the switch to it is cancelled, so the next Previous goes
-  past it. It isn't dropped when the old station has lost its own connection too: the device is probably
-  offline, and the stations aren't to blame.
-- **Without an old station to go back to, nothing is dropped.** The app reconnects to the one that was pressed,
+- **Skipped stations stay in the order,** and the app says of each that it couldn't be reached. Only a station
+  played in another way, as from its row, isn't kept when it can't be reached.
+- **The skipping ends when the old station loses its own connection:** the device is probably offline, so the app
+  goes back to the old one and reconnects to it.
+- **Without an old station that plays on, nothing is skipped.** The app reconnects to the one that was pressed,
   as now, and Previous and Next still work.
 - **While playback is stopped, a press plays the station,** rather than only selecting it.
 - **The phone's mini-player has only Previous.** Now playing, one tap away, has both.
 - **On the selected station's own page, the page follows** to the station that Previous or Next plays. If it
-  stayed, the buttons would go from under the user's finger, and a quick second press would hit Play. When that
-  station then can't be reached, its page stays open while the old one plays on.
+  stayed, the buttons would go from under the user's finger, and a quick second press would hit Play. It follows
+  each skip too, and returns to the old station's page when none can be reached.
 - **Playing another station after going back drops the ones ahead for good,** also when it can't be reached.
 - **"Clear" under "Recently played" clears these too,** all but the selected station. A deleted station goes
   from them.
@@ -45,7 +48,10 @@ These choices are proposed here for the owner's review:
 
 ### Modified Capabilities
 
-None. The buttons add to the player bar, the station page and Now playing, and change no requirement of theirs.
+- `playback`: a first round that fails after Previous or Next goes on to another station, where there is one,
+  rather than cancelling the switch.
+
+The buttons add to the player bar, the station page and Now playing, and change no requirement of theirs.
 
 ## Impact
 
@@ -54,5 +60,5 @@ None. The buttons add to the player bar, the station page and Now playing, and c
   title on Now playing must now follow the selected station.
 - Tests: Core, UI, and app tests on Windows and the phone.
 - Nothing new is stored, and there's no new dependency.
-- `refused-stations`, still to be implemented, changes some of the same screens' requirements, and none of those
-  here.
+- `refused-stations`, still to be implemented, modifies the same requirement of `playback`, "The new station's
+  first round decides a switch". The change archived second keeps both edits.

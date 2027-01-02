@@ -56,29 +56,57 @@ When the user goes back to the old station of a switch before the new one is rea
 - **WHEN** D, A, B and A have played, and the user presses Previous three times, the second time while B still connects
 - **THEN** A plays on after the second press, and D is selected after the third
 
-### Requirement: Station that can't be reached
-When a switch is cancelled because the new station couldn't be reached, the old station SHALL be at its own place among the played stations again. The new one SHALL be dropped from them, everywhere it is, unless the old one is reconnecting itself by then. Two places of one station that this brings side by side SHALL become one. A station that the app goes on reconnecting to SHALL NOT be dropped.
+### Requirement: Skipping stations that can't be reached
+When the station that Previous or Next leads to can't be reached in the first round of a switch, the app SHALL go on to the one after it in the same direction, without another press, while the old station plays on. It SHALL say of each that it couldn't be reached. It SHALL pass over the stations that have failed since the press, and the old station at any place but its own. The skipped stations SHALL stay among the played ones.
 
 #### Scenario: Past a station that's gone
-- **WHEN** the user plays A, B and C, presses Previous, B can't be reached, so C plays on, and the user presses Previous again
-- **THEN** A plays
+- **WHEN** the user plays A, B and C, and presses Previous, and B can't be reached
+- **THEN** the app says that B couldn't be reached and goes on to A without another press, and C plays on until A is ready
+
+#### Scenario: Skipped station stays
+- **WHEN** the user plays A, B and C, and presses Previous, B is skipped, and A plays
+- **THEN** Next leads to B
+
+#### Scenario: Skipping forward
+- **WHEN** the user plays A, B and C, goes back to A, and presses Next, and B can't be reached
+- **THEN** the app goes on to C, and A plays on until C is ready
+
+#### Scenario: Old station at another place
+- **WHEN** D, A, B and A have played, and the user presses Previous, and B can't be reached
+- **THEN** the app goes on to D, and A plays on until D is ready
+
+#### Scenario: Press during a skip
+- **WHEN** the user plays D, A, B and C, and presses Previous, B is skipped, and the user presses Previous while A still connects
+- **THEN** D is selected, and C plays on until D is ready
+
+### Requirement: End of the skipping
+The skipping SHALL end when no station is left in that direction, when it comes to the old station's own place, or when a station fails after the old one has lost its connection. The switch SHALL then be cancelled, with the old station selected at its own place again. The skipping SHALL NOT change the played stations or their order.
+
+#### Scenario: None can be reached
+- **WHEN** the user plays A, B and C, and presses Previous, and neither B nor A can be reached
+- **THEN** C is selected again and plays on with no gap, and Previous leads to B, as before the press
+
+#### Scenario: Offline
+- **WHEN** C plays after A and B, the device goes offline, and the user presses Previous while C still plays from its buffer, so that C's connection is lost and B's first round fails
+- **THEN** A isn't tried, C is selected again, reconnecting, and Previous leads to B
+
+### Requirement: Nothing to go back to
+When no old station plays on, as after a stop, the app SHALL skip nothing: it SHALL go on reconnecting to the station that Previous or Next leads to, as after a plain Play (playback).
+
+#### Scenario: Previous while stopped
+- **WHEN** the user plays A, B and C, stops playback, and presses Previous, and B can't be reached
+- **THEN** the app keeps reconnecting to B, Previous leads to A, and Next leads to C
+
+### Requirement: Another station that can't be reached
+When the user plays a station in any other way than by Previous or Next, and the switch is cancelled because it couldn't be reached, nothing SHALL be skipped. The old station SHALL be at its own place again, and the place added for the new one SHALL be dropped. Its earlier places SHALL stay.
 
 #### Scenario: New station that can't be reached
 - **WHEN** the user plays A, then B, then D, which can't be reached
-- **THEN** B plays on, Previous plays A, and Next is disabled
+- **THEN** B plays on, Previous leads to A, and Next is disabled
 
-#### Scenario: Offline
-- **WHEN** C plays after A and B, the device goes offline, and the user presses Previous while C still plays from its buffer, so that B's first round fails and C is selected again, reconnecting
-- **THEN** once the device is online again, Previous plays B
-
-#### Scenario: Nothing to go back to
-- **WHEN** the user plays A, then B, stops playback, and presses Previous, and A can't be reached
-- **THEN** the app keeps reconnecting to A, and Next plays B
-
-#### Scenario: Same station on both sides
-- **WHEN** the user plays A, B, A and C, goes back to the second A, presses Previous, and B can't be reached
-- **THEN** Previous is disabled, and Next plays C
-
+#### Scenario: Played before
+- **WHEN** the user plays A, then B, then plays A from its row, and A can't be reached
+- **THEN** B plays on, Previous leads to A, and Next is disabled
 ### Requirement: Played stations after a restart
 When the app starts, the played stations SHALL be the recent ones (recent-stations), the one played longest ago first, with the last one selected and none ahead. A station the user plays before then SHALL come after them, or, when it's the last one itself, SHALL NOT be there twice in a row.
 
@@ -109,6 +137,10 @@ When the app starts, the played stations SHALL be the recent ones (recent-statio
 - **WHEN** A plays, the user plays B, presses "Clear" while B still connects, and B can't be reached
 - **THEN** A plays on, and both buttons are disabled
 
+#### Scenario: Clear during a skip
+- **WHEN** the user plays A, B and C, and presses Previous, B is skipped, and the user presses "Clear" while A still connects, and A can't be reached
+- **THEN** C plays on, and both buttons are disabled
+
 #### Scenario: Deleted station
 - **WHEN** the user plays A, `Kitchen Radio` and B, and deletes `Kitchen Radio`
 - **THEN** Previous plays A
@@ -136,7 +168,7 @@ Each button's label SHALL name the station it leads to, by the name the app show
 - **THEN** the label of Previous names `Glitch`, and that of Next, which is disabled, names no station
 
 ### Requirement: The screen after Previous and Next
-On Now playing, the station that Previous or Next plays SHALL be shown at once, its name in the phone's top bar included. On the selected station's own page, pressing either SHALL replace the page with that station's own, and Back SHALL go to the screen the user came from. On any other screen, the screen SHALL stay as it is.
+On Now playing, the station that Previous or Next plays SHALL be shown at once, its name in the phone's top bar included. On the selected station's own page, pressing either SHALL replace the page with that station's own. That page SHALL follow each skip too, and the return to the old station. Back SHALL go to the screen the user came from. Any other screen SHALL stay as it is.
 
 #### Scenario: On Now playing on the phone
 - **WHEN** the phone shows Now playing for B, and the user presses Previous
@@ -146,9 +178,17 @@ On Now playing, the station that Previous or Next plays SHALL be shown at once, 
 - **WHEN** the user plays A, B and C, opens the page of C from Browse, and presses Previous twice, then Back
 - **THEN** the page of B is shown, then that of A, and then Browse
 
-#### Scenario: Station's page when the switch is cancelled
-- **WHEN** the user presses Previous on the page of C, and B can't be reached
-- **THEN** the page of B stays, without the two buttons, and the player bar, the mini-player or the pane shows C
+#### Scenario: Station's page during a skip
+- **WHEN** the user plays A, B and C, opens the page of C from Browse, and presses Previous, and B can't be reached
+- **THEN** the page of B is shown, then that of A, and Back goes to Browse
+
+#### Scenario: Station's page when none can be reached
+- **WHEN** the user plays A, B and C, and presses Previous on the page of C, and neither B nor A can be reached
+- **THEN** the page of C is shown again, with the two buttons
+
+#### Scenario: Another page opened meanwhile
+- **WHEN** the user presses Previous on the page of C, and opens the page of `Night Radio` before B is skipped
+- **THEN** the page of `Night Radio` stays
 
 #### Scenario: Beside a station's Equalizer screen
 - **WHEN** the Equalizer screen for B is open, the user presses Previous in the player bar, so A plays, and then moves a band

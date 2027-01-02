@@ -27,7 +27,7 @@ media notification; keeping the position over a restart.
 - `Play` adds the station after the position and drops what's ahead, unless it's the station at the position.
 - `Hold` remembers the old station's place, and `TakeBack` returns to it, unless `PlayPrevious` or `PlayNext`
   took the station back: then the place is the one they moved to, as the old station can be at both.
-- The first round's failure also drops the new station, when the taken-back state isn't `Reconnecting`.
+- After a first round that failed, `CancelSwitch` either skips or takes the old station back, as below.
 - `Deselect` drops the station. When it was the selected one, the position is after the one before it, so the next
   station played comes there.
 - `Select` takes the earlier stations too, and puts them in front also when a station is selected already.
@@ -39,11 +39,29 @@ Clearing raises it as well.
 *Alternative:* a class that follows the player's events, as `RecentStations` does. Those come on another thread,
 after the change. Two quick presses, or a press just as a switch is cancelled, would start from an old position.
 
+### Skipping in `CancelSwitch`
+
+`PlayPrevious` and `PlayNext` leave their direction, and the stations that have failed since the press, with the
+switch. `Play` leaves none, but notes the place it added. Playing the selected station again changes neither, and
+neither does a network change, which only starts the round over.
+
+When a first round fails with a direction, `CancelSwitch` moves to the next place to try and starts it, under the
+lock that checked that the run hasn't ended. The old station stays held, as it does when the user plays a third
+one. `CancelSwitch` takes it back instead when no place is left, when the next one is its own, or when its
+session has no `Attempt`. A held station doesn't reconnect, so skipping on without a connection would end in
+silence, and the device is probably offline. Without a direction it's taken back, and the place `Play` added is
+dropped.
+
+`SwitchCancelled` is raised for each skipped station too, as its message is the same, and its comment has to say
+so.
+
+*Alternative:* dropping each station that fails, so that the next press gets past it. It needs that other press,
+and together with skipping, one press while offline could empty the whole order.
+
 ### A place that's gone
 
-Dropping stations while one is held moves its place, so the place is moved with them. When "Clear" took it, the
-old station comes back as the only one. The new station can't be the old one, so dropping it never drops the
-place.
+Deleting a station while one is held moves its place, so the place is moved with it. When "Clear" took it, the
+old station comes back as the only one.
 
 ### No limit on the order
 
@@ -56,8 +74,11 @@ layout, as it does the star. `StationView` has them only for the selected statio
 its place, so Play doesn't move. They need two icons that aren't the arrow of the disclosure rows, which is
 named `next` already.
 
-On a page at `stations/{index}`, a press also navigates to the selected station's index, replacing the entry in
-the history. `Shell` follows the player's `StateChanged` for the title of Now playing.
+The player raises an event with the two stations whenever Previous, Next, a skip or the return after one selects
+another station. On the page of the first, `Shell` navigates to the index of the second, replacing the entry in
+the history. The press alone isn't enough, as a skip comes later. `StateChanged` isn't either: the page of a
+station played from there stays when its switch is cancelled. `Shell` follows `StateChanged` for the title of Now
+playing.
 
 The Equalizer screen needs no change: it keeps the station it was opened for. A test pins that, as these are the
 first buttons beside it that select another station.
@@ -69,10 +90,12 @@ before the second.
 
 ## Risks / Trade-offs
 
-- [A drop-out of the new station alone drops it, though it would work a minute later] → It's still under
-  "Recently played" if it was heard before, and in its list.
-- [Just after the device goes offline, the old station can still seem connected, so a station that isn't to
-  blame is dropped] → Only while its buffer lasts, one for each press that fails.
+- [A station that never answers is skipped only once its attempt times out, and several in a row add up] → The
+  old station plays meanwhile, and a press goes on at once.
+- [A press just after a skip goes one station further than the user meant] → Next goes back to it.
+- [Just after the device goes offline, the old station can still seem connected, so stations that aren't to
+  blame are skipped] → They stay in the order, and the old station comes back.
+- [`refused-stations` modifies the same requirement of playback] → The change archived second keeps both edits.
 - [After a restart the order is that of "Recently played", not that of the presses] → The issue decided so. It's
   the same unless the user went back or played a station twice.
 - [Playing an unreachable station after going back drops the ones ahead for good] → The same as with any other
