@@ -266,6 +266,30 @@ public sealed class TrackHistoryTests
         Assert.DoesNotContain("\"Song 0\"", _folder.Text("history.json"), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task StationThatRepeatsItsTitleCountsAsTheLatest()
+    {
+        var entries = Enumerable.Range(0, 51)
+            .Select(number => $$"""{"name": "S{{number}}", "streams": ["https://s{{number}}.example/live"]}""");
+        _builtIn = string.Join(", ", entries);
+        await StartAsync();
+        for (var number = 0; number < 50; number++)
+        {
+            await PlayAsync($"S{number}");
+            Reports($"Song {number}");
+        }
+
+        await PlayAsync("S0");
+        Reports("Song 0");
+        await PlayAsync("S50");
+        Reports("Song 50");
+
+        var first = await StationAsync("S0");
+        var second = await StationAsync("S1");
+        Assert.Equal(["Song 0"], TitlesOf(first));
+        Assert.Empty(_history!.Of(second));
+    }
+
     // History of a station that's gone
 
     [Fact]

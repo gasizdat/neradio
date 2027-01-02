@@ -111,10 +111,14 @@ public sealed class TrackHistory(Player player, UserLibrary library, IUserDataFo
         if (library.IsDeleted(station))
             return;
         var titles = Of(station);
-        if (titles is [var newest, ..] && newest.Title == title && (at - newest.At).Duration() < SameTitle)
-            return;
-        var heard = new HeardTitle(at, title);
-        var history = new History(station, titles.Prepend(heard).Take(MaxTitles).ToArray(), true);
+        // A repeat isn't added, but its station still counts as the latest.
+        var isRepeat = titles is [var newest, ..] && newest.Title == title && (at - newest.At).Duration() < SameTitle;
+        if (!isRepeat)
+        {
+            var heard = new HeardTitle(at, title);
+            titles = titles.Prepend(heard).Take(MaxTitles).ToArray();
+        }
+        var history = new History(station, titles, true);
         _histories = _histories
             .Where(other => other.Station != station)
             .Prepend(history)
