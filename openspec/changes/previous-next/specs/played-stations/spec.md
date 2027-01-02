@@ -57,7 +57,7 @@ When the user goes back to the old station of a switch before the new one is rea
 - **THEN** A plays on after the second press, and D is selected after the third
 
 ### Requirement: Skipping stations that can't be reached
-When the station that Previous or Next leads to can't be reached in the first round of a switch, the app SHALL go on to the one after it in the same direction, without another press, while the old station plays on. It SHALL say of each that it couldn't be reached. It SHALL pass over the stations that have failed since the press, and the old station at any place but its own. The skipped stations SHALL stay among the played ones.
+When the station that Previous or Next leads to can't be reached in the first round of a switch, the app SHALL go on to the one after it in the same direction, without another press, while the old station plays on. It SHALL pass over the stations that have failed since the press, and the old station at any place but its own. The skipped stations SHALL stay among the played ones.
 
 #### Scenario: Past a station that's gone
 - **WHEN** the user plays A, B and C, and presses Previous, and B can't be reached
@@ -78,6 +78,25 @@ When the station that Previous or Next leads to can't be reached in the first ro
 #### Scenario: Press during a skip
 - **WHEN** the user plays D, A, B and C, and presses Previous, B is skipped, and the user presses Previous while A still connects
 - **THEN** D is selected, and C plays on until D is ready
+
+#### Scenario: Skip during a prompt
+- **WHEN** C plays on Android after A and B, the user presses Previous, a navigation app starts to speak an instruction, and B is skipped meanwhile
+- **THEN** C stays at the lowered volume until the instruction ends
+
+### Requirement: Message about the skipped stations
+Each time a station that Previous or Next led to, or a skip after it, can't be reached in a switch, the app SHALL say so in one message, in place of the one before. It SHALL name that station, and count the others that have failed since the press.
+
+#### Scenario: One station
+- **WHEN** the user plays A, B and C, and presses Previous, and B can't be reached
+- **THEN** the message is `B couldn't be reached.`
+
+#### Scenario: Several in a row
+- **WHEN** the user plays D, A, B and C, and presses Previous, and B, then A, and then D can't be reached
+- **THEN** the message is `B couldn't be reached.`, then `A and 1 other station couldn't be reached.`, and then `D and 2 other stations couldn't be reached.`
+
+#### Scenario: Counted from the last press
+- **WHEN** the user plays D, A, B and C, and presses Previous, B is skipped, the user presses Previous while A still connects, and D can't be reached
+- **THEN** the message is `D couldn't be reached.`
 
 ### Requirement: End of the skipping
 The skipping SHALL end when no station is left in that direction, when it comes to the old station's own place, or when a station fails after the old one has lost its connection. The switch SHALL then be cancelled, with the old station selected at its own place again. The skipping SHALL NOT change the played stations or their order.
@@ -134,7 +153,7 @@ When the app starts, the played stations SHALL be the recent ones (recent-statio
 - **THEN** Previous plays `Radio Bremen`
 
 ### Requirement: Clearing and deleting played stations
-"Clear" under "Recently played" (recent-stations) SHALL drop all the played stations but the selected one, unless the clearing can't be saved. Deleting a station that the user added (own-stations) SHALL drop it everywhere it is, and two places of one station that this brings side by side SHALL become one.
+"Clear" under "Recently played" (recent-stations) SHALL drop all the played stations but the selected one, unless the clearing can't be saved. Deleting a station that the user added (own-stations) SHALL drop it everywhere it is, and two places of one station that this brings side by side SHALL become one. When the selected station is deleted, playing the one before it SHALL NOT add that one again.
 
 #### Scenario: Clear
 - **WHEN** A and B have played, B is selected, and the user presses "Clear" under "Recently played"
@@ -160,6 +179,14 @@ When the app starts, the played stations SHALL be the recent ones (recent-statio
 - **WHEN** the user plays A, B, `Kitchen Radio` and C, presses Previous, deletes `Kitchen Radio`, and plays D
 - **THEN** Previous plays B, and Next is disabled
 
+#### Scenario: Station before the deleted one
+- **WHEN** the user plays A, B and `Kitchen Radio`, deletes `Kitchen Radio`, and plays B
+- **THEN** Previous plays A, and Next is disabled
+
+#### Scenario: Earlier station deleted during a switch
+- **WHEN** the user plays `Kitchen Radio`, A, B and then D, deletes `Kitchen Radio` while D still connects, and D can't be reached
+- **THEN** B plays on, Previous leads to A, and Next is disabled
+
 ### Requirement: Where the two buttons are
 While a station is selected, Previous and Next SHALL be on either side of the play button on Now playing, on the selected station's own page, in the pane beside other screens (app-shell), and in the desktop layout's player bar. The phone layout's mini-player SHALL have only Previous. The page of a station that isn't selected SHALL have neither. No other screen, a group's page included, SHALL have a pair of its own.
 
@@ -179,7 +206,7 @@ Each button's label SHALL name the station it leads to, by the name the app show
 - **THEN** the label of Previous names `Glitch`, and that of Next, which is disabled, names no station
 
 ### Requirement: The screen after Previous and Next
-On Now playing, the station that Previous or Next plays SHALL be shown at once, its name in the phone's top bar included. On the selected station's own page, pressing either SHALL replace the page with that station's own. That page SHALL follow each skip too, and the return to the old station. Back SHALL go to the screen the user came from. Any other screen SHALL stay as it is.
+On Now playing, the station that Previous or Next plays SHALL be shown at once, its name in the phone's top bar included. On the selected station's own page, pressing either SHALL replace the page with that station's own. That page SHALL follow each skip too, and the return to the old station, until the user opens another screen. Back SHALL go to the screen the user came from. Any other screen SHALL stay as it is.
 
 #### Scenario: On Now playing on the phone
 - **WHEN** the phone shows Now playing for B, and the user presses Previous
@@ -188,6 +215,10 @@ On Now playing, the station that Previous or Next plays SHALL be shown at once, 
 #### Scenario: Twice on the station's own page
 - **WHEN** the user plays A, B and C, opens the page of C from Browse, and presses Previous twice, then Back
 - **THEN** the page of B is shown, then that of A, and then Browse
+
+#### Scenario: Keyboard on the station's own page
+- **WHEN** the user plays D, A, B and C, opens the page of C, moves the keyboard's focus to Previous, and presses Enter twice
+- **THEN** the page of B is shown, then that of A, and the focus is still on Previous
 
 #### Scenario: Station's page during a skip
 - **WHEN** the user plays A, B and C, opens the page of C from Browse, and presses Previous, and B can't be reached
@@ -201,6 +232,17 @@ On Now playing, the station that Previous or Next plays SHALL be shown at once, 
 - **WHEN** the user presses Previous on the page of C, and opens the page of `Night Radio` before B is skipped
 - **THEN** the page of `Night Radio` stays
 
+#### Scenario: Page opened before the press
+- **WHEN** C plays after A and B, the user opens the page of B, and presses Previous in the player bar, and B can't be reached
+- **THEN** the page of B stays
+
 #### Scenario: Beside a station's Equalizer screen
 - **WHEN** the Equalizer screen for B is open, the user presses Previous in the player bar, so A plays, and then moves a band
 - **THEN** the screen still names B, as "Equalizer screen" (equalizer) says, B's own setting has the change, and A's setting is as it was
+
+### Requirement: Open sheet when the station changes
+A sheet that's open for a station, on its page, on Now playing or in the pane, SHALL close when another station takes that station's place there. What wasn't saved yet SHALL NOT be saved, for either station.
+
+#### Scenario: Sheet open during a skip
+- **WHEN** the user presses Previous on the page of C, opens "Name and logo" on that of B and types a name, and B is skipped
+- **THEN** the page of A is shown without the sheet, and neither A nor B has the name

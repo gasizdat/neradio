@@ -24,8 +24,10 @@ These choices are proposed here for the owner's review:
 
 - **A station counts as played once it's pressed,** not once it's heard. Otherwise two quick presses of Previous
   from C would never get to A.
-- **Skipped stations stay in the order,** and the app says of each that it couldn't be reached. Only a station
-  played in another way, as from its row, isn't kept when it can't be reached.
+- **Skipped stations stay in the order.** Only a station played in another way, as from its row, isn't kept when it
+  can't be reached.
+- **One message grows as stations are skipped:** `B couldn't be reached.`, then `A and 1 other station couldn't be
+  reached.`
 - **The skipping ends when the old station loses its own connection:** the device is probably offline, so the app
   goes back to the old one and reconnects to it.
 - **Without an old station that plays on, nothing is skipped.** The app reconnects to the one that was pressed,
@@ -34,7 +36,8 @@ These choices are proposed here for the owner's review:
 - **The phone's mini-player has only Previous.** Now playing, one tap away, has both.
 - **On the selected station's own page, the page follows** to the station that Previous or Next plays. If it
   stayed, the buttons would go from under the user's finger, and a quick second press would hit Play. It follows
-  each skip too, and returns to the old station's page when none can be reached.
+  each skip too, and returns to the old station's page when none can be reached. A page that the user opened
+  themselves stays, and a sheet that's open closes as the page goes on.
 - **Playing another station after going back drops the ones ahead for good,** also when it can't be reached.
 - **"Clear" under "Recently played" clears these too,** all but the selected station. A deleted station goes
   from them.
