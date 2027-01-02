@@ -74,8 +74,18 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         }
     }
 
-    // Raised outside the player's lock, on any thread.
-    public event Action<string>? TitleChanged;
+    // The station and the title it shows, read together.
+    public (Station? Station, string? Title) NowShown
+    {
+        get
+        {
+            lock (_gate)
+                return (Station, Title);
+        }
+    }
+
+    // With the station that reported the title. Raised outside the player's lock, on any thread.
+    public event Action<Station, string>? TitleChanged;
     // Also when another station plays, and when the shown title changes, even when that isn't a
     // title change, such as an empty title. Raised like TitleChanged, so the state may have changed
     // again by the time a handler reads it.
@@ -674,6 +684,7 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
     private void OnPlaying(Session session, Uri url, Connection connection)
     {
         string[] changes;
+        Station station;
         bool changed;
         CancellationTokenSource? held;
         lock (_gate)
@@ -709,11 +720,12 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
             connection.Audio!.RebufferLevel = session.Level;
             State = PlayerState.Playing;
             changed |= Title != shown;
+            station = session.Station;
         }
         held?.Cancel();
         if (changed)
             StateChanged?.Invoke();
-        RaiseTitleChanged(changes);
+        RaiseTitleChanged(station, changes);
     }
 
     // A stall and its resume can arrive in either order, so the state comes from the stream, and only
@@ -762,18 +774,20 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         return changes.ToArray();
     }
 
-    private void RaiseTitleChanged(string[] changes)
+    private void RaiseTitleChanged(Station station, string[] changes)
     {
         foreach (var change in changes)
-            TitleChanged?.Invoke(change);
+            TitleChanged?.Invoke(station, change);
     }
 
     private void ShowReachedTitles()
     {
         string[] changes;
+        Station? station;
         bool shown;
         lock (_gate)
         {
+            station = Station;
             var decoded = _audible?.Audio?.Decoded ?? 0;
             var reached = _audible?.ReachedTitles(decoded) ?? [];
             var before = Title;
@@ -782,7 +796,8 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         }
         if (shown)
             StateChanged?.Invoke();
-        RaiseTitleChanged(changes);
+        // Without a station, there are no titles either.
+        RaiseTitleChanged(station!, changes);
     }
 
     private void OnOggTitle(Connection connection, string title)
@@ -802,7 +817,7 @@ public sealed class Player(HttpClient http, TimeProvider time, IAudioEngine engi
         }
         if (shown)
             StateChanged?.Invoke();
-        RaiseTitleChanged(changes);
+        RaiseTitleChanged(connection.Station, changes);
     }
 
     // One station's playback, from Play until it stops.

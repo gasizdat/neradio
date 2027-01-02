@@ -9,6 +9,7 @@ namespace Neradio.App.Tests.Harness;
 // The test stations, served from the PC: the engine tests' tones, looped for ever at their bitrate
 // after a burst, and a logo. The phone reaches them on its own localhost through adb reverse.
 //   /tone.mp3, /high.mp3   a 440 Hz and a 660 Hz tone; ?delay=<ms> holds the answer back that long
+//   /titles.mp3            the 440 Hz tone with ICY titles: Titles[0], then Titles[1] 4 s of audio later
 //   /slow.mp3              the 440 Hz tone with no burst, at the share of its bitrate Share says
 //   /logo.png, /logo.webp, /logo.svg  a 256 px picture
 //   /broken.svg            the SVG cut off in the middle
@@ -24,8 +25,12 @@ internal sealed class TestStreams : IDisposable
     private const int BytesPerSecond = 8000;
     private const int BurstSeconds = 10;
 
+    // /titles.mp3's titles, in the order it sends them.
+    public static readonly string[] Titles = ["Artist A - Song 1", "Artist B - Song 2"];
+
     private readonly HttpListener _listener = new();
     private readonly Dictionary<string, byte[]> _audio;
+    private readonly byte[] _titled;
     private readonly byte[] _logo = TestPictures.Png(256, 256);
     private readonly byte[] _webpLogo = TestPictures.Webp(256, 256);
     private readonly byte[] _svgLogo = Encoding.UTF8.GetBytes("""<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="red"/></svg>""");
@@ -48,6 +53,7 @@ internal sealed class TestStreams : IDisposable
             ["/tone.mp3"] = File.ReadAllBytes(Path.Combine(folder, "tone.mp3")),
             ["/high.mp3"] = File.ReadAllBytes(Path.Combine(folder, "high.mp3")),
         };
+        _titled = WithTitles(_audio["/tone.mp3"]);
         _ = ServeAsync();
     }
 
@@ -159,6 +165,12 @@ internal sealed class TestStreams : IDisposable
                         response.StatusCode = 404;
                     }
                     break;
+                case "/titles.mp3":
+                    response.ContentType = "audio/mpeg";
+                    response.AddHeader("icy-metaint", $"{BytesPerSecond}");
+                    response.SendChunked = true;
+                    await LoopAsync(_titled, response.OutputStream, BurstSeconds, () => 1, CancellationToken.None);
+                    break;
                 case "/slow.mp3":
                     response.ContentType = "audio/mpeg";
                     response.SendChunked = true;
@@ -181,6 +193,35 @@ internal sealed class TestStreams : IDisposable
         {
             response.Abort();
         }
+    }
+
+    // Ten minutes of the audio with a metadata block after each second of it, so a test is over before
+    // the first title comes round again.
+    private static byte[] WithTitles(byte[] audio)
+    {
+        using var stream = new MemoryStream();
+        for (var second = 0; second < 600; second++)
+        {
+            for (var at = 0; at < BytesPerSecond; at++)
+                stream.WriteByte(audio[(second * BytesPerSecond + at) % audio.Length]);
+            var title = second switch { 0 => Titles[0], 4 => Titles[1], _ => null };
+            var block = MetadataBlock(title);
+            stream.Write(block);
+        }
+        return stream.ToArray();
+    }
+
+    // Its length in 16s, then the title padded to it; a zero length alone when there's no update.
+    private static byte[] MetadataBlock(string? title)
+    {
+        if (title is null)
+            return [0];
+        var text = Encoding.UTF8.GetBytes($"StreamTitle='{title}';");
+        var length = (text.Length + 15) / 16;
+        var block = new byte[1 + length * 16];
+        block[0] = (byte)length;
+        text.CopyTo(block, 1);
+        return block;
     }
 
     // The bytes due are counted from a clock that a correction of the PC's time can't move, not from the

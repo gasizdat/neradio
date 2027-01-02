@@ -12,14 +12,17 @@ public sealed class KnownStations
     // Returns the known station it matches, or the station itself, now known, when it matches none.
     public Station Add(Station station)
     {
-        var match = Find(station);
-        if (match is null)
-        {
-            Index(station);
-            return station;
-        }
+        if (Match(station) is { } match)
+            return match;
+        Index(station);
+        return station;
+    }
 
-        if (match.Id is null && station.Id is { } id)
+    // As Add, but one that matches none stays unknown.
+    public Station? Match(Station station)
+    {
+        var match = Find(station);
+        if (match is { Id: null } && station.Id is { } id)
         {
             match.Id = id;
             _byId.Add(id, match);

@@ -26,12 +26,14 @@ HLS included, and passes the bytes to the audio engine. BASS decodes and mixes t
 Windows' own decoder handles AAC. The reasons are in the playback design,
 `openspec/changes/archive/2026-11-28-playback/design.md`.
 
-**The user's data is one file the core owns.** The user's groups and recent stations, the stations
+**The user's data is in files the core owns.** The user's groups and recent stations, the stations
 they added by their address, and their own names, logos and equalizer settings for stations, are kept
 in `library.json` in the app's data folder, with their pictures beside it in `logos/`. The core reads and writes them through a
 data-folder interface that each app implements, and merges the stored stations with the list's, so
 the screens see one set of stations. The reasons are in the groups design,
-`openspec/changes/archive/2026-11-29-groups/design.md`.
+`openspec/changes/archive/2026-11-29-groups/design.md`. The titles heard on each station are in
+`history.json` beside it: they change every few minutes, and a title that can't be saved is no news to
+the user, unlike a change of theirs.
 
 **The UI is Blazor Hybrid** (Q8): Razor components with the concept demo's HTML and CSS, hosted in
 a MAUI `BlazorWebView`. Audio, the media session and the background service are native code, so

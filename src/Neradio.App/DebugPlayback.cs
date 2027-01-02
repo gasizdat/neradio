@@ -54,7 +54,7 @@ internal static class DebugPlayback
     {
         var player = IPlatformApplication.Current!.Services.GetRequiredService<Player>();
         _player = player;
-        player.TitleChanged += title => Log($"title change: {title}");
+        player.TitleChanged += (_, title) => Log($"title change: {title}");
         // StateChanged comes for titles too, which aren't state changes, and on threads at once. Each
         // reads the state as it is by then, so a rebuffer over within milliseconds may not show.
         var state = (int)player.State;
